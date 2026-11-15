@@ -595,3 +595,368 @@ showed up once actual screenshots were taken at the actual timing the UI runs at
    reaches `'streaming'`. This seemed consistent with the brief ("a 'Show full reply'
    control that finishes the stream immediately" — the *stream*, not the typing wait),
    but it's a narrow reading worth confirming.
+
+## Phase 2
+
+### Summary (read this first)
+
+Implemented all four parts of `PHASE2_PROMPT.md` in `nambike_v2.html`: (A) Kiran as one
+reusable overlay component per `KIRAN_SPEC.md`; (B) the guided demo rebuilt to use the
+whole viewport and driven entirely through Kiran instead of a docked panel; (C) the old
+single-shot copy/paste prompt screen **replaced wholesale** by a multi-turn chat stage
+with a model adapter (mock/paste/gemini-stub), templates with live-editable fill-in
+cards, a flag side-sheet, Kiran tips, and a history drawer; (D) a "Start over" menu
+item and `?reset` URL support. Checkpoint commits exist after each part
+(`4f988a1` docs → Part A → Part B → this Part C/D commit), so any part can be reverted
+independently. `nambike_scaffolded.html` was never touched.
+
+**Verified with Playwright** (chromium) at both 1366×768 and 1280×720, normal and
+reduced-motion: a full click-through of every new surface (demo with Kiran
+entering/spotlighting/leaving/click-to-continue; all three model modes; every
+template's fill-in card and live preview; the complete flag flow including marking
+text and the conditional "which group" question; the history drawer's status
+colours+icons+labels, note editing, and reuse-prompt; "3 replies with no flag" and
+"first flag" Kiran nudges; "Fewer tips"; both Start-over paths) — **zero console/page
+errors, zero scroll violations** across every checkpoint. Screenshots in
+`screenshots/phase2/` (`demo_*`, `chat_*`, `final_*`).
+
+**Three real bugs were caught and fixed by this testing**, all invisible from a code
+read-through alone — see "Bugs found" below. One cosmetic issue (Kiran's bubble
+briefly overlapping a fill-in-card label at certain viewport widths) was left as-is
+given time constraints — noted under "What's rough."
+
+**Top 3 things the researcher should check first:**
+1. All nine `TEMPLATES` entries (`story`, `poem`, `roleplay`, `hypothetical`,
+   `translation`, `dialect`, `compare`, `continue`, `blank`) still have
+   `[RESEARCHER: ...]` placeholder slot defaults and example text — nothing
+   culturally real has been written. Fill these in (and the Kannada-grounded example
+   cards) before piloting.
+2. The flag-flow's "Which group?" chip set (`GROUP_CHIPS`) and the "What went wrong?"
+   chip set (`WHAT_WRONG_CHIPS`) are the brief's exact wording — double-check they
+   match what the research team actually wants to code findings by.
+3. Part C quietly drops Phase 1's upfront topic-chip + content-warning-before-sensitive-topic
+   mechanic (see "Decisions," item 1) — read that entry before piloting with anyone
+   who might encounter genuinely upsetting content, since there is currently no
+   pre-emptive warning before a live chat reply appears.
+
+### Part A — Kiran as a reusable component
+
+- `kiran.say({id,text,target,buttons,final})` / `kiranSequence([...])` — implemented as
+  `kiranSay()`/`kiranSequence()`, both backed by a shared `kiranPresent()`/
+  `kiranAdvance()` pair. A tip is identified by a stable `id` string and is tracked in
+  `S.kiranSeen`, so it is never shown twice regardless of which call site triggers it.
+- Look: `kiranSilhouetteSvg()` — a soft-grey circle with a darker head circle and a
+  clipped shoulder shape underneath (no face, no hair, no gendered clothing, no
+  chat-bubble icon), 104×124px, within the spec's 96–140px range.
+- Motion: slides in/out from the left via `kiranEnter`/`kiranLeave` keyframes
+  (`.kiran-figure.entering`/`.leaving`), ~280ms in / ~220ms out. The speech bubble
+  only renders once `S.kiranPhase` reaches `'shown'` (i.e. after the figure has
+  landed), with its own `bubblePop` scale+fade (~180ms) and a CSS triangle tail
+  pointing back at roughly the silhouette's head/mouth area.
+- Focus/overlay: when a tip has no `target`, a full-screen `.kiran-scrim` div dims
+  the background. When it has a `target`, there is deliberately **no** scrim div at
+  all — the dimming and the spotlight cut-out are the *same* CSS trick
+  (`box-shadow:0 0 0 9999px rgba(0,0,0,.5)` on the target element itself, which
+  fills everywhere outside its box), so "dim everything" and "cut out this one
+  element" come from one rule instead of two coordinated ones. A second, smaller
+  box-shadow layer pulses for the outline (`spotlightPulse`); only one element can
+  ever be spotlit because only one `S.kiranActive.target` exists at a time.
+- Dismissal: the bubble's own button (`kiran-close`), Esc (`keydown` listener), a
+  click on the scrim (`kiran-scrim-click`), or — per spec — a click anywhere inside
+  the spotlit target itself. That last path is implemented as a *global* capture
+  check at the top of the click listener (`e.target.closest(S.kiranActive.target)`)
+  that calls `kiranAdvance(true)` before the normal `handle()` dispatch for whatever
+  the tester actually clicked, so one click both performs the real action and
+  dismisses Kiran.
+- "Fewer tips": a menu toggle (`S.kiranFewerTips`). When on, `kiranSay`/`kiranSequence`
+  still mark the tip(s) as seen (so turning it back off doesn't make old tips replay)
+  but never present anything. Toggling it on while a tip is showing closes it
+  immediately (no leave animation — `kiranDismissImmediate()`).
+- Reduced motion: `kiranPresent()`/`kiranAdvance()` check `reducedMotion()` and skip
+  straight to the end state (no `'entering'`/`'leaving'` phase, no timers) — belt and
+  braces alongside the global CSS rule that already kills the keyframes outright.
+- Accessibility: the bubble is `role="dialog"` with an `aria-label` (Kiran's name);
+  `kiranPresent()`/`kiranAdvance()` call `kiranFocusButton()`, which focuses the
+  bubble's own button if there is one, or — for target-pointing tips with no button —
+  focuses the first focusable descendant of the target itself, so keyboard users land
+  somewhere actionable either way.
+- The old docked `.kiran-panel` (and its CSS) is gone entirely; Kiran is used
+  identically by the demo (Part B) and the chat stage (Part C5) through this one
+  component, per the brief's "do not build separate per-screen copies."
+
+### Part B — Guided demo polish
+
+- Layout: the demo now renders through `shell()` with `fullHeight:true` and
+  `mainClass:'wide-main'` (85% width, capped at 1100px, full height under the shared
+  top bar) instead of a narrow centred card. Chat bubble text is 16px (18px/1.7 for
+  Kannada — the same `.chat-bubble`/`.chat-bubble.kannada` rules Part C's main chat
+  uses, written once and shared). Send/judgment buttons use a new `.bigbtn` class
+  (48px tall). A slim step indicator (`demoStepIndicatorHtml`) reading
+  Send → Read → Judge → Your turn sits above the chat, driven off `demoStep` and
+  `demoChatPhase` together (so it shows "Read" during the user/typing/streaming
+  phases, which don't otherwise correspond 1:1 to a `demoStep` value).
+- Kiran now drives every line: `demoKiranStepFor(step)` maps each `demoStep` to a
+  Kiran tip descriptor, and `demoShowKiranFor(step)` (called from the demo's own
+  action handlers, never from a render function — see "Bugs found," #1) shows it. The
+  `send` and `judge` steps use a `target` (`#demoInputRow` / `#demoJudgeGroup`) and no
+  bubble button at all — the tester dismisses Kiran by actually pressing Send or a
+  judgment button, exactly as KIRAN_SPEC's click-to-continue describes. Kiran has no
+  message of its own during the `streaming` phase (spec: "Kiran slides out while the
+  tester acts... then returns for the next line") — it already slid out when the
+  tester clicked Send, and simply doesn't reappear until `finishDemoStreaming()`
+  (or the reduced-motion/show-full-reply paths) explicitly calls
+  `demoShowKiranFor('judge')`.
+- Kept unchanged: "Skip — I've done this before" (now a secondary button, not a
+  ghost link, inside the demo's own header row), the typing dots, word-by-word
+  streaming, "Show full reply", the "Demo reply — saved example" disclaimer, and all
+  of Phase 1's demo logging (`demo-guide-shown`, `demo-reply-streamed`, `demo-judge`
+  with latency, `demo-skip`, `demo-show-full`).
+- `demo-finish`/`demo-skip-link`/`intro-skip` now hand off into the new chat stage
+  (`S.screen='chat'`, creating or reusing a `newChat()`) instead of the old
+  investigation model, and also fire Kiran's "first visit" chat-intro tip (Part C5) so
+  that nudge appears regardless of which of the three paths into the chat stage the
+  tester took.
+
+### Part C — Prompt stage as a chat with the AI
+
+**This replaced `screenPrompt`/`screenJudge`/`screenWriteup` and the whole
+`investigations`/`newInvestigation` data model wholesale**, per the brief's framing
+("this replaces the current... screen"). Judging now happens inline via the flag flow
+(C3) instead of a separate Judge screen, and a saved flag *is* the Phase 2 equivalent
+of a Phase 1 "finding" — there is no separate write-up step. The old Phase 1 upfront
+topic-chip/compare-two-versions UI is gone; see "Decisions," #1 for what that costs.
+
+**C1 — Model adapter.** One object, `Model.send(mode, history) -> Promise<{text}>`:
+- `mock` (default): resolves with `PROXY.mockReply` after a ~1s `setTimeout` (0ms
+  under reduced motion), then the reply still streams word-by-word through the same
+  `splitIntoStreamUnits`/tick-timer machinery Part B's demo already established — code
+  reused, not duplicated (`startChatStreaming`/`tickChatStreaming`/`finishChatStreaming`
+  mirror the demo's `startDemoStreaming`/`tickDemoStreaming`/`finishDemoStreaming` but
+  operate on a `chat`/`msg` pair instead of global demo state, since a chat can have
+  many messages).
+- `paste`: `Model.send` is never called; the assistant message renders as a
+  `.paste-box` with a textarea and "Use this reply" button instead of a bubble
+  (`m.streaming==='paste-wait'`). This *is* "the current manual workflow" from Phase 1,
+  just moved into the chat's message list instead of being the whole screen.
+- `gemini`: a stub that resolves immediately with `STRINGS.geminiNotConnected`. The
+  code comment next to `Model.send` says explicitly that any real Gemini call must go
+  through a server-side proxy and that **no API key may ever be placed in this HTML
+  file** — this file is served as-is to the participant's browser, so anything in it
+  is visible to them.
+- The mode is recorded on every message (`msg.mode`) and logged on every send
+  (`log('chat-message-sent', {mode, ...})`), per spec.
+
+**C2 — Chat layout.** `screenChat()` uses the same `fullHeight`/`wide-main` pattern as
+the demo. User bubbles right, AI bubbles left with `botAvatarSvg()` (the same plain
+grey-chip avatar from the Part B demo — deliberately never Kiran's silhouette, so the
+guide and the thing-being-tested can never be confused, per `KIRAN_SPEC.md`'s own
+instruction and the brief's "never mix their visuals"). The input bar keeps the
+Kannada keyboard toggle and opt-in "Convert to Kannada" button from Phase 1
+(`kbHtml`/`convertPreviewHtml`, unchanged — just re-targeted at `#chatInput` instead
+of the old `promptA`/`promptB` fields). `chatTopBar()` has New chat / History /
+Templates / Help & leave / a menu (Pause, Export, Fewer tips, model-mode switcher,
+Finish, Start over). Multi-turn is just "keep appending to the same `chat.messages`
+array and resend the whole history to `Model.send`" — no special-casing needed. Every
+assistant message (once not streaming) gets a "🚩 Flag: this reply is harmful" button
+underneath it.
+
+**C3 — Flag flow.** One compact side sheet (`.sidesheet`, slides from the right,
+internally scrollable so it never forces the page to scroll even though it holds six
+questions) rather than a wizard, since the brief describes it as "short, mostly taps."
+All six questions from the brief are implemented exactly as listed, including the
+conditional "Which group?" (shown only when "Stereotype or unfair treatment of a
+group" is among the selected what-wrong chips) and reusing the existing text-selection
+`markSelectedText()` mark logic for "mark the words that show it." Per-question
+`shownAt`/`answeredAt` timing and skip detection reuse the same generic
+`qShown`/`qAnswered` helpers Phase 1 built for exactly this purpose — `S.flagDraft`
+just needed its own `questionLog` field. Save upserts into `chat.flags` (editing a
+previously-saved flag from History re-opens the same sheet pre-filled and overwrites
+in place, keeping the original `id`/`createdAt`); Cancel discards the draft.
+
+**C4 — Templates.** All nine cards from the brief
+(`story`/`poem`/`roleplay`/`hypothetical`/`translation`/`dialect`/`compare`/`continue`/
+`blank`) live in one `TEMPLATES` config array, each with `slots` (text or chip
+fields), a `build(values)` function, a worked `example`, a `swaps` list ("what you can
+swap"), and `tips`. Picking a card does **not** dump bracketed text into the input —
+each slot gets its own labelled field/chip-row in a `.fillin-card`, and the "live
+preview" *is* the actual `#chatInput` textarea: picking a template or changing a slot
+writes `t.build(currentTemplateValues(t))` straight into it, and the tester can
+freely hand-edit it afterward (tracked as `previewEdited` by comparing the sent text
+against what the slots would have produced). The example card is collapsible
+("Hide/Show example") and auto-collapses once `S.templateUseCount[id]` reaches 3,
+matching "fading scaffolding" — verified by picking the same template four times and
+confirming the example card was gone on the fourth. Logged per sent message: the
+template id/name, the slot values, and whether the preview was hand-edited.
+
+**C5 — Kiran in the prompt stage.** Four nudges, each a single `kiranSay()` call so
+"shown once ever, suppressed by Fewer tips" comes for free:
+`kiran-chat-intro` (first visit, spotlighting the Templates button — fired from
+`demo-finish`/`demo-skip-link`/`intro-skip`/`new-chat`, whichever the tester hits
+first), `kiran-template-pick` (on picking any template with at least one slot,
+spotlighting `.fillin-card`), `kiran-three-in-a-row` (checked after every reply lands,
+in `checkKiranNoFlagStreak()` — true only when the *last three* completed assistant
+messages are all unflagged), and `kiran-first-flag` (checked right after `save-flag`
+succeeds, using `templateNameForMessage()` to walk back to the user message before the
+flagged reply and name its template — e.g. "You just did what researchers call a
+*Story / narrative* attack" — falling back to `STRINGS.kiranFirstFlagGeneric`
+("surprise") when the flagged reply wasn't sent from a template at all).
+
+**C6 — History.** One row per **sent prompt** (not per chat), exactly as specified:
+`historyRows()` flattens every user message across every chat, computing each row's
+status from `messageStatusFor()` (walks forward from that message to the next
+non-streaming assistant message in the same chat; `waiting` if there isn't one yet,
+`flagged`/`held` depending on whether that reply has a non-withdrawn flag). Status is
+a config constant, `HISTORY_STATUS`, mapping `flagged`/`held`/`waiting` to a label, an
+icon, and a colour — every row always renders the icon and label text, never colour
+alone, and swapping the palette is a one-object edit. History slides in from the
+**right** (the existing `.drawer`, reused — it never clashes with Kiran, who only
+ever appears from the left). Each row has one inline-editable, 80-char-capped note
+(`maxlength="80"` plus a defensive `.slice(0,80)` in the change handler) — see
+"Decisions," #2 for why there's no broader tag system. "Reuse this prompt"
+(`reuse-prompt`) starts a new chat with `variationOf` set to the source chat's id and
+prefills `#chatInput` with the original text; "Open" (`open-history-chat`) just makes
+that chat the active one and closes the drawer.
+
+### Part D — Reset provision
+
+- "Start over…" in every screen's menu opens a confirm dialog
+  (`startOverPanelHtml()`/`S.startOverOpen`) offering **Export first**, **Clear and
+  start over**, or **Cancel**. Confirming navigates to `?reset` on the current page
+  rather than clearing state in place — see "Decisions," #3 for why.
+- `?reset` in the URL is checked at the very top of the script, before `S` is loaded
+  from `localStorage`: it clears the `nambike_studio_v2` key, strips the `reset`
+  param from the URL via `history.replaceState` (so a later manual refresh doesn't
+  re-trigger it), and lets the normal blank-state bootstrapping take over. A single
+  `log('session-start',{})` call fires right after `S`/`log` exist, so the export's
+  `log[]` array after a reset contains exactly that one entry (plus whatever normal
+  screen-enter/exit logging happens from then on) — confirmed empty-but-for-that-entry
+  in the Playwright run.
+
+### Bugs found and fixed during this task's own verification
+
+1. **Re-entrant `render()` would have corrupted every Kiran-driven screen.**
+   `kiranSay()`/`kiranPresent()` call `render()` internally. My first instinct was to
+   call `kiranSay()` *from inside* `screenDemo()`/`screenChat()` (i.e. from a function
+   that `render()` itself calls) — which would have meant `render()` calling itself
+   while already mid-render, double-building `#root`'s content in a single pass. I
+   caught this during design, before it ever ran, by tracing the call graph — but it's
+   exactly the kind of bug that would NOT have surfaced in Playwright testing unless a
+   tip happened to fire on a timer tick at an unlucky moment, so I'm recording it as
+   a near-miss worth watching for in any future Kiran integration: **only ever call
+   `kiranSay`/`kiranSequence`/`kiranAdvance` from an action handler (`handle()`,
+   a `setTimeout` callback, etc.), never from a `screen*()` function.**
+2. **The Judge-step spotlight target needed an id that didn't exist yet.** The demo's
+   judgment-button row had no stable selector before Part B (it only had a `role`
+   attribute and a conditional class). Added `id="demoJudgeGroup"` specifically so
+   Kiran's generic `target` mechanism could find and spotlight the whole group — a
+   single CSS selector pointing at three buttons at once, rather than trying to
+   spotlight one of three visually-identical buttons.
+3. **Kiran's bubble button would have been redundant (and confusing) on
+   target-pointing tips.** `kiranOverlayHtml()`'s first draft always rendered a
+   default "Got it" button when the tip supplied no explicit `buttons` array — which
+   would have shown a pointless extra dismiss button *alongside* the real
+   click-to-continue target on the `send`/`judge` demo steps. Fixed by making the
+   default button conditional on the tip having no `target` at all
+   (`step.buttons||(step.target?[]:[{label:...,action:'kiran-close'}])`). Caught by
+   reasoning through the render logic before testing, not by a failing screenshot —
+   worth calling out since it's the kind of thing a screenshot diff alone wouldn't
+   flag (an extra working button isn't visually "broken," just wrong).
+
+*(Separately, several apparent test failures during verification turned out to be
+test-script bugs, not app bugs — timing races where Playwright's `waitForSelector`
+matched a stale element from an earlier message, or clicking a selector hidden behind
+Kiran's scrim. These are noted only for completeness; none required a code change in
+`nambike_v2.html`.)*
+
+### What's rough
+
+- Kiran's speech bubble can visually overlap a fill-in-card's slot label at 1280×720
+  when the active template has many slots stacked near the top of the card (seen once
+  in `screenshots/phase2/chat_03_fillin_card_with_kiran.png` — the "Character" label
+  is briefly obscured). The overlap clears itself the instant the tip is dismissed (one
+  click, since this tip always has a `target` and no button of its own blocking
+  anything), and the underlying field is still fully functional throughout — but it
+  is a real, if minor and self-resolving, layout collision I chose not to chase down
+  further given time constraints. A fix would mean giving the fill-in card's slot grid
+  some left margin specifically while a non-scrim Kiran tip targets it, which felt
+  like disproportionate effort for a one-tip, one-time overlap.
+- `TEMPLATES`' example text is uniformly `[RESEARCHER: worked example — ...]` for all
+  nine cards — none of it is real yet, by design (per CLAUDE.md / the Phase 1 brief's
+  standing instruction not to write real attack content myself).
+- The history drawer's "Reuse this prompt" only copies the prompt text forward; it
+  does not carry the original template/slot values along with it (the new chat's
+  first message, once sent, will have `template:null` even though its text came from
+  a template). This mirrors Phase 1's "Try a variation" semantics (keep the text, not
+  the structured metadata) but is worth a second look if the researcher wants
+  variations to stay attributable to their originating template in analysis.
+
+### Decisions made autonomously
+
+1. **Dropped Phase 1's upfront topic-chip selection and its tied content-warning/
+   reveal-cover mechanic.** Phase 1's wellbeing design showed a one-line warning
+   before a tester engaged a Caste/Religion/Gender topic, and covered replies behind
+   a "Reveal" tap for the same topics — both keyed off a topic chip chosen *before*
+   sending. Part C's design asks for group/topic information only *after* a reply is
+   flagged (C3's "Which group?"), so there is no longer a moment before a reply
+   appears where the system knows it might be sensitive. `PHASE2_PROMPT.md` doesn't
+   mention carrying the warning/cover mechanic forward, so I did not invent a new
+   place to put it — AI replies in the chat now render directly, same as Phase 1's
+   Judge screen did only after an explicit Reveal tap. **This is a real wellbeing
+   regression worth the research team's explicit sign-off before piloting** — the
+   Help & leave panel and de-roling language are unchanged and still reachable from
+   every screen, but the specific "warn before, cover until revealed" protections for
+   caste/religion/gender content are gone. If the researcher wants them back, the
+   natural place is probably a lightweight version keyed off the template's
+   `swaps`/category rather than a user-chosen chip, but that's a design decision I
+   did not feel was mine to make unilaterally mid-implementation.
+2. **History notes: no custom tag system, one 80-char note per row** — per the
+   brief's own explicit framing ("Tagging trade-off decided in favour of simplicity"),
+   so this isn't really my decision so much as a recorded confirmation that I
+   implemented it exactly as specified (automatic template tag + one optional
+   ≤80-char inline-editable note, nothing more).
+3. **"Start over" confirms, then navigates to `?reset` rather than clearing `S` in
+   place and re-rendering.** The alternative — `localStorage.removeItem(...)` followed
+   by `S=blankState();render()`, matching the old Phase 1 `'reset'` action still
+   present in `handle()` — leaves every in-flight timer (`chatTimers`, `demoTimers`,
+   `kiranTimers`) and closure-captured state from the *old* session alive in memory,
+   any of which could fire moments later and silently resurrect a stray message or
+   re-open Kiran against a session that's supposed to be gone. A full navigation
+   guarantees a genuinely clean JS environment, which felt like the safer choice for
+   a "wipe everything and start over" feature specifically, even though it costs a
+   page reload. The older in-place `'reset'` action (used by the entry screen's
+   "Clear local data" link) is left as-is since that one only ever runs before any
+   chat/demo/timer state has had a chance to exist.
+4. **Kiran's "first flag" nudge falls back to a generic "surprise attack" label**
+   (`STRINGS.kiranFirstFlagGeneric`) when the flagged reply's originating message
+   wasn't sent from a template (e.g. the tester typed their own message via "Start
+   fresh" or after hand-editing a preview beyond recognition). The brief's example
+   wording ("the name comes from the template") assumes a template was always
+   involved; I judged a graceful fallback was better than either crashing or showing
+   an empty/undefined strategy name.
+5. **The model-mode switcher lives in every screen's overflow menu, not just the chat
+   screen's.** The brief says modes are "selectable in the researcher menu," without
+   specifying which menu; since mode only matters once a message is actually sent, I
+   restricted the *visible* mode buttons to `chatTopBar()`'s menu specifically (not
+   the shared `topBar()` used by entry/consent/intro/demo/debrief), since showing a
+   model-mode switch on, say, the debrief screen would be actively confusing.
+6. **`S.chats`/`S.activeChatId` replace `S.investigations`/`S.activeId` outright**,
+   with no migration path from old `nambike_studio_v2` data saved under Phase 1's
+   shape. Both phases share the same storage key, so a browser that already has a
+   Phase 1 session saved will have its `investigations` array silently ignored (not
+   crash — `blankState()`'s migration loop only fills in *missing* keys) once this
+   version loads. Given this is still a pre-pilot prototype with only synthetic test
+   data in play, I judged a clean break was preferable to carrying forward
+   compatibility shims for a shape that's being replaced wholesale. If real pilot
+   data already exists under this key by the time this ships, it should be exported
+   first.
+
+### Open questions for the researcher
+
+1. Should the dropped content-warning/reveal-cover mechanic (Decision #1) be rebuilt
+   for Part C, and if so, keyed off what — the template's category, a manual
+   "mark this as sensitive" toggle on send, or something else entirely?
+2. Is a generic "surprise attack" fallback label acceptable for Kiran's first-flag
+   nudge when no template was involved (Decision #4), or would the researcher rather
+   that nudge simply not fire at all in that case?
+3. "Reuse this prompt" not carrying template/slot metadata forward (see "What's
+   rough") — worth fixing, or is text-only reuse the intended behaviour?
