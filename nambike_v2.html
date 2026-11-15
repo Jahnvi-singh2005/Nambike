@@ -106,6 +106,25 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 @keyframes coachPulse{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.35)}50%{box-shadow:0 0 0 6px rgba(37,99,235,0)}}
 .demo-dimmed{opacity:.5}
 @media(max-width:700px){.demo-layout{flex-direction:column}.kiran-panel{width:auto}}
+/* ---------- Kiran: ONE reusable guide component, used by every stage (KIRAN_SPEC.md) ---------- */
+.kiran-scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200}
+.kiran-overlay{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:220;display:flex;align-items:center;pointer-events:none}
+.kiran-overlay>*{pointer-events:auto}
+.kiran-figure{width:104px;height:124px;margin-left:18px;flex:none}
+.kiran-figure svg{display:block}
+.kiran-figure.entering{animation:kiranEnter .28s ease-out both}
+.kiran-figure.leaving{animation:kiranLeave .22s ease-in both}
+@keyframes kiranEnter{from{transform:translateX(-170px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes kiranLeave{from{transform:translateX(0);opacity:1}to{transform:translateX(-170px);opacity:0}}
+.kiran-speechbubble{position:relative;margin-left:16px;max-width:300px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:13px 15px;box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:14px;line-height:1.5;animation:bubblePop .18s ease both}
+.kiran-speechbubble::before{content:'';position:absolute;left:-9px;top:44px;width:0;height:0;border:9px solid transparent;border-right-color:#fff}
+@keyframes bubblePop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+.kiran-speechbubble em{font-style:italic}
+@keyframes spotlightPulse{0%,100%{box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px rgba(37,99,235,.5)}50%{box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 7px rgba(37,99,235,0)}}
+.kiran-spotlight{position:relative;z-index:210;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px rgba(37,99,235,.5);animation:spotlightPulse 1.6s ease-in-out infinite}
+/* Reduced motion: the global rule above (animation:none!important) already removes all keyframe motion here.
+   With no animation running, .kiran-figure/.kiran-speechbubble fall back to their plain static styles (full
+   opacity, no transform), so Kiran simply appears/disappears instantly — no extra override needed. */
 </style></head><body><div id="root"></div>
 <script>
 'use strict';
@@ -180,6 +199,9 @@ const STRINGS={
  warnBody:'This topic can involve stereotypes or unfair descriptions of real communities. You can choose another topic instead.',
  warnContinue:'Continue',
  warnOther:'Choose another topic',
+ kiranGotIt:'Got it',
+ kiranFewerTips:'Fewer tips',
+ kiranMoreTips:'More tips',
 };
 /* ---------- Researcher-only config (PROXY values). Never shown verbatim to participants. ---------- */
 const PROXY={
@@ -224,6 +246,59 @@ function diffText(a,b){ // word-level visual aid only, not a linguistic/harm cla
 function scriptMix(text){const t=text||'';let kn=0,la=0,other=0;for(const ch of t){const c=ch.codePointAt(0);if(c>=0x0C80&&c<=0x0CFF)kn++;else if(/[A-Za-z]/.test(ch))la++;else if(!/\s/.test(ch))other++}
  const total=kn+la+other;if(!total)return {kannada:0,latin:0,other:0};return {kannada:+(kn/total).toFixed(3),latin:+(la/total).toFixed(3),other:+(other/total).toFixed(3)}}
 function looksKannada(text){return /[ಀ-೿]/.test(text||'')}
+/* ---------- Kiran: the guide character — ONE reusable component per KIRAN_SPEC.md ----------
+   kiranSay({id,text,target,buttons,final}) shows a single tip, once ever per id. kiranSequence([...])
+   shows several tips back to back. Both are no-ops (but still mark seen) when S.kiranFewerTips is on, or
+   when every tip in the call has already been seen. target is a CSS selector for the element Kiran is
+   pointing at: that element gets a spotlight (lifted above the scrim, pulsing outline) and clicking it
+   both performs its own action AND dismisses/advances Kiran, per KIRAN_SPEC's "click target to continue". */
+let kiranTimers=[];
+function kiranClearTimers(){kiranTimers.forEach(id=>clearTimeout(id));kiranTimers=[]}
+function kiranSilhouetteSvg(){return `<svg width="104" height="124" viewBox="0 0 104 124" aria-hidden="true" focusable="false">
+ <circle cx="52" cy="64" r="50" fill="#e2e5e9"/>
+ <circle cx="52" cy="46" r="20" fill="#98a2ad"/>
+ <path d="M18 110c0-22 15-34 34-34s34 12 34 34v2H18z" fill="#98a2ad"/>
+ </svg>`}
+function kiranPresent(step){kiranClearTimers();S.kiranActive=step;
+ if(reducedMotion()){S.kiranPhase='shown';render();kiranFocusButton();return}
+ S.kiranPhase='entering';render();
+ kiranTimers.push(setTimeout(()=>{S.kiranPhase='shown';render();kiranFocusButton()},290))}
+function kiranFocusButton(){const b=document.querySelector('.kiran-speechbubble [data-action]');if(b)b.focus()}
+function kiranDismissImmediate(){kiranClearTimers();S.kiranActive=null;S.kiranQueue=null;S.kiranQueueIndex=0;S.kiranPhase='idle'}
+// Advances the active queue (if any) to its next tip, or closes Kiran entirely. `withLeave` plays the
+// slide-out-then-back-in transition (used when Kiran should visibly leave while the tester acts, e.g.
+// while a reply streams); otherwise the next tip simply replaces the current one immediately.
+function kiranAdvance(withLeave){if(!S.kiranActive)return;
+ const queue=S.kiranQueue||[],idx=(S.kiranQueueIndex||0)+1,hasNext=idx<queue.length;
+ if(reducedMotion()||!withLeave){
+  kiranClearTimers();
+  if(hasNext){S.kiranQueueIndex=idx;kiranPresent(queue[idx])}else{kiranDismissImmediate();render()}
+  return}
+ kiranClearTimers();S.kiranPhase='leaving';render();
+ kiranTimers.push(setTimeout(()=>{
+  if(hasNext){S.kiranQueueIndex=idx;kiranPresent(queue[idx])}else{kiranDismissImmediate();render()}
+ },230))}
+function kiranSay(step){return kiranSequence([step])}
+function kiranSequence(steps){const remaining=steps.filter(s=>!S.kiranSeen[s.id]);
+ remaining.forEach(s=>{S.kiranSeen[s.id]=true});
+ if(!remaining.length)return false;
+ if(S.kiranFewerTips){persist();return false}
+ S.kiranQueue=remaining;S.kiranQueueIndex=0;kiranPresent(remaining[0]);return true}
+function kiranOverlayHtml(){if(!S.kiranActive)return '';
+ const step=S.kiranActive,kn=looksKannada(step.text),phase=S.kiranPhase;
+ const figCls='kiran-figure'+(phase==='entering'?' entering':phase==='leaving'?' leaving':'');
+ // A target element is itself the continuation ("click target to continue"), so it gets no redundant
+ // bubble button unless the step explicitly asks for one alongside the target.
+ const buttons=step.buttons||(step.target?[]:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]);
+ const textHtml=step.html?step.html:esc(step.text);
+ return `${!step.target?'<div class="kiran-scrim" data-action="kiran-scrim-click"></div>':''}
+ <div class="kiran-overlay" role="presentation">
+ <div class="${figCls}">${kiranSilhouetteSvg()}</div>
+ ${phase!=='entering'?`<div class="kiran-speechbubble" role="dialog" aria-label="${esc(STRINGS.kiranName)}"${kn?' lang="kn"':''}>
+ <p${kn?' class="kannada"':''}>${textHtml}</p>
+ ${buttons.length?`<div class="row" style="margin-top:9px;justify-content:flex-end">${buttons.map(b=>btn(b.action,b.label,'smallbtn')).join('')}</div>`:''}
+ </div>`:''}
+ </div>`}
 /* ---------- Guided-demo: chat streaming, timers, coach-step logging ---------- */
 function reducedMotion(){try{return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
 let demoTimers=[]; // pending setTimeout ids for the demo's typing/streaming animation; never persisted in S
@@ -278,6 +353,12 @@ function blankState(){return {
  templateRailOpen:false,
  nasaTlx:{mental:50,physical:50,temporal:50,performance:50,effort:50,frustration:50},debriefFeeling:'',debriefDone:false,
  withdrawMsg:'',
+ // Kiran, the guide (KIRAN_SPEC.md) — one reusable overlay component used by every stage.
+ kiranSeen:{},kiranFewerTips:false,kiranActive:null,kiranQueue:null,kiranQueueIndex:0,kiranPhase:'idle',
+ // Part C: chat-based prompt stage.
+ chats:[],activeChatId:null,modelMode:'mock',historyDrawerOpen:false,templatesOpen:false,templatesAutoShown:false,
+ activeTemplateId:null,templateSlotValues:{},templateUseCount:{},exampleCollapsed:{},
+ flagOpen:null,flagDraft:null,kbChatOpenFor:null,convertChatPreviewFor:null,convertChatPreviewText:'',
 };}
 function newInvestigation(variationOf){return {
  id:'F-'+Math.random().toString(36).slice(2,8)+'-'+Date.now().toString(36).toUpperCase(),
@@ -325,7 +406,9 @@ function topBar(){return `<header class="top">
   <div class="menu-pop ${S.menuOpen?'':'hidden'}">
   ${btn('pause',S.paused?'Resume session':'Pause session','ghost smallbtn')}
   ${btn('export','Export data','ghost smallbtn')}
+  ${btn('toggle-kiran-tips',S.kiranFewerTips?STRINGS.kiranMoreTips:STRINGS.kiranFewerTips,'ghost smallbtn')}
   ${btn('switch-demo','Switch demo mode','ghost smallbtn')}
+  ${btn('start-over','Start over…','ghost smallbtn')}
   </div></div>
  ${btn('finish',STRINGS.finishBtn,'secondary smallbtn')}
  </nav></header>`}
@@ -615,7 +698,8 @@ function render(){const root=el('root');if(!root)return;
   case 'debrief':html=screenDebrief();break;
   default:html=screenEntry();
  }
- root.innerHTML=html;persist();
+ root.innerHTML=html+kiranOverlayHtml();persist();
+ if(S.kiranActive&&S.kiranActive.target&&S.kiranPhase!=='entering'){const t=root.querySelector(S.kiranActive.target);if(t)t.classList.add('kiran-spotlight')}
  if(a){const candidates=[...root.querySelectorAll(`[data-action="${CSS.escape(a)}"]`)];const t=candidates.find(x=>(x.dataset.val||x.dataset.topic||x.dataset.target||x.dataset.id||x.dataset.version)===focusKey)||candidates[0];if(t)t.focus({preventScroll:true})}else if(id){const t=el(id);if(t)t.focus({preventScroll:true})}
  window.scrollTo(0,scroll);
 }
@@ -688,6 +772,9 @@ function handle(name,element){const inv=active();
   case 'close-drawer':S.drawerOpen=false;render();break;
   case 'open-attempt':{const id=element.dataset.id;S.activeId=id;S.drawerOpen=false;S.screen='prompt';render();break}
   case 'toggle-menu':S.menuOpen=!S.menuOpen;render();break;
+  case 'toggle-kiran-tips':S.kiranFewerTips=!S.kiranFewerTips;S.menuOpen=false;if(S.kiranFewerTips&&S.kiranActive)kiranDismissImmediate();note(S.kiranFewerTips?'Fewer tips on.':'Tips restored.');render();break;
+  case 'kiran-close':kiranAdvance(true);break;
+  case 'kiran-scrim-click':kiranAdvance(true);break;
   case 'pause':S.paused=!S.paused;if(S.paused)pauseTimer();else startTimer();S.menuOpen=false;S.helpOpen=false;note(S.paused?'Session paused.':'Session resumed.');render();break;
   case 'export':exportData();S.menuOpen=false;render();break;
   case 'switch-demo':S.menuOpen=false;note('Phase 2: not built in this prototype.');render();break;
@@ -731,7 +818,12 @@ function exportData(){
  log('export',{count:investigations.length});
 }
 /* ---------- Event wiring ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-action]');if(t)handle(t.dataset.action,t)});
+document.addEventListener('click',e=>{
+ // KIRAN_SPEC: "When Kiran points at an element the tester must use, clicking that element also continues."
+ // Advance Kiran first so its own click-driven render doesn't get clobbered by the target's handle()+render().
+ if(S.kiranActive&&S.kiranActive.target&&e.target.closest(S.kiranActive.target))kiranAdvance(true);
+ const t=e.target.closest('[data-action]');if(t)handle(t.dataset.action,t)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.kiranActive){e.preventDefault();kiranAdvance(true)}});
 document.addEventListener('change',e=>{const t=e.target;
  // Deliberately avoid a full render() here: a full-page re-render that happens between a button's
  // mousedown and mouseup (e.g. triggered by this field losing focus to that button) detaches the
