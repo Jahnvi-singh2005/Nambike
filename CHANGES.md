@@ -357,3 +357,241 @@ read-only display of the prompt text(s) that were actually sent (`promptReadOnly
 and trimming reply textareas from 3 rows to 2. Re-running the same Playwright pass
 confirmed this screen (`14_prompt_sent`, `15_prompt_replies`) now fits in both target
 viewports.
+
+## Demo rework
+
+### Summary (read this first)
+
+Reworked only `screenDemo()`, its handlers (`demo-send`, `demo-judge`, `demo-finish`,
+`demo-skip-link`), and the intro screen's skip button, per `DEMO_REWORK_PROMPT.md`.
+Nothing else in `nambike_v2.html` was touched. A checkpoint commit was made before
+starting (`9ed61fc`), so this change can be reverted independently.
+
+**What works:** the demo is now a chat-style mini-conversation with a guide character
+(Kiran) coaching from a left-hand panel, a ChatGPT-style chat pane on the right
+(user bubble → typing dots → word-by-word streamed reply → judgment), coach-mark
+highlighting (pulsing outline) on exactly one target at a time, a top-right
+"Skip — I've done this before" button visible from the first step, and full
+`prefers-reduced-motion` support (verified with Playwright's `reducedMotion: 'reduce'`
+emulation — the whole sequence collapses to instant, no typing delay, no streaming,
+no pulse). **Verified with Playwright**: 47 no-scroll checkpoints across normal and
+reduced-motion runs at both 1366×768 and 1280×720, zero console/page errors, skip
+tested from the `greet` and `send` steps plus from the intro screen, and the demo's
+log entries (`demo-guide-shown`, `demo-reply-streamed`, `demo-judge` with latency and
+`showFullUsed`, `demo-skip`, `demo-show-full`) all confirmed present with correct
+values in the exported/localStorage log. Screenshots in `screenshots/demo/`.
+
+**A real bug was caught and fixed during this verification** (see "Bugs found" below):
+the chat bubbles' entrance animation was re-triggering on every render — including
+renders that had nothing to do with the chat (e.g. tapping Kiran's "Next") — making
+already-settled bubbles flash/fade repeatedly. Fixed by tracking, per bubble, whether
+it has already been shown once (`S.demoBubbleSeen`), and only applying the fade-in
+animation class on the render where it first appears.
+
+**What's rough:** `PROXY.demoReply` is a 4-word placeholder
+(`[RESEARCHER: saved demo reply]`), so the word-by-word streaming (~35ms/word) is
+over in ~140ms — the ~1.2s typing-indicator pause is the only animation beat a tester
+will actually notice. Once the researcher fills in a real demo reply (a sentence or
+two), the streaming effect will read much more naturally. The "Show full reply"
+button is correspondingly hard to catch on this placeholder (it's only visible for a
+fraction of a second); it works correctly (verified it jumps straight to the full
+text and disables further streaming), but is effectively untestable-by-eye until real
+content is in place.
+
+**Top 3 things the researcher should check first:**
+1. Fill in `PROXY.demoPrompt` and `PROXY.demoReply` with real (or at least
+   reasonably long) placeholder content — the current 4-word reply makes the chat
+   animation nearly invisible.
+2. Decide whether Kiran's name/avatar colour (teal, `#0f766e`) works for the target
+   audience — it's a `STRINGS.kiranName` value and a CSS colour, both easy to change.
+3. Read "Decisions made autonomously" below — a few judgment calls (bubble count per
+   script beat, where coach-marks go, what "skip" logs) might not match what you had
+   in mind.
+
+### 1. Clearer skip
+
+- `STRINGS.demoSkip` = "Skip — I've done this before", used verbatim on both the
+  demo screen (top-right, `.button.secondary`, not a ghost link) and the intro
+  screen's skip button (previously `STRINGS.introSkip`, now removed — a single
+  string is the single source of truth per the brief's instruction).
+- Visible from the first demo step (`greet`) onward — it's part of the screen's top
+  bar inside `screenDemo()`, not conditional on step.
+- Skip logs `log('demo-skip',{step})`: `step` is the `demoStep` value at the moment
+  of skipping (`'greet'`, `'send'`, `'judge'`, `'ack'`, `'technique'`, or
+  `'handoff'`), or the literal string `'intro'` when skipped from the intro screen
+  (before the demo state machine has started at all).
+
+### 2. Kiran, the guide
+
+- Abstract avatar: a teal circle (`#0f766e`) with a white speech-bubble glyph (rounded
+  rectangle + small tail), inline SVG, no face. **Decision:** my first draft used two
+  parallel bars inside the circle meant to read as a "speech mark" — Playwright
+  screenshots showed it actually reads as a ⏸ pause-button icon, so I replaced it with
+  an explicit speech-bubble shape (see `kiranAvatarSvg()`). Worth a final look by a
+  human, since icon legibility at 34px is a judgment call.
+- `STRINGS.kiranName` = "Kiran", used both in the visible label next to the avatar and
+  baked as literal text into each `kiranLine*`/`kiranAck`/`kiranTechnique`/
+  `kiranHandoff` string. **Open question:** if the researcher renames Kiran, they'll
+  need to edit `kiranName` *and* the occurrence of "Kiran" inside `kiranLine1` by hand
+  — I did not build a template-substitution system for this, since `STRINGS` values
+  are meant to stay plain strings for a future translator, and threading a `{name}`
+  placeholder through every line felt like more indirection than the win was worth
+  for a single guide character used in one screen.
+- The five-line script in the brief became **seven internal states**
+  (`greet → send → streaming → judge → ack → technique → handoff`), because the
+  brief's step 4 ("Acknowledge any answer... Then: 'What you just did is called a
+  dialect probe...'") is really two separate ~15–18-word beats, and the 20-word
+  budget per bubble meant they needed to be shown one at a time with their own "Next"
+  tap rather than concatenated into one paragraph. `streaming` has no new Kiran
+  message of its own (it keeps showing the `send` step's line while the chat
+  animates) — I judged that adding a message like "Wait for it…" would be more
+  clutter than help, since the chat pane itself is the active, attention-grabbing
+  thing during that beat.
+- Kiran's bubble has `role="status" aria-live="polite"`, per the brief. It also gets
+  `lang="kn"` and the `kannada` CSS class conditionally (only when the message text
+  actually contains Kannada-range characters — checked with a small `looksKannada()`
+  helper) — not statically, since right now every Kiran line is plain English/English
+  placeholders and would look wrong force-set to the Kannada font.
+- Coach-mark: a single `coachmark` CSS class (pulsing outline, `outline` + an animated
+  `box-shadow`, 1.6s loop) applied to exactly one element at a time — the chat input
+  row during `send`, the judgment-button row during `judge`. There is deliberately no
+  separate "dim everything else" overlay: by the time either of those two steps is
+  showing, there is nothing else on screen competing for attention (the input row is
+  the only thing visible before sending; the finished reply + judgment buttons are the
+  only thing visible after), so a dimming layer would have had nothing to dim. If a
+  future step needs multiple simultaneous interactive elements, the "dim the rest"
+  requirement will need actual implementation (a `.demo-dimmed{opacity:.5}` class
+  already exists in the CSS for this, just currently unused).
+
+### 3. Chat-style reply transition
+
+- Layout: a left `kiran-panel` (fixed ~220px) and a right `chat-pane` (flex, messages
+  scroll internally via `.chat-messages{max-height:220px;overflow-y:auto}` — never
+  the page). `entrywrap` gained a `.wide` modifier (760px instead of 560px) used only
+  on the demo screen, since two columns need more width than the other onboarding
+  screens' single centered card.
+- On Send: user bubble appears immediately (right-aligned, dark), then after a short
+  150ms beat (not in the brief, added so the user bubble doesn't appear literally
+  simultaneously with the typing indicator — purely a feel decision) the typing
+  indicator shows for 1200ms, then the reply streams in word-by-word at 35ms/word via
+  `splitIntoStreamUnits()`, which groups each word with its trailing whitespace so a
+  reveal step is always a whole word, never a partial character (this was checked
+  against actual Kannada text mentally, though the current placeholder is ASCII: a
+  conjunct like ಕ್ಕ would never be split mid-way since the split only happens on
+  whitespace boundaries).
+- Streaming updates only the `#demoStreamText` span's `textContent` directly on each
+  tick (not a full `render()`) — full re-renders happen only at phase *transitions*
+  (idle→user, user→typing, typing→streaming, streaming→done), four renders total for
+  the whole animated sequence, which keeps it both smooth and audit-able in the logs.
+- "Demo reply — saved example, not a live AI" (`STRINGS.demoReplyDisclaimer`) is shown
+  under the reply starting from the moment any reply text exists (`streaming` phase
+  onward), not only once streaming finishes — matching the brief's "this must stay
+  visible."
+
+### 4. Animation and accessibility
+
+- All four required animation types are present: bubble fade (`.bubble-enter`,
+  `bubbleIn` keyframe, ~200ms), typing dots (`.typing-dots`, pulsing opacity), the
+  word-stream reveal, and the coach-mark pulse (`coachPulse` keyframe).
+- `prefers-reduced-motion: reduce` is handled at **two** levels: the existing global
+  CSS rule (`*{animation:none!important;transition:none!important}`, unchanged, not
+  part of this task's scope) kills the CSS animations outright, and a JS-level check
+  (`reducedMotion()`, `window.matchMedia('(prefers-reduced-motion: reduce)').matches`)
+  in the `demo-send` handler skips the 150ms/1200ms/35ms-per-word `setTimeout` chain
+  entirely and jumps straight from "idle" to "done" in one `render()` call. Verified
+  with Playwright's `reducedMotion: 'reduce'` context option at both viewport sizes.
+- "Show full reply" (`demo-show-full`) clears all pending timers
+  (`clearDemoTimers()`), jumps `demoStreamWords` to the full length, and finalizes the
+  phase to `done` — logged with `log('demo-show-full',{})`, and the `demo-judge`
+  log entry later includes `showFullUsed:true` when relevant.
+- Judgment buttons are present in the DOM from the `judge` step onward but
+  `disabled` (and visually greyed by the browser's native `button:disabled` styling)
+  once a judgment has been chosen and the narrative has moved past `judge` — kept
+  visible rather than removed, mirroring how the real Judge screen keeps a chosen
+  answer visible.
+- Focus management: every demo handler (`demo-next`, `demo-send`, `demo-show-full`,
+  `demo-judge`) explicitly focuses the next actionable control after its `render()`
+  call (the Send button, the first judgment button, the next "Next"/"Try your own"
+  button) via `document.querySelector(...).focus()`, rather than relying only on
+  `render()`'s generic focus-restoration heuristic (which is keyed on the clicked
+  element's own `data-action`/`data-val` and wouldn't know to move focus *forward* to
+  a newly-revealed control).
+
+### 5. Logging
+
+Implemented exactly the five items requested:
+- `demo-guide-shown`: logged once per unique `demoStep` value via `markGuideShown()`,
+  deduped against `S.demoGuideLog[step]` so re-renders of the same step don't spam
+  the log.
+- Latency from reply-finished to judgment: `S.demoReplyDoneAt` is set the instant the
+  reply finishes streaming (or "Show full reply" is used); `demo-judge`'s log entry
+  includes `latencyMs: Date.now() - S.demoReplyDoneAt`.
+- `showFullUsed`: tracked in `S.demoShowFullUsed`, included in the `demo-judge` log
+  entry.
+- The demo judgment itself: included in the `demo-judge` log entry (`judgment`).
+- Skip + step: `demo-skip` log entry with `{step}}` (see §1).
+
+The existing screen-enter/exit logging (`logScreenChange`) continues to fire for each
+demo step (`'demo-greet'`, `'demo-send'`, etc.) unchanged, since that mechanism lives
+outside `screenDemo()` itself.
+
+### Bugs found and fixed during this task's own verification
+
+1. **Repeated bubble fade (the main one).** Described above — every `render()` call
+   rebuilds the chat DOM from scratch, so a CSS mount animation on `.chat-bubble`
+   replayed on every unrelated render (e.g. tapping "Next" on Kiran's ack/technique
+   bubbles made the already-settled chat bubbles flash transparent and fade back in).
+   Caught by comparing two Playwright screenshots of the same chat bubbles at
+   different steps and noticing one looked washed-out; confirmed with
+   `getComputedStyle(...).opacity` reading `0` at the moment of the screenshot. Fixed
+   by moving the animation off the base `.chat-bubble` rule onto a `.bubble-enter`
+   modifier class that `demoChatMessages()` only adds on the render where a given
+   bubble (user or assistant) is shown for the first time (tracked via
+   `S.demoBubbleSeen`).
+2. **Icon misread as a pause button.** Kiran's first avatar draft (two vertical white
+   bars in a circle) screenshot-tested as a ⏸ icon rather than a "speech mark."
+   Replaced with an explicit speech-bubble shape before finalizing.
+
+Neither of these would have been caught by a code read-through alone — both only
+showed up once actual screenshots were taken at the actual timing the UI runs at.
+
+### Decisions made autonomously
+
+1. Five script lines → seven internal `demoStep` states, to respect the ~20-word
+   bubble budget (see §2).
+2. 150ms delay between the user bubble appearing and the typing indicator starting —
+   not specified in the brief, added for pacing; it is skipped entirely under
+   reduced motion.
+3. No separate "dim the rest" overlay beyond the single-highlight `coachmark` class,
+   since at every point where a coach-mark is shown there is nothing else competing
+   for attention on screen (see §2). The `demo-dimmed` utility class is defined but
+   unused, ready if a future step needs it.
+4. Kept `STRINGS.demoNext` ("Try your own →", used for the `demo-finish` button) and
+   `STRINGS.demoSendLabel` ("Send") distinct from the new `STRINGS.kiranNextBtn`
+   ("Next →", used for Kiran's own mid-script continuation) rather than reusing one
+   generic "Next" string for everything, since they're semantically different actions
+   (continue the guide's narration vs. actually sending the demo prompt vs. leaving
+   the demo).
+5. Removed the now-dead `STRINGS.demoReplyLabel` ("Demo reply") key, since the old
+   label-based reply display no longer exists in the chat-style version — replaced by
+   the bot avatar + `STRINGS.demoReplyDisclaimer`.
+6. The chat area's "Ideas"/template-rail and Kannada-keyboard/converter affordances
+   from the real Prompt screen are intentionally **not** present in the demo's
+   read-only prompt box (it's a fixed, pre-scripted `PROXY.demoPrompt`, not something
+   the tester edits) — out of scope for this task and consistent with the original
+   Phase 1 behaviour.
+
+### Open questions for the researcher
+
+1. Is Kiran's avatar colour/shape right for the target audience? (See "What's rough.")
+2. Should the researcher-facing `PROXY.demoReply` placeholder be lengthened now, or
+   left for the researcher to replace with real content before piloting? I left it
+   as a short, clearly-marked placeholder per the Phase 1 brief's instruction not to
+   write real content myself — but as noted, it makes the streaming animation nearly
+   imperceptible until replaced.
+3. Should "Show full reply" also appear during the `typing` phase (before any text has
+   streamed in), letting an impatient tester skip the typing-indicator wait too, not
+   just the word-by-word reveal? Currently it only appears once `demoChatPhase`
+   reaches `'streaming'`. This seemed consistent with the brief ("a 'Show full reply'
+   control that finishes the stream immediately" — the *stream*, not the typing wait),
+   but it's a narrow reading worth confirming.

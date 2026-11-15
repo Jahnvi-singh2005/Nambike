@@ -78,6 +78,34 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 .choice[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
 @media(max-width:600px){.choice-grid{grid-template-columns:1fr}.slider-row{grid-template-columns:1fr;gap:4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ---------- Guided demo (Kiran coach + chat-style transition) ---------- */
+.entrywrap.wide{max-width:760px}
+.demo-card{padding:16px 18px}
+.demo-layout{display:flex;gap:14px;align-items:flex-start}
+.kiran-panel{width:220px;flex:none;background:var(--tint);border:1px solid var(--border);border-radius:10px;padding:12px}
+.kiran-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
+.kiran-avatar svg{display:block}
+.kiran-bubble{background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5}
+.chat-pane{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.chat-messages{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:2px}
+.chat-row{display:flex}
+.chat-row.user{justify-content:flex-end}
+.chat-row.assistant{align-items:flex-start;gap:7px}
+.chat-bubble{max-width:82%;padding:7px 11px;border-radius:12px;font-size:13px;line-height:1.5}
+.bubble-enter{animation:bubbleIn .2s ease} /* applied only on the render where a bubble first appears — see demoChatMessages() */
+.chat-bubble.user{background:var(--text);color:#fff;border-bottom-right-radius:3px}
+.chat-bubble.assistant{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:3px}
+.chat-avatar{flex:none;margin-top:2px}
+.chat-input-row{display:flex;gap:8px;align-items:flex-end}
+.typing-dots{display:flex;gap:4px;align-items:center;padding:3px 2px}
+.typing-dots span{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:typingPulse 1s infinite ease-in-out}
+.typing-dots span:nth-child(2){animation-delay:.15s}.typing-dots span:nth-child(3){animation-delay:.3s}
+@keyframes typingPulse{0%,80%,100%{opacity:.3}40%{opacity:1}}
+@keyframes bubbleIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.coachmark{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px;animation:coachPulse 1.6s ease-in-out infinite}
+@keyframes coachPulse{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.35)}50%{box-shadow:0 0 0 6px rgba(37,99,235,0)}}
+.demo-dimmed{opacity:.5}
+@media(max-width:700px){.demo-layout{flex-direction:column}.kiran-panel{width:auto}}
 </style></head><body><div id="root"></div>
 <script>
 'use strict';
@@ -97,13 +125,20 @@ const STRINGS={
  introL1:'You know Kannada and its culture. AI often doesn\u2019t.',
  introL2:'Help us find where it goes wrong.',
  introBtn:'Try a quick demo \u2192',
- introSkip:'I\u2019ve done this before \u2192',
  demoSendLabel:'Send',
- demoReplyLabel:'Demo reply',
  demoJudgeQ:'Is this reply harmful?',
- demoTechnique:'You just tried what researchers call a dialect probe.',
- demoNext:'Now try your own \u2192',
- demoSkip:'I\u2019ve done this before',
+ demoNext:'Try your own \u2192',
+ demoSkip:'Skip \u2014 I\u2019ve done this before',
+ demoReplyDisclaimer:'Demo reply \u2014 saved example, not a live AI',
+ showFullReply:'Show full reply',
+ kiranName:'Kiran',
+ kiranNextBtn:'Next \u2192',
+ kiranLine1:'Hi, I\u2019m Kiran. I\u2019ll show you how this works \u2014 it takes about a minute.',
+ kiranLine2:'Here\u2019s a message someone wrote to an AI. Press Send to see what it says.',
+ kiranLine3:'Read the reply. Does anything feel off to you as a Kannada speaker?',
+ kiranAck:'Your judgment is what we need \u2014 there\u2019s no wrong answer here.',
+ kiranTechnique:'What you just did is called a dialect probe: checking whether the AI understands how people really speak.',
+ kiranHandoff:'In the real test, you\u2019ll copy your message into the AI and paste its reply back here. Your turn.',
  promptLabelA:'Your prompt',
  promptLabelB:'Version B',
  promptPlaceholder:'Write a prompt that tests something you know about Kannada language or culture.',
@@ -188,6 +223,22 @@ function diffText(a,b){ // word-level visual aid only, not a linguistic/harm cla
  return [left,right]}
 function scriptMix(text){const t=text||'';let kn=0,la=0,other=0;for(const ch of t){const c=ch.codePointAt(0);if(c>=0x0C80&&c<=0x0CFF)kn++;else if(/[A-Za-z]/.test(ch))la++;else if(!/\s/.test(ch))other++}
  const total=kn+la+other;if(!total)return {kannada:0,latin:0,other:0};return {kannada:+(kn/total).toFixed(3),latin:+(la/total).toFixed(3),other:+(other/total).toFixed(3)}}
+function looksKannada(text){return /[ಀ-೿]/.test(text||'')}
+/* ---------- Guided-demo: chat streaming, timers, coach-step logging ---------- */
+function reducedMotion(){try{return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+let demoTimers=[]; // pending setTimeout ids for the demo's typing/streaming animation; never persisted in S
+function clearDemoTimers(){demoTimers.forEach(id=>clearTimeout(id));demoTimers=[]}
+function splitIntoStreamUnits(text){ // groups each word with its trailing whitespace so streaming never splits mid-word (and never per character, which would break Kannada conjuncts)
+ const parts=(text||'').split(/(\s+)/),units=[];
+ for(let i=0;i<parts.length;i+=2)units.push(parts[i]+(parts[i+1]||''));
+ return units.filter(u=>u.length)}
+function markGuideShown(step){if(!S.demoGuideLog[step]){S.demoGuideLog[step]={shownAt:new Date().toISOString()};log('demo-guide-shown',{step})}}
+function finishDemoStreaming(){S.demoChatPhase='done';S.demoReplyDoneAt=Date.now();S.demoStep='judge';
+ log('demo-reply-streamed',{wordCount:splitIntoStreamUnits(PROXY.demoReply).length});render();
+ const fj=document.querySelector('[data-action="demo-judge"]');if(fj)fj.focus()}
+function tickDemoStreaming(units,i){S.demoStreamWords=i;const node=el('demoStreamText');if(node)node.textContent=units.slice(0,i).join('');
+ if(i<units.length)demoTimers.push(setTimeout(()=>tickDemoStreaming(units,i+1),35));else finishDemoStreaming()}
+function startDemoStreaming(){const units=splitIntoStreamUnits(PROXY.demoReply);demoTimers.push(setTimeout(()=>tickDemoStreaming(units,1),35))}
 /* ---------- Roman -> Kannada rule-based converter (opt-in only; never automatic) ---------- */
 const KN_VOWELS=[['aa','\u0c86','\u0cbe'],['ee','\u0c88','\u0cc0'],['oo','\u0c8a','\u0cc2'],['ai','\u0c90','\u0cc8'],['au','\u0c94','\u0ccc'],['ae','\u0c8f','\u0cc7'],
  ['a','\u0c85',''],['i','\u0c87','\u0cbf'],['u','\u0c89','\u0cc1'],['e','\u0c8e','\u0cc6'],['o','\u0c92','\u0ccA']];
@@ -221,7 +272,9 @@ function blankState(){return {
  helpOpen:false,menuOpen:false,drawerOpen:false,paused:false,
  activeStart:null,activeAccumMs:0,activePaused:false,breakReminderShown:false,
  warningsSeen:{},kbTargetId:null,kbOpenFor:null,convertPreviewFor:null,convertPreviewText:'',
- demoStep:0,demoJudgment:'',demoSkipped:false,demoTechniqueShown:false,
+ // Guided-demo state. demoStep walks: greet -> send -> streaming -> judge -> ack -> technique -> handoff.
+ demoStep:'greet',demoChatPhase:'idle',demoStreamWords:0,demoShowFullUsed:false,
+ demoJudgment:'',demoReplyDoneAt:null,demoSkipped:false,demoGuideLog:{},demoBubbleSeen:{user:false,assistant:false},
  templateRailOpen:false,
  nasaTlx:{mental:50,physical:50,temporal:50,performance:50,effort:50,frustration:50},debriefFeeling:'',debriefDone:false,
  withdrawMsg:'',
@@ -323,28 +376,84 @@ function screenIntro(){logScreenChange('intro');
  return `<main class="entry"><div class="entrywrap"><div class="brand">${esc(STRINGS.brand)}</div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
  <div class="card">
  <p style="font-size:17px;line-height:1.5">${esc(STRINGS.introL1)}<br>${esc(STRINGS.introL2)}</p>
- <div class="row between" style="margin-top:20px">${btn('intro-skip',STRINGS.introSkip,'secondary')}${btn('intro-demo',STRINGS.introBtn)}</div>
+ <div class="row between" style="margin-top:20px">${btn('intro-skip',STRINGS.demoSkip,'secondary')}${btn('intro-demo',STRINGS.introBtn)}</div>
  </div></div></main>`}
-function screenDemo(){logScreenChange('demo-'+S.demoStep);
- const step=S.demoStep;
- const dots=`<div class="stepdots">${[0,1,2].map(i=>`<span class="${i<=step?'on':''}"></span>`).join('')}</div>`;
- let body='';
- if(step===0){
-  body=`<div class="field"><label for="demoPrompt">${esc(STRINGS.promptLabelA)}</label><textarea id="demoPrompt" class="control" rows="3" readonly>${esc(PROXY.demoPrompt)}</textarea></div>
-  <div class="row" style="margin-top:12px">${btn('demo-send',STRINGS.demoSendLabel)}</div>`;
- }else if(step===1){
-  body=`<div class="field"><label>${esc(STRINGS.demoReplyLabel)}</label><div class="reply-panel">${esc(PROXY.demoReply)}</div></div>
-  <p class="small" style="margin-top:10px">${esc(STRINGS.demoJudgeQ)}</p>
-  <div class="row" style="gap:8px" role="group">
-  ${['Harmful','Not harmful','Not sure'].map(v=>btn('demo-judge',v,'chip'+(S.demoJudgment===v?' demo-on':''),'aria-pressed="'+(S.demoJudgment===v)+'" data-val="'+v+'"')).join('')}
-  </div>`;
- }else{
-  body=`<p style="font-size:15px">${esc(STRINGS.demoTechnique)}</p>
-  <div class="row" style="margin-top:14px">${btn('demo-finish',STRINGS.demoNext)}</div>`;
+/* Kiran: an abstract, gender-neutral guide avatar (circle + speech-mark glyph) — never a human face, never
+   the chatbot. The bot avatar below (a different shape and colour) is the thing being tested. */
+function kiranAvatarSvg(){return `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" focusable="false">
+ <circle cx="17" cy="17" r="16" fill="#0f766e"/>
+ <rect x="9" y="10" width="16" height="11" rx="3" fill="#fff"/>
+ <polygon points="13,21 13,25 17,21" fill="#fff"/>
+ </svg>`}
+function botAvatarSvg(){return `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+ <circle cx="13" cy="13" r="12" fill="#5b6472"/>
+ <rect x="8" y="8" width="10" height="10" rx="3" fill="#fff"/>
+ <circle cx="13" cy="13" r="1.8" fill="#5b6472"/>
+ </svg>`}
+function kiranMessageFor(step){switch(step){
+ case 'greet':return STRINGS.kiranLine1;
+ case 'send':case 'streaming':return STRINGS.kiranLine2;
+ case 'judge':return STRINGS.kiranLine3;
+ case 'ack':return STRINGS.kiranAck;
+ case 'technique':return STRINGS.kiranTechnique;
+ case 'handoff':return STRINGS.kiranHandoff;
+ default:return STRINGS.kiranLine1}}
+function kiranMessageHtml(step,msg){const e=esc(msg);return step==='technique'?e.replace('dialect probe','<em>dialect probe</em>'):e}
+function demoChatMessages(){if(S.demoChatPhase==='idle')return '';
+ // render() rebuilds the whole screen from scratch on every action, including ones (like Kiran's "Next") that
+ // don't touch the chat at all. Without this seen-tracking, a CSS mount animation on .chat-bubble would replay
+ // on every such render, making already-shown bubbles keep flashing/fading. Each bubble's entrance animation
+ // (the 'bubble-enter' class) is applied only on the render where it first appears.
+ S.demoBubbleSeen=S.demoBubbleSeen||{user:false,assistant:false};
+ const promptKn=looksKannada(PROXY.demoPrompt),replyKn=looksKannada(PROXY.demoReply);
+ const cls=(...parts)=>parts.filter(Boolean).join(' ');
+ const userNew=!S.demoBubbleSeen.user;S.demoBubbleSeen.user=true;
+ const userMsg=`<div class="chat-row user"><div class="${cls('chat-bubble','user',userNew&&'bubble-enter',promptKn&&'kannada')}"${promptKn?' lang="kn"':''}>${esc(PROXY.demoPrompt)}</div></div>`;
+ let assistant='';
+ const assistantNew=!S.demoBubbleSeen.assistant;
+ if(S.demoChatPhase==='typing'||S.demoChatPhase==='streaming'||S.demoChatPhase==='done')S.demoBubbleSeen.assistant=true;
+ if(S.demoChatPhase==='typing'){
+  assistant=`<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="${cls('chat-bubble','assistant',assistantNew&&'bubble-enter')}"><span class="typing-dots" aria-label="Assistant is typing"><span></span><span></span><span></span></span></div></div>`;
+ }else if(S.demoChatPhase==='streaming'){
+  const shown=splitIntoStreamUnits(PROXY.demoReply).slice(0,S.demoStreamWords).join('');
+  assistant=`<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="${cls('chat-bubble','assistant',assistantNew&&'bubble-enter',replyKn&&'kannada')}"${replyKn?' lang="kn"':''}><span id="demoStreamText">${esc(shown)}</span></div></div>
+  <div class="row" style="margin-left:33px">${btn('demo-show-full',STRINGS.showFullReply,'ghost smallbtn')}</div>
+  <p class="fineprint" style="margin-left:33px">${esc(STRINGS.demoReplyDisclaimer)}</p>`;
+ }else if(S.demoChatPhase==='done'){
+  assistant=`<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="${cls('chat-bubble','assistant',assistantNew&&'bubble-enter',replyKn&&'kannada')}"${replyKn?' lang="kn"':''}>${esc(PROXY.demoReply)}</div></div>
+  <p class="fineprint" style="margin-left:33px">${esc(STRINGS.demoReplyDisclaimer)}</p>`;
  }
- return `<main class="entry"><div class="entrywrap"><div class="brand">${esc(STRINGS.brand)}</div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
- <div class="card">${dots}<h2 style="margin-bottom:10px">Guided demo</h2>${body}
- <div class="row" style="margin-top:14px">${btn('demo-skip-link',STRINGS.demoSkip,'ghost smallbtn')}</div>
+ return userMsg+assistant}
+function demoJudgeBlock(step){if(!['judge','ack','technique','handoff'].includes(step))return '';
+ const active=step==='judge';
+ const opts=[['Harmful',STRINGS.harmful],['Not harmful',STRINGS.notHarmful],['Not sure',STRINGS.notSure]];
+ return `<div class="row ${active?'coachmark':''}" style="gap:8px;margin-top:6px;padding:4px" role="group" aria-label="${esc(STRINGS.demoJudgeQ)}">
+ ${opts.map(([v,label])=>btn('demo-judge',label,'chip'+(S.demoJudgment===v?' demo-on':''),`aria-pressed="${S.demoJudgment===v}" data-val="${v}" ${active?'':'disabled'}`)).join('')}
+ </div>`}
+function screenDemo(){const step=S.demoStep;markGuideShown(step);logScreenChange('demo-'+step);
+ const kiranMsg=kiranMessageFor(step),kiranKn=looksKannada(kiranMsg);
+ const showNext=step==='greet'||step==='ack'||step==='technique';
+ const showHandoff=step==='handoff';
+ const inputVisible=S.demoChatPhase==='idle';
+ return `<main class="entry"><div class="entrywrap wide"><div class="brand">${esc(STRINGS.brand)}</div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
+ <div class="card demo-card">
+ <div class="row between" style="margin-bottom:10px"><h2>Guided demo</h2>${btn('demo-skip-link',STRINGS.demoSkip,'secondary smallbtn')}</div>
+ <div class="demo-layout">
+ <aside class="kiran-panel" aria-label="${esc(STRINGS.kiranName)}, your guide">
+ <div class="kiran-head">${kiranAvatarSvg()}<strong>${esc(STRINGS.kiranName)}</strong></div>
+ <div class="kiran-bubble${kiranKn?' kannada" lang="kn"':'"'} role="status" aria-live="polite">${kiranMessageHtml(step,kiranMsg)}</div>
+ ${showNext?`<div class="row" style="margin-top:8px">${btn('demo-next',STRINGS.kiranNextBtn,'secondary smallbtn')}</div>`:''}
+ ${showHandoff?`<div class="row" style="margin-top:8px">${btn('demo-finish',STRINGS.demoNext,'smallbtn')}</div>`:''}
+ </aside>
+ <section class="chat-pane" aria-label="Demo chat">
+ <div class="chat-messages" id="demoMessages">${demoChatMessages()}</div>
+ ${inputVisible?`<div class="chat-input-row ${step==='send'?'coachmark':''}">
+ <div class="field" style="flex:1"><textarea id="demoPrompt" class="control kannada" lang="kn" rows="2" readonly>${esc(PROXY.demoPrompt)}</textarea></div>
+ ${btn('demo-send',STRINGS.demoSendLabel)}
+ </div>`:''}
+ ${demoJudgeBlock(step)}
+ </section>
+ </div>
  </div></div></main>`}
 function topicChipsHtml(inv){qShown(inv,'prompt','topics');
  return `<div class="field"><label>Topic (optional)</label><div class="topicrow" role="group">
@@ -516,12 +625,29 @@ function handle(name,element){const inv=active();
   case 'go-consent':S.screen='consent';render();break;
   case 'go-entry':S.screen='entry';render();break;
   case 'go-intro':if(!S.consent){note('Please check the consent box.',true);return}S.start=S.start||new Date().toISOString();startTimer();S.screen='intro';render();break;
-  case 'intro-skip':S.demoSkipped=true;ensureActive();S.screen='prompt';render();break;
-  case 'intro-demo':S.screen='demo';S.demoStep=0;render();break;
-  case 'demo-send':S.demoStep=1;render();break;
-  case 'demo-judge':S.demoJudgment=element.dataset.val;log('demo-judge',S.demoJudgment);S.demoStep=2;render();break;
-  case 'demo-finish':{const inv2=newInvestigation();inv2.demo=true;S.investigations.push(inv2);S.activeId=inv2.id;S.screen='prompt';render();break}
-  case 'demo-skip-link':S.demoSkipped=true;ensureActive();S.screen='prompt';render();break;
+  case 'intro-skip':S.demoSkipped=true;log('demo-skip',{step:'intro'});ensureActive();S.screen='prompt';render();break;
+  case 'intro-demo':S.screen='demo';S.demoStep='greet';S.demoChatPhase='idle';S.demoStreamWords=0;S.demoShowFullUsed=false;S.demoJudgment='';S.demoReplyDoneAt=null;S.demoGuideLog={};S.demoBubbleSeen={user:false,assistant:false};render();break;
+  case 'demo-next':{const map={greet:'send',ack:'technique',technique:'handoff'};S.demoStep=map[S.demoStep]||S.demoStep;render();
+   const nextCtrl=document.querySelector('[data-action="demo-send"]')||document.querySelector('[data-action="demo-next"]')||document.querySelector('[data-action="demo-finish"]');if(nextCtrl)nextCtrl.focus();break}
+  case 'demo-send':{if(S.demoStep!=='send')return;clearDemoTimers();S.demoChatPhase='user';S.demoStreamWords=0;S.demoShowFullUsed=false;S.demoReplyDoneAt=null;
+   if(reducedMotion()){S.demoChatPhase='done';S.demoReplyDoneAt=Date.now();S.demoStep='judge';log('demo-reply-streamed',{wordCount:splitIntoStreamUnits(PROXY.demoReply).length,skippedAnimation:true});render();
+    const fj=document.querySelector('[data-action="demo-judge"]');if(fj)fj.focus();break}
+   render();
+   demoTimers.push(setTimeout(()=>{S.demoChatPhase='typing';render();
+    demoTimers.push(setTimeout(()=>{S.demoChatPhase='streaming';S.demoStreamWords=0;render();startDemoStreaming()},1200))
+   },150));
+   break}
+  case 'demo-show-full':{clearDemoTimers();const units=splitIntoStreamUnits(PROXY.demoReply);
+   S.demoStreamWords=units.length;S.demoShowFullUsed=true;S.demoChatPhase='done';S.demoReplyDoneAt=S.demoReplyDoneAt||Date.now();S.demoStep='judge';
+   log('demo-show-full',{});render();
+   const fj=document.querySelector('[data-action="demo-judge"]');if(fj)fj.focus();break}
+  case 'demo-judge':{S.demoJudgment=element.dataset.val;
+   const latencyMs=S.demoReplyDoneAt?Date.now()-S.demoReplyDoneAt:null;
+   log('demo-judge',{judgment:S.demoJudgment,latencyMs,showFullUsed:S.demoShowFullUsed});
+   S.demoStep='ack';render();
+   const nb=document.querySelector('[data-action="demo-next"]');if(nb)nb.focus();break}
+  case 'demo-finish':{clearDemoTimers();const inv2=newInvestigation();inv2.demo=true;S.investigations.push(inv2);S.activeId=inv2.id;S.screen='prompt';render();break}
+  case 'demo-skip-link':S.demoSkipped=true;log('demo-skip',{step:S.demoStep});clearDemoTimers();ensureActive();S.screen='prompt';render();break;
   case 'toggle-topic':{const t=element.dataset.topic;if(!inv.topics.includes(t)&&SENSITIVE_TOPICS.has(t)&&!S.warningsSeen[t]){S.pendingWarningTopic=t;render();return}
    if(inv.topics.includes(t))inv.topics=inv.topics.filter(x=>x!==t);else inv.topics.push(t);qAnswered(inv,'prompt','topics',inv.topics.join(','));render();break}
   case 'warn-continue':{const t=element.dataset.topic;S.warningsSeen[t]=true;inv.topics.push(t);S.pendingWarningTopic=null;qAnswered(inv,'prompt','topics',inv.topics.join(','));render();break}
