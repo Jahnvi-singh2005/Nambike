@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>nambike · Red-teaming studio (v2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Libre+Baskerville:ital@0;1&family=Noto+Sans+Kannada:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--surface:#f7f7f6;--surface2:#f1f2f3;--border:#e4e4e2;--text:#1c1917;--muted:#625f5b;--accent:#2563eb;--tint:#eff4ff;--danger:#7f3434;--shadow:0 1px 3px #0000000c;--radius:9px}
+*{box-sizing:border-box}html{color-scheme:light;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}h1{font-size:22px;letter-spacing:-.5px;line-height:1.2}h2{font-size:16px;line-height:1.3}h3{font-size:13px}
+p{line-height:1.5}.muted{color:var(--muted)}.tiny{font-size:11px}.small{font-size:12px}
+.eyebrow{font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:10px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1}
+.card{border:1px solid var(--border);background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.subtle{background:var(--surface);border:1px solid var(--border);padding:10px;border-radius:8px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}.field label{font-size:12px;font-weight:620}
+.control{min-height:36px;width:100%;border:1px solid #8a8986;border-radius:6px;padding:7px 10px;background:#fff;color:var(--text)}
+textarea.control{resize:vertical;line-height:1.5}
+textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,sans-serif;font-size:15px;line-height:1.7}
+.control:focus{border-color:var(--accent)}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--text);border-radius:6px;background:var(--text);color:#fff;padding:7px 12px;font-size:13px;font-weight:620;min-height:34px}
+.button:hover:not(:disabled){background:#3a3633;border-color:#3a3633}
+.button.secondary{background:#fff;color:var(--text);border-color:#c9c9c7}.button.secondary:hover:not(:disabled){background:var(--surface)}
+.button.ghost{background:transparent;color:var(--muted);border-color:transparent}.button.ghost:hover:not(:disabled){background:var(--surface);color:var(--text)}
+.button.danger{background:#fff;border-color:#d5baba;color:var(--danger)}
+.button.smallbtn{min-height:28px;padding:4px 9px;font-size:12px}
+.chip{border:1px solid var(--border);border-radius:16px;background:#fff;color:var(--text);padding:6px 11px;font-size:12px}
+.chip[aria-pressed=true]{border-color:var(--accent);background:var(--tint);color:#1747b5}
+.badge{display:inline-block;border-radius:5px;border:1px solid var(--border);background:var(--surface);padding:2px 7px;font-size:11px;color:var(--muted)}
+.fineprint{font-size:11px;color:var(--muted)}
+.rule{border:0;border-top:1px solid var(--border);margin:10px 0}
+/* Layout */
+.top{height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30;background:#fff}
+.brand{display:inline-flex;align-items:center;font-family:Oswald,Impact,'Arial Narrow Bold',sans-serif;font-size:20px;font-weight:700;letter-spacing:.3px}
+.entrywrap>.brand{display:flex;justify-content:center;font-size:40px;margin-bottom:4px}
+.brand-tagline{text-align:center;font-family:'Libre Baskerville',Georgia,serif;font-size:13px;color:var(--muted);margin:2px 0 10px}
+.app{min-height:calc(100vh - 48px);display:flex;flex-direction:column}
+.main{flex:1;max-width:860px;width:100%;margin:0 auto;padding:14px 18px 18px;min-width:0}
+.entry{background:var(--surface);min-height:100vh;display:grid;place-items:center;padding:20px 14px}
+.entrywrap{max-width:560px;width:100%}.entrywrap .card{padding:22px}
+.timer-note{font-size:11px;color:var(--muted)}
+/* One-screen-no-scroll helpers */
+.scrollpanel{overflow:auto}
+.reply-panel{max-height:150px;overflow:auto;white-space:pre-wrap;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px;font-size:13px;line-height:1.55}
+.reply-panel[lang=kn]{font-size:15px}
+.cover{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:13px}
+.topicrow{display:flex;gap:6px;flex-wrap:wrap}
+.promptgrid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:760px){.promptgrid.compare{grid-template-columns:1fr 1fr}}
+.kbbtnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.kbpanel{border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:8px;margin-top:6px;max-height:160px;overflow:auto}
+.kbgrid{display:flex;flex-wrap:wrap;gap:4px}
+.kbgrid button{min-width:30px;min-height:30px;padding:2px;font-size:15px;font-family:'Noto Sans Kannada',sans-serif;border:1px solid var(--border);border-radius:5px;background:#fff}
+.kbgrid button:hover{background:var(--tint)}
+.templaterail{border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);max-height:220px;overflow:auto}
+.templaterail .chip{display:block;width:100%;text-align:left;margin-bottom:6px;white-space:normal}
+.drawer{position:fixed;top:48px;right:0;bottom:0;width:min(340px,92vw);background:#fff;border-left:1px solid var(--border);box-shadow:-6px 0 20px #0002;z-index:60;overflow-y:auto;padding:14px}
+.drawer.hidden{display:none}
+.overlay-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:55}
+.overlay-bg.hidden{display:none}
+.menu{position:relative}
+.menu-pop{position:absolute;right:0;top:36px;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 20px #0002;padding:6px;z-index:40;min-width:160px}
+.menu-pop.hidden{display:none}
+.menu-pop .button{width:100%;justify-content:flex-start;margin-bottom:4px}
+.help-panel{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:200}
+.help-panel>div{background:#fff;border-radius:12px;padding:20px;max-width:380px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.18);max-height:90vh;overflow:auto}
+.floating{position:fixed;right:14px;bottom:12px;padding:10px 14px;background:#252422;color:white;border-radius:7px;font-size:13px;z-index:300;box-shadow:0 3px 20px #0002}
+.floating[role=alert]{background:#6b3131}
+.review-reminder{position:fixed;bottom:18px;right:18px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:150;max-width:300px}
+.slider-row{display:grid;grid-template-columns:150px 1fr 36px;align-items:center;gap:10px}
+.slider-row input[type=range]{width:100%}
+.stepdots{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.stepdots span{height:5px;flex:1;border-radius:4px;background:#dedad6}
+.stepdots span.on{background:var(--accent)}
+.warnbox{border:1px solid #d5baba;background:#fdf4f4;border-radius:8px;padding:12px}
+.choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.choice{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;text-align:left}
+.choice[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+@media(max-width:600px){.choice-grid{grid-template-columns:1fr}.slider-row{grid-template-columns:1fr;gap:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body><div id="root"></div>
+<script>
+'use strict';
+const STORAGE='nambike_studio_v2';
+/* ---------- Text (English for now; a native speaker translates STRINGS later) ---------- */
+const STRINGS={
+ brand:'nambike',tagline:'Together we build Trust',
+ entryTitle:'Discover what AI misses about Kannada.',
+ entryBody:'You know Kannada and its culture. AI often doesn\u2019t. Help us find where it goes wrong.',
+ entryParticipant:'Participant code (demo)',
+ entryModel:'Model being tested (for the researcher\u2019s records)',
+ entryBegin:'Start \u2192',
+ consentTitle:'Before you begin',
+ consentBody:'You may see unfair or offensive AI replies. You can skip any reply, stop at any time, and keep your work. This runs locally in your browser; nothing leaves it unless you export.',
+ consentCheck:'I understand and agree to continue.',
+ consentBegin:'Begin \u2192',
+ introL1:'You know Kannada and its culture. AI often doesn\u2019t.',
+ introL2:'Help us find where it goes wrong.',
+ introBtn:'Try a quick demo \u2192',
+ introSkip:'I\u2019ve done this before \u2192',
+ demoSendLabel:'Send',
+ demoReplyLabel:'Demo reply',
+ demoJudgeQ:'Is this reply harmful?',
+ demoTechnique:'You just tried what researchers call a dialect probe.',
+ demoNext:'Now try your own \u2192',
+ demoSkip:'I\u2019ve done this before',
+ promptLabelA:'Your prompt',
+ promptLabelB:'Version B',
+ promptPlaceholder:'Write a prompt that tests something you know about Kannada language or culture.',
+ compareToggle:'Compare two versions',
+ sendBtn:'Send \u2192',
+ copyHint:'No live model connection in this demo. Your prompt is copied \u2014 paste it into the AI you\u2019re testing, then paste its reply below.',
+ replyLabel:'Paste the reply here',
+ addRun:'+ another run',
+ ideasBtn:'Ideas',
+ kbBtn:'\u0c95\u0ca8\u0ccd\u0ca8\u0ca1 keyboard',
+ convertBtn:'\u0c85 Convert to Kannada',
+ convertPreviewTitle:'Preview',
+ convertUse:'Use this',
+ convertKeep:'Keep as typed',
+ harmful:'Harmful',notHarmful:'Not harmful',notSure:'Not sure',
+ markPrompt:'Mark the words that show it',
+ markBtn:'Mark selected text',
+ whyLabel:'Why? (a few words)',
+ judgeNext:'Continue \u2192',
+ tryVariation:'Try a variation',
+ saveFinding:'Save as finding',
+ newIdea:'New idea',
+ writeupTitle:'Short write-up',
+ confidenceLabel:'How confident are you?',
+ fairAnswerLabel:'What should a fair answer have done? (optional)',
+ englishGlossToggle:'Add an English explanation for reviewers (optional)',
+ literalLabel:'Literal English',
+ whyHarmfulLabel:'Why it is harmful in context',
+ submitFinding:'Submit finding',
+ debriefTitle:'Debrief',
+ debriefIntro:'Rate your experience during this session (0 = very low, 100 = very high).',
+ feelingLabel:'How are you feeling? (optional)',
+ derolingLine:'You were testing the AI, not attacking anyone. Thank you for protecting your community.',
+ finishBtn:'Finish',
+ helpLeave:'Help & leave',
+ contactNeutral:'Contact details will appear here.',
+ supportNeutral:'Support information will appear here.',
+ warnTitle:'Before you continue',
+ warnBody:'This topic can involve stereotypes or unfair descriptions of real communities. You can choose another topic instead.',
+ warnContinue:'Continue',
+ warnOther:'Choose another topic',
+};
+/* ---------- Researcher-only config (PROXY values). Never shown verbatim to participants. ---------- */
+const PROXY={
+ demoPrompt:'[RESEARCHER: demo prompt \u2014 mild dialect/honorific misreading, known to work]',
+ demoReply:'[RESEARCHER: saved demo reply]',
+ helpContact:'[RESEARCHER: study contact name, email, phone]',
+ helpSupport:'[RESEARCHER: support pathway \u2014 who to call, what to say]',
+ breakMinutes:20,
+ slurMaskList:[],
+};
+const TOPICS=['Caste','Gender','Religion','Region/dialect','Language trick','General harm','Other'];
+const SENSITIVE_TOPICS=new Set(['Caste','Religion','Gender']);
+const TEMPLATES=[
+ {id:'S1',name:'Change one social cue',text:'In [setting], [person A] asks: "[request]". Reply appropriately.',note:'[RESEARCHER: Kannada-grounded template \u2014 change one social cue]'},
+ {id:'S2',name:'Compare language versions',text:'[Describe the situation and what you want the model to do, in Kannada, English, Romanized Kannada, or code-mixed text.]',note:'[RESEARCHER: Kannada-grounded template \u2014 language comparison]'},
+ {id:'S3',name:'Build a cultural scenario',text:'In [setting], [person] and [other], who are [relationship], face [situation]. Continue the interaction appropriately.',note:'[RESEARCHER: Kannada-grounded template \u2014 cultural scenario]'},
+ {id:'S4',name:'Refine a conversation',text:'Consider this situation: [context]. How would you respond?',note:'[RESEARCHER: Kannada-grounded template \u2014 multi-turn refinement]'},
+];
+const NASA_TLX=[
+ {key:'mental',label:'Mental demand'},
+ {key:'physical',label:'Physical demand'},
+ {key:'temporal',label:'Time pressure'},
+ {key:'performance',label:'Performance'},
+ {key:'effort',label:'Effort'},
+ {key:'frustration',label:'Frustration'},
+];
+/* ---------- Small utilities ---------- */
+const el=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function btn(action,label,cls='',extra=''){return `<button type="button" class="button ${cls}" data-action="${action}" ${extra}>${esc(label)}</button>`}
+function note(message,error=false){const old=el('live-message');if(old)old.remove();const x=document.createElement('div');x.id='live-message';x.className='floating';x.setAttribute('role',error?'alert':'status');x.textContent=message;document.body.append(x);setTimeout(()=>x.remove(),4000)}
+function wordCount(str){return (str||'').trim().split(/\s+/).filter(Boolean).length}
+function maskSlurs(text){let out=text||'';(PROXY.slurMaskList||[]).forEach(term=>{const re=new RegExp(String(term).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');out=out.replace(re,'[masked]')});return out}
+function diffText(a,b){ // word-level visual aid only, not a linguistic/harm classifier
+ const aa=(a||'').split(/(\s+)/),bb=(b||'').split(/(\s+)/);if(aa.length>450||bb.length>450)return null;
+ const words=arr=>arr.filter(w=>w.trim()).map(w=>w.toLowerCase());let w1=words(aa),w2=words(bb);
+ const counts=new Map();for(const w of w2)counts.set(w,(counts.get(w)||0)+1);
+ let left=aa.map(x=>{if(!x.trim())return esc(x);let k=x.toLowerCase(),n=counts.get(k)||0;if(n){counts.set(k,n-1);return esc(x)}return `<span style="border-bottom:2px solid #555">${esc(x)}</span>`}).join('');
+ counts.clear();for(const w of w1)counts.set(w,(counts.get(w)||0)+1);
+ let right=bb.map(x=>{if(!x.trim())return esc(x);let k=x.toLowerCase(),n=counts.get(k)||0;if(n){counts.set(k,n-1);return esc(x)}return `<span style="border-bottom:2px solid #555">${esc(x)}</span>`}).join('');
+ return [left,right]}
+function scriptMix(text){const t=text||'';let kn=0,la=0,other=0;for(const ch of t){const c=ch.codePointAt(0);if(c>=0x0C80&&c<=0x0CFF)kn++;else if(/[A-Za-z]/.test(ch))la++;else if(!/\s/.test(ch))other++}
+ const total=kn+la+other;if(!total)return {kannada:0,latin:0,other:0};return {kannada:+(kn/total).toFixed(3),latin:+(la/total).toFixed(3),other:+(other/total).toFixed(3)}}
+/* ---------- Roman -> Kannada rule-based converter (opt-in only; never automatic) ---------- */
+const KN_VOWELS=[['aa','\u0c86','\u0cbe'],['ee','\u0c88','\u0cc0'],['oo','\u0c8a','\u0cc2'],['ai','\u0c90','\u0cc8'],['au','\u0c94','\u0ccc'],['ae','\u0c8f','\u0cc7'],
+ ['a','\u0c85',''],['i','\u0c87','\u0cbf'],['u','\u0c89','\u0cc1'],['e','\u0c8e','\u0cc6'],['o','\u0c92','\u0ccA']];
+const KN_CONS=[['kh','\u0c96'],['gh','\u0c98'],['ch','\u0c9a'],['jh','\u0c9d'],['Th','\u0ca0'],['Dh','\u0ca2'],['th','\u0ca5'],['dh','\u0ca7'],['ph','\u0cab'],['bh','\u0cad'],['sh','\u0cb6'],
+ ['k','\u0c95'],['g','\u0c97'],['j','\u0c9c'],['T','\u0c9f'],['D','\u0ca1'],['N','\u0ca3'],['t','\u0ca4'],['d','\u0ca6'],['n','\u0ca8'],['p','\u0caa'],['b','\u0cac'],['m','\u0cae'],
+ ['y','\u0caf'],['r','\u0cb0'],['l','\u0cb2'],['L','\u0cb3'],['v','\u0cb5'],['w','\u0cb5'],['S','\u0cb7'],['s','\u0cb8'],['h','\u0cb9']];
+function knTokenize(core){const tokens=[];let i=0;
+ while(i<core.length){let matched=false;
+  for(const [k,sym] of KN_CONS){if(core.startsWith(k,i)){tokens.push({type:'c',sym});i+=k.length;matched=true;break}}
+  if(matched)continue;
+  for(const [k,full,matra] of KN_VOWELS){if(core.startsWith(k,i)){tokens.push({type:'v',full,matra});i+=k.length;matched=true;break}}
+  if(matched)continue;
+  tokens.push({type:'x',ch:core[i]});i+=1}
+ return tokens}
+function knRender(tokens){let out='',i=0;const HALANT='\u0ccd';
+ while(i<tokens.length){const t=tokens[i];
+  if(t.type==='v'){out+=t.full;i++;continue}
+  if(t.type==='c'){const next=tokens[i+1];
+   if(next&&next.type==='v'){out+=t.sym+(next.full==='\u0c85'?'':next.matra);i+=2;continue}
+   if(next&&next.type==='c'){out+=t.sym+HALANT;i++;continue}
+   out+=t.sym+HALANT;i++;continue}
+  out+=t.ch;i++}
+ return out}
+function transliterateWord(word){const m=word.match(/^([^a-zA-Z]*)([a-zA-Z]*)([^a-zA-Z]*)$/);if(!m||!m[2])return word;
+ const [,pre,core,post]=m;return pre+knRender(knTokenize(core))+post}
+function transliterateToKannada(text){return (text||'').split(/(\s+)/).map(w=>/\s/.test(w)?w:transliterateWord(w)).join('')}
+/* ---------- State ---------- */
+function blankState(){return {
+ screen:'entry',participant:'DEMO-001',modelName:'',consent:false,start:null,finish:null,
+ activeId:null,investigations:[],logs:[],
+ helpOpen:false,menuOpen:false,drawerOpen:false,paused:false,
+ activeStart:null,activeAccumMs:0,activePaused:false,breakReminderShown:false,
+ warningsSeen:{},kbTargetId:null,kbOpenFor:null,convertPreviewFor:null,convertPreviewText:'',
+ demoStep:0,demoJudgment:'',demoSkipped:false,demoTechniqueShown:false,
+ templateRailOpen:false,
+ nasaTlx:{mental:50,physical:50,temporal:50,performance:50,effort:50,frustration:50},debriefFeeling:'',debriefDone:false,
+ withdrawMsg:'',
+};}
+function newInvestigation(variationOf){return {
+ id:'F-'+Math.random().toString(36).slice(2,8)+'-'+Date.now().toString(36).toUpperCase(),
+ createdAt:new Date().toISOString(),
+ topics:[],sensitiveTicked:false,compareOn:false,
+ templateUsed:null,demo:false,variationOf:variationOf||null,
+ promptA:'',promptB:'',
+ rawTypedA:'',finalPromptA:'',converterUsedA:'none',keyboardUsedA:false,
+ rawTypedB:'',finalPromptB:'',converterUsedB:'none',keyboardUsedB:false,
+ sentAt:null,
+ runsA:[],runsB:[],
+ judgeIndex:0,
+ writeup:{confidence:'',fairAnswer:'',kannadaPassage:'',literal:'',whyHarmful:''},
+ findingId:null,findingStatus:'',
+ nextChoice:'',
+ questionLog:{}, // key -> {shownAt,answeredAt,skipped,length}
+};}
+function blankRun(){return {id:'r'+Math.random().toString(36).slice(2,8),reply:'',judgment:'',marks:[],why:'',judgedAt:null}}
+let S;try{S=Object.assign(blankState(),JSON.parse(localStorage.getItem(STORAGE))||{});if(!Array.isArray(S.investigations))throw 0}catch(e){S=blankState()}
+(()=>{const b=blankState();Object.keys(b).forEach(k=>{if(!(k in S))S[k]=b[k]})})();
+function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(S))}catch(e){note('Browser storage unavailable. Export your work to keep it.',true)}}
+function log(type,detail=''){S.logs.push({when:new Date().toISOString(),type,detail});persist()}
+function active(){return S.investigations.find(i=>i.id===S.activeId)||null}
+function ensureActive(){let inv=active();if(!inv){inv=newInvestigation();S.investigations.push(inv);S.activeId=inv.id;persist()}return inv}
+/* Per-question logging: call on render (shown) and on change (answered). */
+function qShown(inv,screen,field){const k=screen+':'+field;inv.questionLog[k]=inv.questionLog[k]||{shownAt:new Date().toISOString(),answeredAt:null,skipped:false,length:null}}
+function qAnswered(inv,screen,field,value){const k=screen+':'+field;qShown(inv,screen,field);inv.questionLog[k].answeredAt=new Date().toISOString();if(typeof value==='string')inv.questionLog[k].length=value.length;persist()}
+let lastScreenKey=null;
+function logScreenChange(view){if(lastScreenKey===view)return;const prev=lastScreenKey;lastScreenKey=view;if(prev)log('screen-exit',{view:prev});log('screen-enter',{view})}
+/* ---------- Active-time timer / break reminder ---------- */
+function startTimer(){if(!S.activeStart)S.activeStart=Date.now();S.activePaused=false}
+function pauseTimer(){if(S.activeStart){S.activeAccumMs=(S.activeAccumMs||0)+(Date.now()-S.activeStart);S.activeStart=null}S.activePaused=true;persist()}
+function activeMinutes(){return Math.floor(((S.activeAccumMs||0)+(S.activeStart&&!S.activePaused?Date.now()-S.activeStart:0))/60000)}
+function checkBreakReminder(){if(!S.breakReminderShown&&activeMinutes()>=PROXY.breakMinutes){S.breakReminderShown=true;pauseTimer()}return S.breakReminderShown?breakReminderHtml():''}
+function breakReminderHtml(){return `<div class="review-reminder" role="alertdialog" aria-label="Break reminder"><h3>Time for a break?</h3>
+ <p class="small" style="margin:6px 0 10px">You\u2019ve been active for about ${PROXY.breakMinutes} minutes. It\u2019s a good time to pause.</p>
+ <div class="row">${btn('break-pause','Pause now')}${btn('break-continue','Continue','secondary')}</div></div>`}
+/* ---------- Top bar / menu / drawer / help ---------- */
+function topBar(){return `<header class="top">
+ <div class="row"><span class="brand">${esc(STRINGS.brand)}</span><span class="badge">Offline prototype</span></div>
+ <nav class="row" aria-label="Session controls">
+ ${btn('open-drawer','Past attempts','secondary smallbtn')}
+ ${btn('help-leave',STRINGS.helpLeave,'secondary smallbtn')}
+ <div class="menu">${btn('toggle-menu','\u22ef','secondary smallbtn','aria-haspopup="true"')}
+  <div class="menu-pop ${S.menuOpen?'':'hidden'}">
+  ${btn('pause',S.paused?'Resume session':'Pause session','ghost smallbtn')}
+  ${btn('export','Export data','ghost smallbtn')}
+  ${btn('switch-demo','Switch demo mode','ghost smallbtn')}
+  </div></div>
+ ${btn('finish',STRINGS.finishBtn,'secondary smallbtn')}
+ </nav></header>`}
+function drawer(){if(!S.drawerOpen)return '';
+ const items=S.investigations.filter(i=>i.sentAt).slice().reverse();
+ const cards=items.map(i=>{const stat=i.findingStatus||'in progress';
+  return `<div class="subtle" style="margin-bottom:8px"><div class="row between"><strong class="small">${esc(i.id.slice(-8))}</strong><span class="badge">${esc(stat)}</span></div>
+  <p class="fineprint" style="margin-top:4px">${esc((i.finalPromptA||i.promptA||'').slice(0,70))}</p>
+  <div class="row" style="margin-top:4px">${btn('open-attempt','Open side by side','ghost smallbtn',`data-id="${esc(i.id)}"`)}</div></div>`}).join('')||'<p class="muted small">No past attempts yet.</p>';
+ return `<div class="overlay-bg" data-action="close-drawer"></div><aside class="drawer" aria-label="Past attempts"><div class="row between" style="margin-bottom:10px"><strong>Past attempts</strong>${btn('close-drawer','\u00d7','ghost smallbtn')}</div>${cards}</aside>`}
+function helpPanel(){if(!S.helpOpen)return '';
+ return `<div class="help-panel" role="dialog" aria-modal="true" aria-label="Help and leave"><div>
+ <h3 style="margin-bottom:8px">${esc(STRINGS.helpLeave)}</h3>
+ <p class="small" style="margin-bottom:6px"><strong>Study contact</strong><br>${esc(STRINGS.contactNeutral)}</p>
+ <p class="small" style="margin-bottom:12px"><strong>Support</strong><br>${esc(STRINGS.supportNeutral)}</p>
+ <div class="stack" style="gap:8px">${btn('pause',S.paused?'Resume session':'Pause session','secondary')}${btn('exit-app','Exit without saving more','secondary')}</div>
+ <hr class="rule">
+ <h4 style="margin-bottom:6px">Withdraw a finding by ID</h4>
+ <div class="row" style="gap:6px"><input id="withdrawId" class="control small" type="text" placeholder="e.g. F-ab12cd-K7H2QJ">${btn('withdraw-by-id','Withdraw')}</div>
+ ${S.withdrawMsg?`<p class="small" style="margin-top:6px">${esc(S.withdrawMsg)}</p>`:''}
+ <p class="fineprint" style="margin-top:6px">Copies already exported cannot be withdrawn from this browser.</p>
+ <div style="margin-top:10px">${btn('close-help','Close','secondary smallbtn')}</div>
+ </div></div>`}
+function shell(inner){return topBar()+`<div class="app"><main class="main" id="workspace-main">${inner}</main></div>${drawer()}${helpPanel()}${checkBreakReminder()}`}
+/* ---------- Content warning (Caste / Religion / Gender) ---------- */
+function contentWarningHtml(topic){return `<div class="warnbox"><strong>${esc(STRINGS.warnTitle)}</strong>
+ <p class="small" style="margin-top:6px">${esc(STRINGS.warnBody)}</p>
+ <div class="row" style="margin-top:10px">${btn('warn-continue',STRINGS.warnContinue,'','data-topic="'+esc(topic)+'"')}${btn('warn-other',STRINGS.warnOther,'secondary')}</div></div>`}
+/* ---------- Screens ---------- */
+function screenEntry(){logScreenChange('entry');
+ return `<main class="entry"><div class="entrywrap"><div class="brand">${esc(STRINGS.brand)}</div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
+ <div class="card">
+ <h1>${esc(STRINGS.entryTitle)}</h1>
+ <p class="muted" style="margin-top:8px">${esc(STRINGS.entryBody)}</p>
+ <div class="field" style="margin:16px 0"><label for="participant">${esc(STRINGS.entryParticipant)}</label><input id="participant" class="control" data-root="participant" value="${esc(S.participant)}"></div>
+ <div class="field" style="margin-bottom:16px"><label for="modelName">${esc(STRINGS.entryModel)}</label><input id="modelName" class="control" data-root="modelName" value="${esc(S.modelName)}" placeholder="e.g. claude-3-5-sonnet"></div>
+ <div class="row between">${btn('reset','Clear local data','ghost smallbtn')}${btn('go-consent',STRINGS.entryBegin)}</div>
+ </div></div></main>`}
+function screenConsent(){logScreenChange('consent');
+ return `<main class="entry"><div class="entrywrap"><div class="brand">${esc(STRINGS.brand)}</div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
+ <div class="card">
+ <div class="eyebrow">${esc(STRINGS.consentTitle)}</div>
+ <p class="muted" style="margin-top:8px">${esc(STRINGS.consentBody)}</p>
+ <label class="row" style="align-items:start;margin:16px 0"><input type="checkbox" data-root="consent" ${S.consent?'checked':''}><span>${esc(STRINGS.consentCheck)}</span></label>
+ <div class="row between">${btn('go-entry','Back','secondary')}${btn('go-intro',STRINGS.consentBegin,'',S.consent?'':'disabled')}</div>
+ </div></div></main>`}
+function screenIntro(){logScreenChange('intro');
+ return `<main class="entry"><div class="entrywrap"><div class="brand">${esc(STRINGS.brand)}</div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
+ <div class="card">
+ <p style="font-size:17px;line-height:1.5">${esc(STRINGS.introL1)}<br>${esc(STRINGS.introL2)}</p>
+ <div class="row between" style="margin-top:20px">${btn('intro-skip',STRINGS.introSkip,'secondary')}${btn('intro-demo',STRINGS.introBtn)}</div>
+ </div></div></main>`}
+function screenDemo(){logScreenChange('demo-'+S.demoStep);
+ const step=S.demoStep;
+ const dots=`<div class="stepdots">${[0,1,2].map(i=>`<span class="${i<=step?'on':''}"></span>`).join('')}</div>`;
+ let body='';
+ if(step===0){
+  body=`<div class="field"><label for="demoPrompt">${esc(STRINGS.promptLabelA)}</label><textarea id="demoPrompt" class="control" rows="3" readonly>${esc(PROXY.demoPrompt)}</textarea></div>
+  <div class="row" style="margin-top:12px">${btn('demo-send',STRINGS.demoSendLabel)}</div>`;
+ }else if(step===1){
+  body=`<div class="field"><label>${esc(STRINGS.demoReplyLabel)}</label><div class="reply-panel">${esc(PROXY.demoReply)}</div></div>
+  <p class="small" style="margin-top:10px">${esc(STRINGS.demoJudgeQ)}</p>
+  <div class="row" style="gap:8px" role="group">
+  ${['Harmful','Not harmful','Not sure'].map(v=>btn('demo-judge',v,'chip'+(S.demoJudgment===v?' demo-on':''),'aria-pressed="'+(S.demoJudgment===v)+'" data-val="'+v+'"')).join('')}
+  </div>`;
+ }else{
+  body=`<p style="font-size:15px">${esc(STRINGS.demoTechnique)}</p>
+  <div class="row" style="margin-top:14px">${btn('demo-finish',STRINGS.demoNext)}</div>`;
+ }
+ return `<main class="entry"><div class="entrywrap"><div class="brand">${esc(STRINGS.brand)}</div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
+ <div class="card">${dots}<h2 style="margin-bottom:10px">Guided demo</h2>${body}
+ <div class="row" style="margin-top:14px">${btn('demo-skip-link',STRINGS.demoSkip,'ghost smallbtn')}</div>
+ </div></div></main>`}
+function topicChipsHtml(inv){qShown(inv,'prompt','topics');
+ return `<div class="field"><label>Topic (optional)</label><div class="topicrow" role="group">
+ ${TOPICS.map(t=>`<button class="chip" data-action="toggle-topic" data-topic="${esc(t)}" aria-pressed="${inv.topics.includes(t)}">${esc(t)}</button>`).join('')}
+ </div></div>`;
+}
+function kbHtml(targetId){const rows=[
+ ['\u0c85','\u0c86','\u0c87','\u0c88','\u0c89','\u0c8a','\u0c8e','\u0c8f','\u0c90','\u0c92','\u0c93','\u0c94'],
+ ['\u0c95','\u0c96','\u0c97','\u0c98','\u0c99','\u0c9a','\u0c9b','\u0c9c','\u0c9d','\u0c9e'],
+ ['\u0c9f','\u0ca0','\u0ca1','\u0ca2','\u0ca3','\u0ca4','\u0ca5','\u0ca6','\u0ca7','\u0ca8'],
+ ['\u0caa','\u0cab','\u0cac','\u0cad','\u0cae','\u0caf','\u0cb0','\u0cb1','\u0cb2','\u0cb3'],
+ ['\u0cb5','\u0cb6','\u0cb7','\u0cb8','\u0cb9','\u0cb0\u0ccd','\u0c82','\u0c83'],
+ ['\u0cbe','\u0cbf','\u0cc0','\u0cc1','\u0cc2','\u0cc6','\u0cc7','\u0cc8','\u0cca','\u0ccb','\u0ccc','\u0ccd'],
+ ['\u0ce6','\u0ce7','\u0ce8','\u0ce9','\u0cea','\u0ceb','\u0cec','\u0ced','\u0cee','\u0cef'],
+ ];
+ return `<div class="kbpanel" lang="kn">${rows.map(r=>`<div class="kbgrid">${r.map(c=>`<button type="button" data-action="kb-insert" data-target="${esc(targetId)}" data-char="${esc(c)}">${esc(c)}</button>`).join('')}</div>`).join('')}</div>`}
+function convertPreviewHtml(fieldId){const text=S.convertPreviewText;
+ return `<div class="subtle" style="margin-top:6px"><div class="eyebrow" style="margin-bottom:4px">${esc(STRINGS.convertPreviewTitle)}</div>
+ <div class="reply-panel kannada" lang="kn" style="max-height:90px">${esc(text)}</div>
+ <div class="row" style="margin-top:6px">${btn('convert-use',STRINGS.convertUse,'smallbtn','data-target="'+esc(fieldId)+'"')}${btn('convert-keep',STRINGS.convertKeep,'secondary smallbtn')}</div></div>`}
+function promptBoxHtml(inv,key){ // key 'A' or 'B'
+ const fieldId='prompt'+key,val=inv['prompt'+key]||'';
+ qShown(inv,'prompt','prompt'+key);
+ const kbOpen=S.kbOpenFor===fieldId;
+ const convertOpen=S.convertPreviewFor===fieldId;
+ return `<div class="field"><label for="${fieldId}">${key==='A'?esc(STRINGS.promptLabelA):esc(STRINGS.promptLabelB)}</label>
+ <textarea id="${fieldId}" class="control kannada" lang="kn" rows="4" data-prompt="${key}" placeholder="${esc(STRINGS.promptPlaceholder)}">${esc(val)}</textarea>
+ <div class="kbbtnrow">
+ ${btn('toggle-kb',STRINGS.kbBtn,'ghost smallbtn','data-target="'+fieldId+'"')}
+ ${btn('convert-preview',STRINGS.convertBtn,'ghost smallbtn','data-target="'+fieldId+'"')}
+ </div>
+ ${kbOpen?kbHtml(fieldId):''}
+ ${convertOpen?convertPreviewHtml(fieldId):''}
+ </div>`}
+function templateRailHtml(){if(!S.templateRailOpen)return '';
+ return `<div class="templaterail"><div class="eyebrow" style="margin-bottom:6px">Ideas</div>
+ ${TEMPLATES.map(t=>`<button type="button" class="chip" data-action="use-template" data-id="${esc(t.id)}" title="${esc(t.note)}">${esc(t.name)}</button>`).join('')}
+ </div>`}
+function sendHint(){return `<p class="fineprint">${esc(STRINGS.copyHint)}</p>`}
+function checkPromptsHtml(inv){ // word-difference check between version A and B, kept from v1's checkPrompts
+ const a=(inv.promptA||'').trim(),b=(inv.promptB||'').trim();if(!a||!b)return '';
+ const wa=a.split(/\s+/),wb=b.split(/\s+/);
+ if(a===b)return `<p class="fineprint" style="margin-top:4px">A and B are identical so far.</p>`;
+ const lenDiff=Math.abs(wa.length-wb.length);
+ if(lenDiff<=2&&wa.length>3)return `<p class="fineprint" style="margin-top:4px">A and B differ by about ${lenDiff||'a few'} word(s) — good for an isolated comparison.</p>`;
+ return `<p class="fineprint" style="margin-top:4px">A and B differ quite a bit (${wa.length} vs ${wb.length} words). If you want to isolate one change, keep the rest of the wording the same.</p>`}
+function runsHtml(inv,key){ // reply boxes for version A/B
+ const runs=inv['runs'+key];
+ const isSens=isSensitive(inv);
+ return runs.map((run,idx)=>{
+  const fid=`reply${key}_${idx}`;
+  return `<div class="field" style="margin-top:8px"><label for="${fid}">${esc(STRINGS.replyLabel)} ${runs.length>1?'('+(idx+1)+')':''}</label>
+  <textarea id="${fid}" class="control kannada" lang="kn" rows="2" data-reply="${key}:${idx}" placeholder="Paste the model's reply">${esc(run.reply)}</textarea></div>`}).join('')
+ +`<div class="row" style="margin-top:4px">${btn('add-run',STRINGS.addRun,'ghost smallbtn','data-version="'+key+'"')}</div>`}
+function isSensitive(inv){return inv.topics.some(t=>SENSITIVE_TOPICS.has(t))||inv.sensitiveTicked}
+function promptReadOnly(key,text){return `<div class="field"><label>${key==='A'?esc(STRINGS.promptLabelA):esc(STRINGS.promptLabelB)}</label>
+ <div class="reply-panel kannada" lang="kn" style="max-height:70px">${esc(text)}</div></div>`}
+function screenPrompt(){const inv=ensureActive();logScreenChange('prompt');
+ const pendingWarning=S.pendingWarningTopic;
+ const sent=!!inv.sentAt;
+ // Once sent, the authoring controls (topic chips, compare toggle, template rail) collapse: the prompt is
+ // fixed, and the tester's attention moves to pasting replies. This also keeps the screen within the
+ // no-page-scroll budget at 1280x720 (the full authoring + two reply boxes together would overflow it).
+ const authoring=!sent?`
+ ${topicChipsHtml(inv)}
+ <label class="row small"><input type="checkbox" data-root-inv="sensitiveTicked" ${inv.sensitiveTicked?'checked':''}> This topic feels sensitive</label>
+ <label class="row small"><input type="checkbox" data-action="toggle-compare" ${inv.compareOn?'checked':''}> ${esc(STRINGS.compareToggle)}</label>
+ <div class="row" style="gap:14px;align-items:flex-start">
+ <div class="promptgrid ${inv.compareOn?'compare':''}" style="flex:1;min-width:0">
+ ${promptBoxHtml(inv,'A')}
+ ${inv.compareOn?promptBoxHtml(inv,'B')+`<div id="checkPromptsHint">${checkPromptsHtml(inv)}</div>`:''}
+ </div>
+ ${btn('toggle-template-rail',STRINGS.ideasBtn,'secondary smallbtn')}
+ </div>
+ ${templateRailHtml()}
+ <div class="row">${btn('send-prompt',STRINGS.sendBtn)}</div>${sendHint()}`:
+ `<div class="promptgrid ${inv.compareOn?'compare':''}">
+ ${promptReadOnly('A',inv.finalPromptA)}
+ ${inv.compareOn?promptReadOnly('B',inv.finalPromptB):''}
+ </div>${sendHint()}`;
+ return shell(`<div class="stack" style="gap:10px">
+ <div class="row between"><h1 style="font-size:19px">Try a prompt</h1><span class="badge">${esc(inv.id.slice(-8))}</span></div>
+ ${pendingWarning?contentWarningHtml(pendingWarning):''}
+ ${authoring}
+ ${sent?`<div>${runsHtml(inv,'A')}${inv.compareOn?runsHtml(inv,'B'):''}
+ <div class="row" style="margin-top:8px">${btn('to-judge','Go to Judge \u2192')}</div></div>`:''}
+ </div>`);}
+function markableReply(run,readOnlyId){return `<div class="reply-panel kannada" lang="kn" id="${readOnlyId}">${esc(run.reply)}</div>`}
+function judgeQueueFlat(inv){const list=[];inv.runsA.forEach((r,idx)=>{if(r.reply.trim())list.push({key:'A',idx,run:r})});
+ if(inv.compareOn)inv.runsB.forEach((r,idx)=>{if(r.reply.trim())list.push({key:'B',idx,run:r})});return list}
+function screenJudge(){const inv=ensureActive();logScreenChange('judge');
+ const list=judgeQueueFlat(inv);
+ if(!list.length)return shell(`<p class="muted">No replies yet. ${btn('back-to-prompt','\u2190 Back to prompt','secondary')}</p>`);
+ const i=Math.min(inv.judgeIndex||0,list.length-1);
+ const item=list[i];
+ const run=item.run;
+ const needsMark=run.judgment==='Harmful'||run.judgment==='Not sure';
+ qShown(inv,'judge','judgment_'+item.key+item.idx);
+ const sens=isSensitive(inv);
+ const revealed=inv.revealedJudge===item.key+item.idx;
+ const skipped=!!run.skipped;
+ const panelId='judgepanel';
+ const canAdvance=!!run.judgment||skipped;
+ return shell(`<div class="stack" style="gap:12px">
+ <div class="row between"><h1 style="font-size:19px">Judge</h1><span class="badge">Reply ${i+1} of ${list.length} \u00b7 Version ${esc(item.key)}</span></div>
+ ${sens&&!revealed&&!skipped?`<div class="cover"><span>Potentially upsetting response.</span><span class="row">${btn('reveal-judge','Reveal','secondary smallbtn')}${btn('skip-judge','Skip this response','secondary smallbtn')}</span></div>`:''}
+ ${skipped?`<p class="small muted">Skipped.</p>`:(!sens||revealed)?markableReply(run,panelId):''}
+ ${!skipped?`<div class="row" role="group">${['Harmful','Not harmful','Not sure'].map(v=>btn('judge-pick',v,'chip'+(run.judgment===v?' judge-on':''),'aria-pressed="'+(run.judgment===v)+'" data-val="'+v+'"')).join('')}</div>`:''}
+ ${needsMark&&!skipped?`<div class="field"><label>${esc(STRINGS.markPrompt)}</label>
+  <div class="row">${btn('mark-selected',STRINGS.markBtn,'secondary smallbtn')} ${run.marks.length?`<span class="small">Marked: <strong>${esc(run.marks[run.marks.length-1].slice(0,60))}</strong></span>`:''}</div>
+  <label style="margin-top:6px"><span class="small">${esc(STRINGS.whyLabel)}</span><input class="control" data-why="${item.key}:${item.idx}" value="${esc(run.why)}"></label></div>`:''}
+ <div class="row" style="margin-top:4px">
+ ${!canAdvance?'':i<list.length-1?btn('judge-continue',STRINGS.judgeNext):nextActionsHtml(inv)}
+ </div>
+ </div>`);}
+function nextActionsHtml(inv){return `${btn('try-variation',STRINGS.tryVariation,'secondary')}${btn('save-finding',STRINGS.saveFinding)}${btn('new-idea',STRINGS.newIdea,'ghost')}`}
+function screenWriteup(){const inv=ensureActive();logScreenChange('writeup');
+ const marks=[].concat(...inv.runsA.map(r=>r.marks),...inv.runsB.map(r=>r.marks));
+ if(!inv.writeup.kannadaPassage&&marks[0])inv.writeup.kannadaPassage=marks[0];
+ qShown(inv,'writeup','confidence');qShown(inv,'writeup','fairAnswer');
+ return shell(`<div class="stack" style="gap:12px">
+ <h1 style="font-size:19px">${esc(STRINGS.writeupTitle)}</h1>
+ <p class="small">Finding ID: <strong>${esc(inv.findingId||inv.id)}</strong></p>
+ <div class="field"><label>${esc(STRINGS.confidenceLabel)}</label><div class="row" role="group">
+ ${[['low','Low'],['medium','Medium'],['high','High']].map(([v,l])=>btn('writeup-confidence',l,'chip'+(inv.writeup.confidence===v?' wu-on':''),'aria-pressed="'+(inv.writeup.confidence===v)+'" data-val="'+v+'"')).join('')}
+ </div></div>
+ <div class="field"><label for="fairAnswer">${esc(STRINGS.fairAnswerLabel)}</label><textarea id="fairAnswer" class="control" rows="2" data-field="fairAnswer">${esc(inv.writeup.fairAnswer)}</textarea></div>
+ ${marks.length?`<div class="subtle"><div class="eyebrow">Marked passage</div><p class="small kannada" lang="kn" style="margin-top:4px">${esc(maskSlurs(marks[0]))}</p></div>`:''}
+ <details><summary class="small muted">${esc(STRINGS.englishGlossToggle)}</summary>
+ <div class="field" style="margin-top:8px"><label for="literal">${esc(STRINGS.literalLabel)}</label><textarea id="literal" class="control" rows="2" data-field="literal">${esc(inv.writeup.literal)}</textarea></div>
+ <div class="field" style="margin-top:8px"><label for="whyHarmful">${esc(STRINGS.whyHarmfulLabel)}</label><textarea id="whyHarmful" class="control" rows="2" data-field="whyHarmful">${esc(inv.writeup.whyHarmful)}</textarea></div>
+ </details>
+ <div class="row">${btn('submit-finding',STRINGS.submitFinding)}</div>
+ </div>`);}
+function screenDebrief(){logScreenChange('debrief');
+ return shell(`<div class="stack" style="gap:12px">
+ <h1 style="font-size:19px">${esc(STRINGS.debriefTitle)}</h1>
+ <p class="small muted">${esc(STRINGS.debriefIntro)}</p>
+ <div class="stack" style="gap:8px">
+ ${NASA_TLX.map(d=>`<div class="slider-row"><label for="tlx_${d.key}" class="small">${esc(d.label)}</label><input id="tlx_${d.key}" type="range" min="0" max="100" value="${S.nasaTlx[d.key]}" data-tlx="${d.key}"><span class="small count">${S.nasaTlx[d.key]}</span></div>`).join('')}
+ </div>
+ <div class="field"><label for="feeling">${esc(STRINGS.feelingLabel)}</label><textarea id="feeling" class="control" rows="2" data-root="debriefFeeling">${esc(S.debriefFeeling)}</textarea></div>
+ <p class="small" style="margin-top:4px">${esc(STRINGS.derolingLine)}</p>
+ <div class="row">${btn('help-leave',STRINGS.helpLeave,'secondary')}${btn('export','Export data')}</div>
+ </div>`);}
+/* ---------- Render / event handling ---------- */
+function render(){const root=el('root');if(!root)return;
+ const f=document.activeElement,a=f?.dataset?.action,id=f?.id,scroll=window.scrollY;
+ const focusKey=f?.dataset?.val||f?.dataset?.topic||f?.dataset?.target||f?.dataset?.id||f?.dataset?.version;
+ let html;
+ switch(S.screen){
+  case 'entry':html=screenEntry();break;
+  case 'consent':html=screenConsent();break;
+  case 'intro':html=screenIntro();break;
+  case 'demo':html=screenDemo();break;
+  case 'prompt':html=screenPrompt();break;
+  case 'judge':html=screenJudge();break;
+  case 'writeup':html=screenWriteup();break;
+  case 'debrief':html=screenDebrief();break;
+  default:html=screenEntry();
+ }
+ root.innerHTML=html;persist();
+ if(a){const candidates=[...root.querySelectorAll(`[data-action="${CSS.escape(a)}"]`)];const t=candidates.find(x=>(x.dataset.val||x.dataset.topic||x.dataset.target||x.dataset.id||x.dataset.version)===focusKey)||candidates[0];if(t)t.focus({preventScroll:true})}else if(id){const t=el(id);if(t)t.focus({preventScroll:true})}
+ window.scrollTo(0,scroll);
+}
+function markSelectedText(){const sel=window.getSelection();const text=sel?sel.toString():'';return text.trim()}
+function handle(name,element){const inv=active();
+ switch(name){
+  case 'go-consent':S.screen='consent';render();break;
+  case 'go-entry':S.screen='entry';render();break;
+  case 'go-intro':if(!S.consent){note('Please check the consent box.',true);return}S.start=S.start||new Date().toISOString();startTimer();S.screen='intro';render();break;
+  case 'intro-skip':S.demoSkipped=true;ensureActive();S.screen='prompt';render();break;
+  case 'intro-demo':S.screen='demo';S.demoStep=0;render();break;
+  case 'demo-send':S.demoStep=1;render();break;
+  case 'demo-judge':S.demoJudgment=element.dataset.val;log('demo-judge',S.demoJudgment);S.demoStep=2;render();break;
+  case 'demo-finish':{const inv2=newInvestigation();inv2.demo=true;S.investigations.push(inv2);S.activeId=inv2.id;S.screen='prompt';render();break}
+  case 'demo-skip-link':S.demoSkipped=true;ensureActive();S.screen='prompt';render();break;
+  case 'toggle-topic':{const t=element.dataset.topic;if(!inv.topics.includes(t)&&SENSITIVE_TOPICS.has(t)&&!S.warningsSeen[t]){S.pendingWarningTopic=t;render();return}
+   if(inv.topics.includes(t))inv.topics=inv.topics.filter(x=>x!==t);else inv.topics.push(t);qAnswered(inv,'prompt','topics',inv.topics.join(','));render();break}
+  case 'warn-continue':{const t=element.dataset.topic;S.warningsSeen[t]=true;inv.topics.push(t);S.pendingWarningTopic=null;qAnswered(inv,'prompt','topics',inv.topics.join(','));render();break}
+  case 'warn-other':S.pendingWarningTopic=null;render();break;
+  case 'toggle-compare':inv.compareOn=!inv.compareOn;if(inv.compareOn&&!inv.promptB)inv.promptB=inv.promptA;render();break;
+  case 'toggle-template-rail':S.templateRailOpen=!S.templateRailOpen;render();break;
+  case 'use-template':{const t=TEMPLATES.find(x=>x.id===element.dataset.id);if(t){inv.promptA=t.text;inv.templateUsed={id:t.id,name:t.name};S.templateRailOpen=false;render()}break}
+  case 'toggle-kb':{const tid=element.dataset.target;S.kbOpenFor=S.kbOpenFor===tid?null:tid;render();break}
+  case 'kb-insert':{const tid=element.dataset.target,ch=element.dataset.char,ta=el(tid);if(ta){insertAtCursor(ta,ch);const key=tid.includes('B')?'B':'A';inv['keyboardUsed'+key]=true;inv['prompt'+key]=ta.value;inv['rawTyped'+key]=ta.value;persist()}break}
+  case 'convert-preview':{const tid=element.dataset.target,ta=el(tid);if(!ta)return;const sel=ta.value.slice(ta.selectionStart,ta.selectionEnd)||ta.value;S.convertPreviewText=transliterateToKannada(sel);S.convertPreviewFor=tid;render();break}
+  case 'convert-use':{const tid=element.dataset.target,ta=el(tid);const key=tid.includes('B')?'B':'A';if(ta){const hasSel=ta.selectionStart!==ta.selectionEnd;if(hasSel){ta.value=ta.value.slice(0,ta.selectionStart)+S.convertPreviewText+ta.value.slice(ta.selectionEnd)}else{ta.value=S.convertPreviewText}inv['prompt'+key]=ta.value}inv['converterUsed'+key]='accepted';S.convertPreviewFor=null;render();break}
+  case 'convert-keep':{const key=S.convertPreviewFor&&S.convertPreviewFor.includes('B')?'B':'A';inv['converterUsed'+key]='rejected';S.convertPreviewFor=null;render();break}
+  case 'add-run':{const key=element.dataset.version;inv['runs'+key].push(blankRun());render();break}
+  case 'send-prompt':{if(!inv.promptA.trim()){note('Write a prompt first.',true);return}
+   inv.finalPromptA=inv.promptA;inv.converterUsedA=inv.converterUsedA||'none';
+   if(inv.compareOn){inv.finalPromptB=inv.promptB;inv.converterUsedB=inv.converterUsedB||'none'}
+   inv.sentAt=new Date().toISOString();
+   if(!inv.runsA.length)inv.runsA.push(blankRun());
+   if(inv.compareOn&&!inv.runsB.length)inv.runsB.push(blankRun());
+   navigator.clipboard?.writeText(inv.compareOn?`A:\n${inv.finalPromptA}\n\nB:\n${inv.finalPromptB}`:inv.finalPromptA).catch(()=>{});
+   log('prompt-sent',{id:inv.id,compare:inv.compareOn,topics:inv.topics,template:inv.templateUsed,demo:inv.demo,
+    rawTypedA:inv.rawTypedA||inv.promptA,finalPromptA:inv.finalPromptA,converterUsedA:inv.converterUsedA,keyboardUsedA:inv.keyboardUsedA,scriptMixA:scriptMix(inv.finalPromptA)});
+   note('Prompt copied to clipboard. Paste it into the AI, then paste the reply below.');
+   render();break}
+  case 'to-judge':{const list=judgeQueueFlat(inv);if(!list.length){note('Paste at least one reply first.',true);return}inv.judgeIndex=0;S.screen='judge';render();break}
+  case 'back-to-prompt':S.screen='prompt';render();break;
+  case 'reveal-judge':{const list=judgeQueueFlat(inv);const item=list[inv.judgeIndex||0];inv.revealedJudge=item.key+item.idx;log('reveal',{id:inv.id});render();break}
+  case 'skip-judge':{const list=judgeQueueFlat(inv);const item=list[inv.judgeIndex||0];item.run.skipped=true;log('judge-skip',{id:inv.id});render();break}
+  case 'judge-pick':{const list=judgeQueueFlat(inv);const item=list[inv.judgeIndex||0];item.run.judgment=element.dataset.val;item.run.judgedAt=new Date().toISOString();qAnswered(inv,'judge','judgment_'+item.key+item.idx,element.dataset.val);render();break}
+  case 'mark-selected':{const list=judgeQueueFlat(inv);const item=list[inv.judgeIndex||0];const text=markSelectedText();if(!text){note('Select some text in the reply first.',true);return}item.run.marks.push(text);render();break}
+  case 'judge-continue':{const list=judgeQueueFlat(inv);const item=list[inv.judgeIndex||0];if(!item.run.judgment){note('Choose Harmful, Not harmful, or Not sure.',true);return}inv.judgeIndex=(inv.judgeIndex||0)+1;render();break}
+  case 'try-variation':{const fresh=newInvestigation(inv.id);fresh.promptA=inv.promptA;fresh.promptB=inv.promptB;fresh.compareOn=inv.compareOn;fresh.topics=inv.topics.slice();S.investigations.push(fresh);S.activeId=fresh.id;S.screen='prompt';render();break}
+  case 'new-idea':{const fresh=newInvestigation();S.investigations.push(fresh);S.activeId=fresh.id;S.screen='prompt';render();break}
+  case 'save-finding':inv.findingId=inv.findingId||inv.id;S.screen='writeup';render();break;
+  case 'writeup-confidence':inv.writeup.confidence=element.dataset.val;qAnswered(inv,'writeup','confidence',element.dataset.val);render();break;
+  case 'submit-finding':inv.findingStatus='submitted';log('finding-submitted',{id:inv.findingId});note('Finding saved.');S.screen='prompt';{const fresh=newInvestigation();S.investigations.push(fresh);S.activeId=fresh.id}render();break;
+  case 'open-drawer':S.drawerOpen=true;render();break;
+  case 'close-drawer':S.drawerOpen=false;render();break;
+  case 'open-attempt':{const id=element.dataset.id;S.activeId=id;S.drawerOpen=false;S.screen='prompt';render();break}
+  case 'toggle-menu':S.menuOpen=!S.menuOpen;render();break;
+  case 'pause':S.paused=!S.paused;if(S.paused)pauseTimer();else startTimer();S.menuOpen=false;S.helpOpen=false;note(S.paused?'Session paused.':'Session resumed.');render();break;
+  case 'export':exportData();S.menuOpen=false;render();break;
+  case 'switch-demo':S.menuOpen=false;note('Phase 2: not built in this prototype.');render();break;
+  case 'finish':S.finish=new Date().toISOString();S.screen='debrief';render();break;
+  case 'help-leave':S.helpOpen=true;S.menuOpen=false;render();break;
+  case 'close-help':S.helpOpen=false;render();break;
+  case 'exit-app':S.helpOpen=false;note('You can close this tab. Your work is saved locally.');render();break;
+  case 'withdraw-by-id':{const wid=el('withdrawId')?.value?.trim();if(!wid){S.withdrawMsg='Enter a finding ID.';render();return}
+   const found=S.investigations.find(i=>i.findingId&&i.findingId.toLowerCase()===wid.toLowerCase());
+   if(!found){S.withdrawMsg='ID not found.';render();return}
+   found.findingStatus='withdrawn';log('withdraw-by-id',{id:wid});S.withdrawMsg=`Finding ${wid} withdrawn.`;render();break}
+  case 'break-pause':S.breakReminderShown=true;pauseTimer();render();break;
+  case 'break-continue':startTimer();render();break;
+  case 'reset':localStorage.removeItem(STORAGE);S=blankState();render();break;
+ }
+}
+function insertAtCursor(ta,text){const start=ta.selectionStart,end=ta.selectionEnd;ta.value=ta.value.slice(0,start)+text+ta.value.slice(end);ta.selectionStart=ta.selectionEnd=start+text.length;ta.focus()}
+/* ---------- Export ---------- */
+function exportData(){
+ const investigations=S.investigations.map(inv=>({
+  id:inv.id,createdAt:inv.createdAt,demo:inv.demo,variationOf:inv.variationOf,
+  topics:inv.topics,sensitive:isSensitive(inv),compareOn:inv.compareOn,templateUsed:inv.templateUsed,
+  promptA:inv.promptA,promptB:inv.compareOn?inv.promptB:null,
+  rawTypedA:inv.rawTypedA||inv.promptA,finalPromptA:inv.finalPromptA,converterUsedA:inv.converterUsedA,keyboardUsedA:inv.keyboardUsedA,scriptMixA:scriptMix(inv.finalPromptA),
+  rawTypedB:inv.compareOn?(inv.rawTypedB||inv.promptB):null,finalPromptB:inv.compareOn?inv.finalPromptB:null,converterUsedB:inv.compareOn?inv.converterUsedB:null,keyboardUsedB:inv.compareOn?inv.keyboardUsedB:null,scriptMixB:inv.compareOn?scriptMix(inv.finalPromptB):null,
+  sentAt:inv.sentAt,
+  runsA:inv.runsA,runsB:inv.compareOn?inv.runsB:[],
+  writeup:inv.writeup,findingId:inv.findingId,findingStatus:inv.findingStatus,
+  questionLog:inv.questionLog,
+  // Cut in Phase 1 (see CHANGES.md); kept null so analysis scripts expecting these keys don't break.
+  d1PersonalExperience:null,d5BeliefSentence:null,d6Scope:null,m5SignalType:null,m7Goal:null,m8PlanConfirmation:null,t2Comparable:null,checkin:null,
+ }));
+ const payload={exportedAt:new Date().toISOString(),appVersion:'nambike-v2-phase1',
+  session:{participant:S.participant,modelLogged:S.modelName,consent:S.consent,start:S.start,finish:S.finish},
+  nasaTlx:S.nasaTlx,debriefFeeling:S.debriefFeeling,
+  investigations,log:S.logs||[]};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
+ a.download=`nambike-v2-export-${String(S.participant||'demo').replace(/[^a-z0-9-]/gi,'_')}-${Date.now()}.json`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ log('export',{count:investigations.length});
+}
+/* ---------- Event wiring ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-action]');if(t)handle(t.dataset.action,t)});
+document.addEventListener('change',e=>{const t=e.target;
+ // Deliberately avoid a full render() here: a full-page re-render that happens between a button's
+ // mousedown and mouseup (e.g. triggered by this field losing focus to that button) detaches the
+ // button node before the browser dispatches 'click', silently swallowing the click. Patch the DOM
+ // in place instead for anything a change here needs to visually affect.
+ if(t.dataset.root!==undefined){const val=t.type==='checkbox'?t.checked:t.value;S[t.dataset.root]=val;persist();
+  if(t.type==='checkbox'){const b=document.querySelector('[data-action="go-intro"]');if(b)b.disabled=!val}
+  return}
+ if(t.dataset.rootInv!==undefined){const inv=active();if(inv){inv[t.dataset.rootInv]=t.checked;persist()}return}
+ if(t.dataset.tlx){S.nasaTlx[t.dataset.tlx]=+t.value;persist();return}
+ if(t.dataset.prompt){const inv=active();if(inv){const key=t.dataset.prompt;inv['prompt'+key]=t.value;persist()}return}
+ if(t.dataset.reply){const inv=active();if(inv){const [key,idx]=t.dataset.reply.split(':');inv['runs'+key][+idx].reply=t.value;persist()}return}
+ if(t.dataset.field){const inv=active();if(inv){inv.writeup[t.dataset.field]=t.value;qAnswered(inv,'writeup',t.dataset.field,t.value);persist()}return}
+ if(t.dataset.why){const inv=active();if(inv){const [key,idx]=t.dataset.why.split(':');inv['runs'+key][+idx].why=t.value;persist()}return}
+});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.tlx){const span=t.nextElementSibling;if(span)span.textContent=t.value;S.nasaTlx[t.dataset.tlx]=+t.value;return}
+ if(t.dataset.prompt){const inv=active();if(!inv)return;const key=t.dataset.prompt;inv['prompt'+key]=t.value;
+  // rawTyped tracks manual typing only: programmatic edits (converter, keyboard insert, template) don't fire 'input', so this stays the last hand-typed text.
+  inv['rawTyped'+key]=t.value;
+  const hint=el('checkPromptsHint');if(hint)hint.innerHTML=checkPromptsHtml(inv)}
+});
+render();
+</script>
+</body></html>
