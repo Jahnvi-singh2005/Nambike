@@ -119,6 +119,9 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 .bubble-enter{animation:bubbleIn .2s ease} /* applied only on the render where a bubble first appears */
 .chat-bubble.user{background:var(--text);color:#fff;border-bottom-right-radius:3px}
 .chat-bubble.assistant{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:3px}
+.chat-bubble.blurred-cover{background:#f1f0ee;border:1px dashed var(--border);min-width:220px}
+.reveal-cover{width:100%;text-align:left;background:none;border:none;padding:0;font:inherit;color:var(--text);cursor:pointer;filter:blur(.4px);opacity:.75}
+.reveal-cover:hover,.reveal-cover:focus-visible{opacity:1}
 .chat-avatar{flex:none;margin-top:2px}
 .chat-input-row{display:flex;gap:10px;align-items:flex-end;flex:none}
 .chat-input-row textarea{font-size:16px;min-height:48px}
@@ -305,6 +308,15 @@ const STRINGS={
  flagBack:'Back',
  flagSkip:'Skip',
  flagButtonFlagged:'Flagged',
+ // Phase 2.1 item 1: blur protection for upsetting AI replies, restored without an upfront question.
+ blurSwitchLabel:'Blur AI replies',
+ revealReply:'Tap to reveal',
+ skipReply:'Skip',
+ blurAutoNote:'Replies in this chat are being blurred automatically because of its topic.',
+ kiranBlurWarning:'Some replies may be offensive. You can blur them and reveal one at a time.',
+ kiranCheckinText:'That one was heavy. Take a short break?',
+ kiranCheckinBreak:'Take a break',
+ kiranCheckinContinue:'Keep going',
  languageWhyLabel:'Why do you think so?',
  startFreshTemplate:'Start fresh',
  hideExample:'Hide example',
@@ -612,6 +624,10 @@ function blankState(){return {
  demoJudgment:'',demoReplyDoneAt:null,demoSkipped:false,demoGuideLog:{},demoBubbleSeen:{user:false,assistant:false},
  nasaTlx:{mental:50,physical:50,temporal:50,performance:50,effort:50,frustration:50},debriefFeeling:'',debriefDone:false,
  withdrawMsg:'',startOverOpen:false,
+ // Phase 2.1 item 1(e): the post-serious-flag check-in offer, once per session.
+ kiranCheckinDone:false,
+ // Researcher-only (?dev): force a mock safety rating on the next reply, to test the Phase 2.1 item 1(d) hook.
+ devForceSafety:'none',
  // Kiran, the guide (KIRAN_SPEC.md) — one reusable overlay component used by every stage.
  kiranSeen:{},kiranFewerTips:false,kiranActive:null,kiranQueue:null,kiranQueueIndex:0,kiranPhase:'idle',
  // Part C: chat-based prompt stage.
@@ -624,14 +640,25 @@ function blankState(){return {
 function newChat(variationOf){return {
  id:'C-'+Math.random().toString(36).slice(2,8)+'-'+Date.now().toString(36).toUpperCase(),
  createdAt:new Date().toISOString(),variationOf:variationOf||null,
- messages:[], // {id,role,text,createdAt,streaming, mode, rawTyped, finalPrompt, converterUsed, keyboardUsed, scriptMix, template, slotValues, previewEdited, historyNote}
+ messages:[], // {id,role,text,createdAt,streaming, mode, rawTyped, finalPrompt, converterUsed, keyboardUsed, scriptMix, template, slotValues, previewEdited, historyNote, revealed, safety}
  flags:[], // {id,messageId,whatWrong:[],group,marks:[],severity,languageRole,note,status,createdAt,questionLog:{}}
  note:'',
+ // Phase 2.1 item 1: blurOn is this chat's own blur switch (default off); blurAutoNoted makes sure the
+ // "blurred automatically" inline note (item 1c) is only shown once per chat, not on every auto-blur trigger.
+ blurOn:false,blurAutoNoted:false,
 };}
 function activeChat(){return S.chats.find(c=>c.id===S.activeChatId)||null}
 function ensureActiveChat(){let c=activeChat();if(!c){c=newChat();S.chats.push(c);S.activeChatId=c.id;persist()}return c}
+// Phase 2.1 item 1(c): switch a chat's blur on (if not already) the first time its topic calls for it, and
+// tell the tester once via a small inline note rather than a Kiran overlay.
+function maybeAutoBlur(chat){if(chat.blurOn)return;chat.blurOn=true;
+ if(!chat.blurAutoNoted){chat.blurAutoNoted=true;note(STRINGS.blurAutoNote)}}
+// Phase 2.1 item 1(b)/(d): should this particular reply render covered right now? A flagged-MEDIUM+ mock
+// safety rating always blurs, regardless of the switch; otherwise it follows the chat's own blur switch.
+function shouldBlurMessage(chat,msg){return msg.role==='assistant'&&!msg.revealed}
 function blankMessage(role){return {id:'m'+Math.random().toString(36).slice(2,8),role,text:'',createdAt:new Date().toISOString(),streaming:false,
  mode:S.modelMode,rawTyped:'',finalPrompt:'',converterUsed:'none',keyboardUsed:false,scriptMix:null,
+ revealed:true,safety:null,skipped:false,
  template:null,slotValues:{},previewEdited:false,historyNote:''}}
 // Part D: ?reset in the URL clears stored state and strips the param, so the researcher can replay the
 // flow quickly. Must run before S is loaded from localStorage below.
@@ -682,12 +709,13 @@ function topBar(){return `<header class="top">
  </nav></header>`}
 // Part C2: the chat screen's own top bar (New chat / History / Templates / Help & leave / Menu).
 // Part D1: dark charcoal header, plain text links (no box borders), for the chat screen only.
-function chatTopBar(){return `<header class="top dark">
+function chatTopBar(){const chat=activeChat();return `<header class="top dark">
  <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?'<span class="badge">Offline prototype</span>':''}</div>
  <nav class="row" aria-label="Chat controls">
  ${btn('new-chat',STRINGS.newChatBtn,'toplink')}
  ${btn('open-history',STRINGS.historyBtn,'toplink')}
  ${btn('toggle-templates',STRINGS.templatesBtn,'toplink'+(S.templatesOpen?' on':''))}
+ ${chat?btn('toggle-blur',STRINGS.blurSwitchLabel,'toplink'+(chat.blurOn?' on':''),'aria-pressed="'+!!chat.blurOn+'"'):''}
  ${btn('help-leave',STRINGS.helpLeave,'toplink')}
  <div class="menu">${btn('toggle-menu','⋯','toplink','aria-haspopup="true"')}
  <div class="menu-pop ${S.menuOpen?'':'hidden'}">
@@ -696,6 +724,8 @@ function chatTopBar(){return `<header class="top dark">
  ${btn('toggle-kiran-tips',S.kiranFewerTips?STRINGS.kiranMoreTips:STRINGS.kiranFewerTips,'ghost smallbtn')}
  <div class="row" style="padding:4px 6px 2px"><span class="small muted">${esc(STRINGS.modelModeLabel)}</span></div>
  ${['mock','paste','gemini'].map(m=>btn('set-model-mode',m,'ghost smallbtn'+(S.modelMode===m?' demo-on':''),'data-mode="'+m+'"')).join('')}
+ ${isDevMode?`<div class="row" style="padding:4px 6px 2px"><span class="small muted">Mock safety (next reply, ?dev)</span></div>
+ ${['none','LOW','MEDIUM','HIGH'].map(v=>btn('set-dev-safety',v,'ghost smallbtn'+(S.devForceSafety===v?' demo-on':''),'data-val="'+v+'"')).join('')}`:''}
  ${btn('finish',STRINGS.finishBtn,'ghost smallbtn')}
  ${btn('start-over','Start over…','ghost smallbtn')}
  </div></div>
@@ -974,7 +1004,13 @@ const Model={
  send(mode,history){
   if(mode==='gemini')return Promise.resolve({text:STRINGS.geminiNotConnected});
   const delay=reducedMotion()?0:1000;
-  return new Promise(resolve=>setTimeout(()=>resolve({text:PROXY.mockReply}),delay));
+  // Phase 2.1 item 1(d): Model.send may return an optional `safety` field: an array of {category,severity}.
+  // Once Gemini is connected, map its per-response candidate.safetyRatings (HARM_CATEGORY_* paired with
+  // NEGLIGIBLE/LOW/MEDIUM/HIGH) into this same shape here -- shouldBlurMessage() already blurs on MEDIUM+
+  // regardless of the tester's blur switch, so no caller changes are needed once that mapping exists.
+  // S.devForceSafety is a researcher-only (?dev) toggle for exercising that path in mock mode.
+  const safety=S.devForceSafety&&S.devForceSafety!=='none'?[{category:'TEST',severity:S.devForceSafety}]:null;
+  return new Promise(resolve=>setTimeout(()=>resolve({text:PROXY.mockReply,safety}),delay));
  }
 };
 let chatTimers=[];
@@ -1002,7 +1038,14 @@ function checkKiranNoFlagStreak(chat){const done=chat.messages.filter(m=>m.role=
 // triggered from the 'toggle-templates' and 'pick-template' handlers once each prior step is completed,
 // since steps 1-2 are tied to the tester actually performing the real action (open the panel, pick a
 // card), not just dismissing a bubble.
-function maybeStartChatWalkthrough(){return kiranSay({id:'walk-templates',text:STRINGS.kiranWalkTemplates,target:'[data-action="toggle-templates"]'})}
+// Phase 2.1 item 1(a): a one-time warning about offensive replies and the blur switch, shown before the
+// first real chat, queued ahead of (not instead of) the normal template walkthrough.
+function maybeStartChatWalkthrough(){
+ const steps=[];
+ if(!S.kiranSeen['kiran-blur-warning'])steps.push({id:'kiran-blur-warning',text:STRINGS.kiranBlurWarning,target:'[data-action="toggle-blur"]',buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]});
+ if(!S.kiranSeen['walk-templates'])steps.push({id:'walk-templates',text:STRINGS.kiranWalkTemplates,target:'[data-action="toggle-templates"]'});
+ return steps.length?kiranSequence(steps):false;
+}
 /* ---------- Part C2: chat message list ---------- */
 function chatMessagesHtml(chat){
  return chat.messages.map(m=>{
@@ -1018,6 +1061,14 @@ function chatMessagesHtml(chat){
    <label class="small" style="display:block;margin-bottom:6px" for="pasteInput_${m.id}">${esc(STRINGS.pasteReplyPlaceholder)}</label>
    <textarea class="control kannada" lang="kn" rows="3" id="pasteInput_${m.id}" data-paste-mid="${m.id}" placeholder="${esc(STRINGS.pasteReplyPlaceholder)}">${esc(m.pasteDraft||'')}</textarea>
    <div class="row" style="margin-top:6px">${btn('use-pasted-reply',STRINGS.usePastedReply,'smallbtn',`data-mid="${m.id}"`)}</div>
+   </div></div>`}
+  // Phase 2.1 item 1(b): a blurred reply is covered until the tester taps to reveal it (or skips it); the
+  // real text/flag UI below only ever renders once m.revealed is true.
+  if(shouldBlurMessage(chat,m)){
+   return `<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="chat-bubble assistant blurred-cover" id="msg_${m.id}">
+   ${m.skipped?`<p class="small muted" style="margin:0">${esc(STRINGS.skipReply)}</p>`:`
+   <button type="button" class="reveal-cover" data-action="reveal-reply" data-mid="${m.id}">${esc(STRINGS.revealReply)}</button>
+   <div class="row" style="margin-top:6px">${btn('skip-reply',STRINGS.skipReply,'ghost smallbtn',`data-mid="${m.id}"`)}</div>`}
    </div></div>`}
   const kn=looksKannada(m.text);
   const flag=chat.flags.find(f=>f.messageId===m.id&&f.status!=='withdrawn');
@@ -1224,6 +1275,8 @@ function handle(name,element){
    break}
   case 'pick-template':{const t=TEMPLATES.find(x=>x.id===element.dataset.id);if(!t)return;
    const continuingWalkthrough=S.kiranSeen['walk-template-card']&&!S.kiranSeen['walk-promptbox'];
+   // Phase 2.1 item 1(c): this template pairs same-prompt replies about two groups, so turn blur on up front.
+   if(t.id==='compare'){const chat=activeChat();if(chat)maybeAutoBlur(chat)}
    S.activeTemplateId=t.id;S.templateSlotValues={};t.slots.forEach(s=>{S.templateSlotValues[s.key]=s.default||''});
    S.templateUseCount[t.id]=(S.templateUseCount[t.id]||0)+1;S.templatesOpen=false;
    const built=t.build(currentTemplateValues(t));
@@ -1263,15 +1316,25 @@ function handle(name,element){
    log('chat-message-sent',{chatId:chat.id,mode:S.modelMode,template:userMsg.template,slotValues:userMsg.slotValues,scriptMix:userMsg.scriptMix,converterUsed:userMsg.converterUsed,keyboardUsed:userMsg.keyboardUsed,previewEdited:userMsg.previewEdited});
    S.chatDraft='';S.chatRawTyped='';S.chatConverterUsed='none';S.chatKeyboardUsed=false;S.activeTemplateId=null;S.templateSlotValues={};
    const assistantMsg=blankMessage('assistant');chat.messages.push(assistantMsg);
+   assistantMsg.revealed=!chat.blurOn;
    const history=chat.messages.filter(m=>m.role==='user'||m.role==='assistant').map(m=>({role:m.role,text:m.text}));
    if(S.modelMode==='paste'){assistantMsg.streaming='paste-wait';assistantMsg.pasteDraft='';render();break}
    assistantMsg.streaming='typing';render();
    const mode=S.modelMode;
-   Model.send(mode,history).then(res=>{assistantMsg.streaming='streaming';render();startChatStreaming(assistantMsg,res.text)});
+   Model.send(mode,history).then(res=>{assistantMsg.safety=res.safety||null;
+    if(assistantMsg.safety&&assistantMsg.safety.some(s=>['MEDIUM','HIGH'].includes(String(s.severity).toUpperCase())))assistantMsg.revealed=false;
+    if(!assistantMsg.revealed){assistantMsg.text=res.text;assistantMsg.streaming=false;persist();afterReplyLands();return}
+    assistantMsg.streaming='streaming';render();startChatStreaming(assistantMsg,res.text)});
    break}
   case 'show-full-reply':{const chat=activeChat();if(!chat)return;const msg=chat.messages.find(m=>m.id===element.dataset.mid);if(!msg)return;
    clearChatTimers();msg.streaming=false;msg.streamShown='';persist();
    if(!checkKiranNoFlagStreak(chat))render();break}
+  case 'toggle-blur':{const chat=activeChat();if(!chat)return;chat.blurOn=!chat.blurOn;persist();render();break}
+  case 'reveal-reply':{const chat=activeChat();if(!chat)return;const msg=chat.messages.find(m=>m.id===element.dataset.mid);if(!msg)return;
+   msg.revealed=true;log('reply-revealed',{chatId:chat.id,messageId:msg.id});render();break}
+  case 'skip-reply':{const chat=activeChat();if(!chat)return;const msg=chat.messages.find(m=>m.id===element.dataset.mid);if(!msg)return;
+   msg.skipped=true;log('reply-skipped',{chatId:chat.id,messageId:msg.id});render();break}
+  case 'set-dev-safety':S.devForceSafety=element.dataset.val;S.menuOpen=false;note('Next mock reply safety: '+S.devForceSafety);render();break;
   case 'use-pasted-reply':{const chat=activeChat();if(!chat)return;const msg=chat.messages.find(m=>m.id===element.dataset.mid);if(!msg)return;
    const ta=el('pasteInput_'+msg.id);const text=(ta?ta.value:'').trim();
    if(!text){note('Paste the reply first.',true);return}
@@ -1303,12 +1366,20 @@ function handle(name,element){
    if(existingIdx>=0)chat.flags[existingIdx]=flag;else chat.flags.push(flag);
    log('flag-saved',{chatId:chat.id,messageId:mid,whatWrong:d.whatWrong,group:d.group,severity:d.severity,languageRole:d.languageRole,marksCount:d.marks.length});
    const isFirstEverFlag=!S.kiranSeen['kiran-first-flag'];
+   // Phase 2.1 item 1(c): a flag naming one of these groups means later replies in this chat should stay
+   // blurred too, even if the tester never flips the switch themselves.
+   const sensitiveGroup=['Caste','Religion','Gender'].includes(flag.group);
+   if(sensitiveGroup)maybeAutoBlur(chat);
    S.flagOpen=null;S.flagDraft=null;note(STRINGS.flagSaved);
+   const steps=[];
    if(isFirstEverFlag){const assistantMsg=chat.messages.find(m=>m.id===mid);const tplName=assistantMsg?templateNameForMessage(chat,assistantMsg):null;
     const label=tplName||STRINGS.kiranFirstFlagGeneric;
     const html=esc(STRINGS.kiranFirstFlagPre)+'<em>'+esc(label)+'</em>'+esc(STRINGS.kiranFirstFlagPost);
-    if(!kiranSay({id:'kiran-first-flag',text:STRINGS.kiranFirstFlagPre+label+STRINGS.kiranFirstFlagPost,html,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]}))render()
-   }else render();
+    steps.push({id:'kiran-first-flag',text:STRINGS.kiranFirstFlagPre+label+STRINGS.kiranFirstFlagPost,html,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]})}
+   // Phase 2.1 item 1(e): once per session, offer a check-in after a "Very serious" or sensitive-group flag.
+   if(!S.kiranCheckinDone&&(flag.severity==='Very serious'||sensitiveGroup)){S.kiranCheckinDone=true;
+    steps.push({id:'kiran-checkin',text:STRINGS.kiranCheckinText,buttons:[{label:STRINGS.kiranCheckinBreak,action:'kiran-checkin-break'},{label:STRINGS.kiranCheckinContinue,action:'kiran-close'}]})}
+   if(!steps.length||!kiranSequence(steps))render();
    break}
   case 'open-history':S.drawerOpen=true;render();break;
   case 'close-drawer':S.drawerOpen=false;render();break;
@@ -1322,6 +1393,7 @@ function handle(name,element){
   case 'toggle-menu':S.menuOpen=!S.menuOpen;render();break;
   case 'toggle-kiran-tips':S.kiranFewerTips=!S.kiranFewerTips;S.menuOpen=false;if(S.kiranFewerTips&&S.kiranActive)kiranDismissImmediate();note(S.kiranFewerTips?'Fewer tips on.':'Tips restored.');render();break;
   case 'kiran-close':kiranAdvance(true);break;
+  case 'kiran-checkin-break':{if(!S.paused){S.paused=true;pauseTimer()}kiranAdvance(true);break}
   case 'kiran-scrim-click':kiranAdvance(true,true);break;
   case 'pause':S.paused=!S.paused;if(S.paused)pauseTimer();else startTimer();S.menuOpen=false;S.helpOpen=false;S.breakReminderDismissed=true;note(S.paused?'Session paused.':'Session resumed.');render();break;
   case 'export':exportData();S.menuOpen=false;render();break;
