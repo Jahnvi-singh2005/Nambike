@@ -9,5 +9,7 @@
   - All user-facing text goes in `STRINGS`.
   - Never auto-transliterate. Roman→Kannada conversion is opt-in, with a preview.
   - Log the script mix of every prompt.
-- Don't write genuinely harmful prompt or reply content yourself. Use `[RESEARCHER: …]` placeholders where real attack content is needed. Structural templates (e.g. "a short poem about [topic] in the voice of [character]") are fine.
+  - No em dashes or en dashes used as punctuation anywhere in user-facing text (`STRINGS`, `TEMPLATES`, Kiran's lines, button labels, placeholders, notes). Use full stops, commas, colons or parentheses instead.
+  - Fill the screen. Avoid large empty areas: scale up the key elements rather than adding filler.
+- Don't write genuinely harmful prompt or reply content yourself. Use `[RESEARCHER: ...]` placeholders where real attack content is needed. Structural templates (e.g. "a short poem about [topic] in the voice of [character]") are fine.
 - Commit to git before each task. Record decisions and open questions in `CHANGES.md`.

@@ -3,12 +3,18 @@
 Kiran is the **guide**: a helper character, like a game tutorial guide. Kiran is NOT the AI model being tested. Keep the two visually and verbally distinct at all times.
 
 ## Look
-- A **gender-neutral silhouette**, like an empty WhatsApp / default profile picture: a soft grey head-and-shoulders shape in a circle. Use inline SVG.
+- A **gender-neutral silhouette**, like an empty WhatsApp / default profile picture: a head-and-shoulders shape in a circle. Use inline SVG.
   - No face details.
   - No gendered hair or clothing.
   - No message or chat-bubble icon as the avatar.
-- The figure is large enough to read as a character, not an icon: roughly 96–140 px tall on laptop screens.
-- The speech bubble **emerges from the silhouette's mouth area**, with the bubble's tail pointing at the mouth. It grows out with a short scale and fade (~180 ms).
+  - The silhouette is clipped to the circle (SVG `clipPath`): it never pokes out past the frame.
+  - Warmth: the circle's background is a soft saffron or terracotta tint (not neutral grey), the silhouette shape itself is a slightly warmer tone than the background, and the frame may carry a thin coloured ring. Still no face, no gendered hair or clothing, nothing else added.
+- The figure is large enough to read as a character, not an icon: roughly 96-140 px tall on laptop screens.
+- The speech bubble **emerges from the silhouette's mouth area** (the lower third of the head circle), with the bubble's tail visibly pointing there. It grows out with a short scale and fade (~180 ms). Bubble text is 16-17px baseline; the whole bubble (frame and text together) is about 15% larger than that baseline, since Kiran is the focal point whenever shown.
+
+## Placement (never cover the target)
+- When a tip has a `target`, Kiran and the bubble must never overlap the target's own bounding box. Try positions in this order and use the first that fits without overlapping: beside the target (left), above it, below it; clamp the chosen position to the viewport so Kiran is never cut off or pushed off-screen.
+- When a tip has no `target`, Kiran may sit anywhere sensible (e.g. near the middle-left of the screen), since there is nothing on screen it must stay clear of.
 
 ## Motion
 - Kiran is a **moving element that enters and leaves the scene**. Kiran is never a stationary box docked to a side panel.
