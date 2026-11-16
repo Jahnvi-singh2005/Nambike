@@ -1140,6 +1140,10 @@ function screenChat(){const chat=ensureActiveChat();logScreenChange('chat');
 function render(){const root=el('root');if(!root)return;
  const f=document.activeElement,a=f?.dataset?.action,id=f?.id,scroll=window.scrollY;
  const focusKey=f?.dataset?.val||f?.dataset?.topic||f?.dataset?.target||f?.dataset?.id||f?.dataset?.version;
+ // #participantName is deliberately uncontrolled (kept out of S/STORAGE, see Part A2 privacy rule), so a
+ // re-render from an unrelated click (e.g. picking an age/region chip) would otherwise wipe whatever the
+ // tester had already typed. Carry the live value across the re-render by hand.
+ const savedParticipantName=el('participantName')?.value;
  let html;
  switch(S.screen){
   case 'welcome':html=screenWelcome();break;
@@ -1152,6 +1156,7 @@ function render(){const root=el('root');if(!root)return;
   default:html=screenWelcome();
  }
  root.innerHTML=html+kiranOverlayHtml()+startOverPanelHtml();persist();
+ if(savedParticipantName){const pn=el('participantName');if(pn)pn.value=savedParticipantName}
  if(S.screen==='welcome')ensureLettersBackground('lettersCanvas');else stopLettersBackgroundIfAny();
  if(S.kiranActive&&S.kiranActive.target&&S.kiranPhase!=='entering'){const t=root.querySelector(S.kiranActive.target);if(t)t.classList.add('kiran-spotlight')}
  if(S.kiranActive)positionKiranOverlay();
