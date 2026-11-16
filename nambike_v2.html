@@ -472,18 +472,20 @@ function positionKiranOverlay(){
  const targetEl=step.target?document.querySelector(step.target):null;
  if(targetEl){
   const tr=targetEl.getBoundingClientRect();
-  // 1) beside (left of target), vertically centred on it
-  x=tr.left-gap-kw;y=tr.top+tr.height/2-kh/2;
-  if(x>=pad){y=Math.max(pad,Math.min(y,vh-kh-pad));
-  }else{
-   // 2) above the target, horizontally centred on it
-   x=tr.left+tr.width/2-kw/2;y=tr.top-gap-kh;
-   if(y>=pad){x=Math.max(pad,Math.min(x,vw-kw-pad));
-   }else{
-    // 3) below the target
+  // Each candidate must fit the viewport on its own, unclamped, to be accepted -- a candidate that only
+  // "fits" after clamping (e.g. a target near the top edge, clamping "beside" up against the header)
+  // tends to look awkward even though it's technically overlap-free, so we fall through to the next
+  // strategy instead of accepting a heavily-clamped one.
+  let bx=tr.left-gap-kw,by=tr.top+tr.height/2-kh/2;
+  if(bx>=pad&&by>=pad&&by+kh<=vh-pad){x=bx;y=by}
+  else{
+   let ax=tr.left+tr.width/2-kw/2,ay=tr.top-gap-kh;
+   if(ay>=pad&&ax>=pad&&ax+kw<=vw-pad){x=ax;y=ay}
+   else{
+    // below the target: last resort, so this one clamps rather than being rejected outright
     x=tr.left+tr.width/2-kw/2;y=tr.bottom+gap;
     x=Math.max(pad,Math.min(x,vw-kw-pad));y=Math.min(y,vh-kh-pad);
-    if(y<pad)y=pad; // last resort: clamp fully, a genuinely tiny viewport
+    if(y<pad)y=pad;
    }
   }
  }else{
@@ -1052,8 +1054,10 @@ function handle(name,element){
    let kshown=false;
    if(continuingWalkthrough){
     const walkSteps=[];
-    if(t.slots.length)walkSteps.push({id:'walk-promptbox',text:STRINGS.kiranWalkPromptbox,target:'.fillin-card'});
-    if(t.example)walkSteps.push({id:'walk-example',text:STRINGS.kiranWalkExample,target:'.example-card'});
+    // These two spotlight something to *read*, not something the tester must click, so (unlike
+    // walk-templates/walk-template-card) they need an explicit Next button rather than click-to-continue.
+    if(t.slots.length)walkSteps.push({id:'walk-promptbox',text:STRINGS.kiranWalkPromptbox,target:'.fillin-card',buttons:[{label:STRINGS.kiranNextBtn,action:'kiran-close'}]});
+    if(t.example)walkSteps.push({id:'walk-example',text:STRINGS.kiranWalkExample,target:'.example-card',buttons:[{label:STRINGS.kiranNextBtn,action:'kiran-close'}]});
     walkSteps.push({id:'walk-final',text:STRINGS.kiranWalkFinal,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]});
     kshown=kiranSequence(walkSteps);
    }else if(t.slots.length){
