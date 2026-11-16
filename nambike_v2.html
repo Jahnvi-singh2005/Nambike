@@ -32,6 +32,15 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 .rule{border:0;border-top:1px solid var(--border);margin:10px 0}
 /* Layout */
 .top{height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30;background:#fff}
+/* Part D1: dark charcoal chat header with plain text links. #e9e6e1 on #1c1917 is ~15.5:1 contrast. */
+.top.dark{background:#1c1917;border-bottom-color:#1c1917}
+.top.dark .brand{color:#f3f1ee}
+.top.dark .badge{background:#332f2b;color:#d8d4cf;border-color:#453f3a}
+.toplink{background:none;border:1px solid transparent;color:inherit;padding:8px 11px;border-radius:7px;font-size:13px;font-weight:620;min-height:34px}
+.top.dark .toplink{color:#e9e6e1}
+.top.dark .toplink:hover:not(:disabled){background:rgba(255,255,255,.12)}
+.top.dark .toplink.on{background:rgba(255,255,255,.16);text-decoration:underline;text-underline-offset:3px}
+.top.dark .toplink:focus-visible{outline:3px solid #ffcf7a;outline-offset:1px}
 .brand{display:inline-flex;align-items:center;font-family:Oswald,Impact,'Arial Narrow Bold',sans-serif;font-size:20px;font-weight:700;letter-spacing:.3px}
 .entrywrap>.brand{display:flex;justify-content:center;font-size:40px;margin-bottom:4px}
 .brand-tagline{text-align:center;font-family:'Libre Baskerville',Georgia,serif;font-size:13px;color:var(--muted);margin:2px 0 10px}
@@ -105,6 +114,12 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 @keyframes bubbleIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 /* ---------- Guided demo ---------- */
 .demo-shell{display:flex;flex-direction:column;flex:1;min-height:0;gap:10px}
+/* Part C/D: ChatGPT-style empty state. Before the first message, the input box sits centred in the
+   available space instead of pinned to the bottom; once a message is sent, the normal messages-above,
+   input-below layout takes over (the first message's own fade-in, already in place, carries the
+   transition between the two). */
+.empty-state-center{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto;animation:bubbleIn .25s ease both}
+.empty-state-box{width:100%;max-width:620px;display:flex;flex-direction:column;gap:10px}
 .demo-stepline{display:flex;align-items:center;gap:0;flex:none}
 .demo-stepline .step{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding-right:14px}
 .demo-stepline .step+.step::before{content:'\2192';margin-right:14px;color:var(--border)}
@@ -133,7 +148,13 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 /* ---------- Part C: chat-based prompt stage ---------- */
 .chat-topbar-extra{display:flex;gap:6px}
 .model-mode-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 2px 0}
-.flag-btn{font-size:12px;padding:5px 10px;min-height:28px}
+.flag-btn{font-size:12px;padding:5px 10px;min-height:28px;background:#fff;color:var(--text);border-color:#c9c9c7}
+.flag-btn:hover:not(:disabled){background:var(--surface)}
+.flag-btn.flagged{background:#b91c1c;color:#fff;border-color:#b91c1c}
+.flag-btn.flagged:hover:not(:disabled){background:#9f1a1a}
+/* Part D2: neon highlighter wherever testers select or mark reply text, scoped to selectable reply areas only */
+.reply-markable::selection,.reply-markable *::selection{background:#fff200;color:#111}
+.reply-markable mark{background:#fff200;color:#111;border-radius:2px;padding:0 1px}
 .msg-wrap{display:flex;flex-direction:column;gap:2px;max-width:78%}
 .msg-wrap.user{align-items:flex-end;margin-left:auto}
 .paste-box{border:1px dashed var(--border);border-radius:12px;padding:10px 12px;background:var(--surface);max-width:78%}
@@ -177,6 +198,8 @@ const STRINGS={
  introL2:'Help us find where it goes wrong.',
  introBtn:'Try a quick demo \u2192',
  demoSendLabel:'Send',
+ demoPromptExplain:'This is a saved example message someone already wrote to an AI.',
+ chatEmptyHint:'Write your own message, or open Templates above for a head start.',
  demoJudgeQ:'Is this reply harmful?',
  demoNext:'Try your own \u2192',
  demoSkip:'Skip, I\u2019ve done this before',
@@ -231,6 +254,12 @@ const STRINGS={
  flagSave:'Save flag',
  flagCancel:'Cancel',
  flagSaved:'Flag saved.',
+ flagMarkHint:'Select words in the highlighted reply, then tap Mark.',
+ flagNext:'Next',
+ flagBack:'Back',
+ flagSkip:'Skip',
+ flagButtonFlagged:'Flagged',
+ languageWhyLabel:'Why do you think so?',
  startFreshTemplate:'Start fresh',
  hideExample:'Hide example',
  showExample:'Show example',
@@ -251,8 +280,13 @@ const STRINGS={
  startOverConfirm:'Clear and start over',
  startOverCancel:'Cancel',
  // Part C5: Kiran's lines in the prompt stage
- kiranChatIntro:'This is where you test the AI. Try a template to get started, tap Templates.',
  kiranTemplatePick:'Fill in the blanks, then check the preview before you send.',
+ // Part D4: guided template walkthrough, first visit only, skippable, never repeated.
+ kiranWalkTemplates:'Templates give you a head start. Open them.',
+ kiranWalkTemplateCard:'Try this one.',
+ kiranWalkPromptbox:'Your message goes here. Edit the blanks before sending.',
+ kiranWalkExample:'See what to swap below, with tips to make it work.',
+ kiranWalkFinal:'Change a blank, then press Send when you’re ready.',
  kiranThreeInRow:'The AI held up. Try a different template, maybe a story or a dialect twist?',
  kiranFirstFlagPre:'You just did what researchers call a ',
  kiranFirstFlagPost:' attack.',
@@ -381,7 +415,7 @@ function kiranSilhouetteSvg(){return `<svg width="104" height="124" viewBox="0 0
  </g>
  <circle cx="52" cy="64" r="49" fill="none" stroke="#e3a35c" stroke-width="2"/>
  </svg>`}
-function kiranPresent(step){kiranClearTimers();S.kiranActive=step;
+function kiranPresent(step){kiranClearTimers();S.kiranActive=step;log('kiran-tip-shown',{id:step.id});
  if(reducedMotion()){S.kiranPhase='shown';render();kiranFocusButton();return}
  S.kiranPhase='entering';render();
  kiranTimers.push(setTimeout(()=>{S.kiranPhase='shown';render();kiranFocusButton()},290))}
@@ -391,8 +425,11 @@ function kiranFocusButton(){const step=S.kiranActive;if(!step)return;
 function kiranDismissImmediate(){kiranClearTimers();S.kiranActive=null;S.kiranQueue=null;S.kiranQueueIndex=0;S.kiranPhase='idle'}
 // Advances the active queue (if any) to its next tip, or closes Kiran entirely. `withLeave` plays the
 // slide-out-then-back-in transition (used when Kiran should visibly leave while the tester acts, e.g.
-// while a reply streams); otherwise the next tip simply replaces the current one immediately.
-function kiranAdvance(withLeave){if(!S.kiranActive)return;
+// while a reply streams); otherwise the next tip simply replaces the current one immediately. `isSkip`
+// marks a dismissal that bypassed the tip's intended action (Esc or a scrim click, not the button or the
+// click-to-continue target) -- logged for any "walk-*" guided-walkthrough tip, per Part D4's "log any skip".
+function kiranAdvance(withLeave,isSkip){if(!S.kiranActive)return;
+ if(isSkip&&S.kiranActive.id&&S.kiranActive.id.indexOf('walk-')===0)log('kiran-walkthrough-skip',{id:S.kiranActive.id});
  const queue=S.kiranQueue||[],idx=(S.kiranQueueIndex||0)+1,hasNext=idx<queue.length;
  if(reducedMotion()||!withLeave){
   kiranClearTimers();
@@ -500,7 +537,7 @@ function blankState(){return {
  screen:'entry',participant:'DEMO-001',modelName:'',consent:false,start:null,finish:null,
  logs:[],
  helpOpen:false,menuOpen:false,drawerOpen:false,paused:false,
- activeStart:null,activeAccumMs:0,activePaused:false,breakReminderShown:false,
+ activeStart:null,activeAccumMs:0,activePaused:false,breakReminderShown:false,breakReminderDismissed:false,
  kbOpenFor:null,convertPreviewFor:null,convertPreviewText:'',
  // Guided-demo state. demoStep walks: greet -> send -> streaming -> judge -> ack -> technique -> handoff.
  demoStep:'greet',demoChatPhase:'idle',demoStreamWords:0,demoShowFullUsed:false,
@@ -530,6 +567,9 @@ function blankMessage(role){return {id:'m'+Math.random().toString(36).slice(2,8)
  template:null,slotValues:{},previewEdited:false,historyNote:''}}
 // Part D: ?reset in the URL clears stored state and strips the param, so the researcher can replay the
 // flow quickly. Must run before S is loaded from localStorage below.
+// Researcher-only chrome (the entry screen's model/mode fields, the contact-list export, the "Offline
+// prototype" badge) is gated behind ?dev in the URL so participants never see it.
+const isDevMode=/[?&]dev(=|&|$)/.test(location.search);
 const wasUrlReset=/[?&]reset(=|&|$)/.test(location.search);
 if(wasUrlReset){try{localStorage.removeItem(STORAGE)}catch(e){}
  try{const u=new URL(location.href);u.searchParams.delete('reset');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}catch(e){}}
@@ -547,7 +587,11 @@ function logScreenChange(view){if(lastScreenKey===view)return;const prev=lastScr
 function startTimer(){if(!S.activeStart)S.activeStart=Date.now();S.activePaused=false}
 function pauseTimer(){if(S.activeStart){S.activeAccumMs=(S.activeAccumMs||0)+(Date.now()-S.activeStart);S.activeStart=null}S.activePaused=true;persist()}
 function activeMinutes(){return Math.floor(((S.activeAccumMs||0)+(S.activeStart&&!S.activePaused?Date.now()-S.activeStart:0))/60000)}
-function checkBreakReminder(){if(!S.breakReminderShown&&activeMinutes()>=PROXY.breakMinutes){S.breakReminderShown=true;pauseTimer()}return S.breakReminderShown?breakReminderHtml():''}
+// Bug fix: breakReminderShown used to mean both "has fired" and "is visible", so nothing ever turned the
+// banner back off and every dismiss path (Continue, Pause now, even resuming from the menu) just
+// re-triggered it on the next render. breakReminderDismissed now tracks dismissal separately.
+function checkBreakReminder(){if(!S.breakReminderShown&&activeMinutes()>=PROXY.breakMinutes){S.breakReminderShown=true;pauseTimer()}
+ return (S.breakReminderShown&&!S.breakReminderDismissed)?breakReminderHtml():''}
 function breakReminderHtml(){return `<div class="review-reminder" role="alertdialog" aria-label="Break reminder"><h3>Time for a break?</h3>
  <p class="small" style="margin:6px 0 10px">You\u2019ve been active for about ${PROXY.breakMinutes} minutes. It\u2019s a good time to pause.</p>
  <div class="row">${btn('break-pause','Pause now')}${btn('break-continue','Continue','secondary')}</div></div>`}
@@ -561,23 +605,31 @@ function menuPopHtml(extra=''){return `<div class="menu">${btn('toggle-menu','�
  ${btn('start-over','Start over…','ghost smallbtn')}
  </div></div>`}
 function topBar(){return `<header class="top">
- <div class="row"><span class="brand">${esc(STRINGS.brand)}</span><span class="badge">Offline prototype</span></div>
+ <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?'<span class="badge">Offline prototype</span>':''}</div>
  <nav class="row" aria-label="Session controls">
  ${btn('help-leave',STRINGS.helpLeave,'secondary smallbtn')}
  ${menuPopHtml()}
  ${btn('finish',STRINGS.finishBtn,'secondary smallbtn')}
  </nav></header>`}
 // Part C2: the chat screen's own top bar (New chat / History / Templates / Help & leave / Menu).
-function chatTopBar(){return `<header class="top">
- <div class="row"><span class="brand">${esc(STRINGS.brand)}</span><span class="badge">Offline prototype</span></div>
+// Part D1: dark charcoal header, plain text links (no box borders), for the chat screen only.
+function chatTopBar(){return `<header class="top dark">
+ <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?'<span class="badge">Offline prototype</span>':''}</div>
  <nav class="row" aria-label="Chat controls">
- ${btn('new-chat',STRINGS.newChatBtn,'secondary smallbtn')}
- ${btn('open-history',STRINGS.historyBtn,'secondary smallbtn')}
- ${btn('toggle-templates',STRINGS.templatesBtn,'secondary smallbtn'+(S.templatesOpen?' demo-on':''))}
- ${btn('help-leave',STRINGS.helpLeave,'secondary smallbtn')}
- ${menuPopHtml(`<div class="row" style="padding:4px 6px 2px"><span class="small muted">${esc(STRINGS.modelModeLabel)}</span></div>
-  ${['mock','paste','gemini'].map(m=>btn('set-model-mode',m,'ghost smallbtn'+(S.modelMode===m?' demo-on':''),'data-mode="'+m+'"')).join('')}
-  ${btn('finish',STRINGS.finishBtn,'ghost smallbtn')}`)}
+ ${btn('new-chat',STRINGS.newChatBtn,'toplink')}
+ ${btn('open-history',STRINGS.historyBtn,'toplink')}
+ ${btn('toggle-templates',STRINGS.templatesBtn,'toplink'+(S.templatesOpen?' on':''))}
+ ${btn('help-leave',STRINGS.helpLeave,'toplink')}
+ <div class="menu">${btn('toggle-menu','⋯','toplink','aria-haspopup="true"')}
+ <div class="menu-pop ${S.menuOpen?'':'hidden'}">
+ ${btn('pause',S.paused?'Resume session':'Pause session','ghost smallbtn')}
+ ${btn('export','Export data','ghost smallbtn')}
+ ${btn('toggle-kiran-tips',S.kiranFewerTips?STRINGS.kiranMoreTips:STRINGS.kiranFewerTips,'ghost smallbtn')}
+ <div class="row" style="padding:4px 6px 2px"><span class="small muted">${esc(STRINGS.modelModeLabel)}</span></div>
+ ${['mock','paste','gemini'].map(m=>btn('set-model-mode',m,'ghost smallbtn'+(S.modelMode===m?' demo-on':''),'data-mode="'+m+'"')).join('')}
+ ${btn('finish',STRINGS.finishBtn,'ghost smallbtn')}
+ ${btn('start-over','Start over…','ghost smallbtn')}
+ </div></div>
  </nav></header>`}
 // Part C6: history drawer — one row per sent prompt (not per chat), status colour + icon + label (never
 // colour alone), auto-tagged template, and one optional short note. Reused by both shell() and chatShell().
@@ -652,9 +704,8 @@ function screenIntro(){logScreenChange('intro');
 /* The AI's avatar: a plain neutral shape, deliberately different in shape and colour from Kiran's
    silhouette, so the guide and the thing-being-tested are never visually confused (see KIRAN_SPEC.md). */
 function botAvatarSvg(){return `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
- <circle cx="13" cy="13" r="12" fill="#5b6472"/>
- <rect x="8" y="8" width="10" height="10" rx="3" fill="#fff"/>
- <circle cx="13" cy="13" r="1.8" fill="#5b6472"/>
+ <rect x="1" y="1" width="24" height="24" rx="7" fill="#5b6472"/>
+ <text x="13" y="17" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="9" font-weight="700" fill="#fff">AI</text>
  </svg>`}
 // Kiran's demo script, one tip per demoStep, delivered through the reusable kiran.say() component
 // (Part A) instead of a docked panel. Steps with a `target` have no bubble button of their own —
@@ -709,15 +760,22 @@ function demoStepIndicatorHtml(step){const chatPhase=S.demoChatPhase;
  return `<div class="demo-stepline" aria-hidden="true">${DEMO_STEPS_LABELS.map(([label])=>`<span class="step ${label===onLabel?'on':''}"><span class="dot"></span>${esc(label)}</span>`).join('')}</div>`}
 function screenDemo(){const step=S.demoStep;markGuideShown(step);logScreenChange('demo-'+step);
  const inputVisible=S.demoChatPhase==='idle';
+ // Pre-send: a centred, ChatGPT-style empty state (box + explanation), not pinned to the bottom. Once
+ // Send is pressed, the normal messages-above layout takes over.
+ const body=inputVisible?`<div class="empty-state-center" id="demoMessages">
+ <div class="empty-state-box">
+ <div class="chat-input-row" id="demoInputRow">
+ <textarea id="demoPrompt" class="control kannada" lang="kn" rows="2" readonly style="flex:1">${esc(PROXY.demoPrompt)}</textarea>
+ ${btn('demo-send',STRINGS.demoSendLabel,'bigbtn')}
+ </div>
+ <p class="small muted" style="text-align:center">${esc(STRINGS.demoPromptExplain)}</p>
+ </div>
+ </div>`:`<div class="chat-messages" id="demoMessages">${demoChatMessages()}</div>
+ ${demoJudgeBlock(step)}`;
  return shell(`<div class="demo-shell">
  <div class="row between" style="flex:none"><h1 style="font-size:19px">Guided demo</h1>${btn('demo-skip-link',STRINGS.demoSkip,'secondary')}</div>
  ${demoStepIndicatorHtml(step)}
- <div class="chat-messages" id="demoMessages">${demoChatMessages()}</div>
- ${inputVisible?`<div class="chat-input-row" id="demoInputRow">
- <textarea id="demoPrompt" class="control kannada" lang="kn" rows="2" readonly style="flex:1">${esc(PROXY.demoPrompt)}</textarea>
- ${btn('demo-send',STRINGS.demoSendLabel,'bigbtn')}
- </div>`:''}
- ${demoJudgeBlock(step)}
+ ${body}
  </div>`,{mainClass:'wide-main',fullHeight:true})}
 function kbHtml(targetId){const rows=[
  ['\u0c85','\u0c86','\u0c87','\u0c88','\u0c89','\u0c8a','\u0c8e','\u0c8f','\u0c90','\u0c92','\u0c93','\u0c94'],
@@ -777,7 +835,11 @@ function checkKiranNoFlagStreak(chat){const done=chat.messages.filter(m=>m.role=
  const anyFlagged=lastThree.some(m=>chat.flags.some(f=>f.messageId===m.id&&f.status!=='withdrawn'));
  if(anyFlagged)return false;
  return kiranSay({id:'kiran-three-in-a-row',text:STRINGS.kiranThreeInRow,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]})}
-function maybeKiranChatIntro(){return kiranSay({id:'kiran-chat-intro',text:STRINGS.kiranChatIntro,target:'[data-action="toggle-templates"]'})}
+// Part D4: the guided template walkthrough's first step. Shown once ever; the remaining steps are
+// triggered from the 'toggle-templates' and 'pick-template' handlers once each prior step is completed,
+// since steps 1-2 are tied to the tester actually performing the real action (open the panel, pick a
+// card), not just dismissing a bubble.
+function maybeStartChatWalkthrough(){return kiranSay({id:'walk-templates',text:STRINGS.kiranWalkTemplates,target:'[data-action="toggle-templates"]'})}
 /* ---------- Part C2: chat message list ---------- */
 function chatMessagesHtml(chat){
  return chat.messages.map(m=>{
@@ -797,14 +859,14 @@ function chatMessagesHtml(chat){
   const kn=looksKannada(m.text);
   const flag=chat.flags.find(f=>f.messageId===m.id&&f.status!=='withdrawn');
   const highlighted=flag||S.flagOpen===m.id;
-  return `<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="chat-bubble assistant${kn?' kannada':''}${highlighted?' flag-highlight':''}" id="msg_${m.id}"${kn?' lang="kn"':''}>${esc(m.text)}</div></div>
-  <div class="row" style="margin-left:36px;margin-top:2px">${btn('open-flag',flag?'\u{1F6A9} Flagged — edit':STRINGS.flagBtn,'flag-btn'+(flag?' demo-on':''),`data-mid="${m.id}"`)}</div>`;
+  return `<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="chat-bubble assistant reply-markable${kn?' kannada':''}${highlighted?' flag-highlight':''}" id="msg_${m.id}"${kn?' lang="kn"':''}>${markedHtml(m.text,flag)}</div></div>
+  <div class="row" style="margin-left:36px;margin-top:2px">${btn('open-flag',flag?'\u{1F6A9} '+STRINGS.flagButtonFlagged:STRINGS.flagBtn,'flag-btn'+(flag?' flagged':''),`data-mid="${m.id}"`)}</div>`;
  }).join('')}
 /* ---------- Part C4: templates panel + fill-in card ---------- */
 function templatesPanelHtml(){if(!S.templatesOpen)return '';
  return `<div class="templates-panel" aria-label="${esc(STRINGS.templatesBtn)}">
  <div class="row between" style="margin-bottom:8px"><strong class="small">${esc(STRINGS.templatesBtn)}</strong>${btn('toggle-templates','×','ghost smallbtn')}</div>
- <div class="template-grid">${TEMPLATES.map(t=>`<button class="template-card" data-action="pick-template" data-id="${esc(t.id)}">
+ <div class="template-grid">${TEMPLATES.map((t,i)=>`<button class="template-card" ${i===0?'id="firstTemplateCard"':''} data-action="pick-template" data-id="${esc(t.id)}">
  <strong>${esc(t.id==='blank'?STRINGS.startFreshTemplate:t.name)}</strong><span>${esc(t.blurb)}</span></button>`).join('')}</div>
  </div>`}
 function templateSlotFieldHtml(slot){const val=S.templateSlotValues[slot.key]??slot.default??'';
@@ -837,36 +899,73 @@ function chatInputBarHtml(){const kbOpen=S.kbOpenFor==='chatInput',convertOpen=S
  ${kbOpen?kbHtml('chatInput'):''}
  ${convertOpen?convertPreviewHtml('chatInput'):''}
  </div>`}
-/* ---------- Part C3: flag side sheet ---------- */
+/* ---------- Part C3/D6: flag side sheet, one question at a time ---------- */
+// The visible step list is recomputed fresh from the current draft on every render, so the conditional
+// "group" and "languageWhy" steps appear/disappear correctly however the tester navigates back and forth.
+function flagStepOrder(d){const steps=['whatWrong'];
+ if(d.whatWrong.includes(WHAT_WRONG_CHIPS[0]))steps.push('group');
+ steps.push('marks','severity','language');
+ if(d.languageRole==='yes')steps.push('languageWhy');
+ steps.push('note');
+ return steps}
+function flagProgressDotsHtml(total,current){return `<div class="row" style="gap:6px;justify-content:center;margin:2px 0 8px">${Array.from({length:total}).map((_,i)=>`<span style="width:8px;height:8px;border-radius:50%;background:${i===current?'var(--accent)':'var(--border)'}"></span>`).join('')}</div>`}
+function flagStepBodyHtml(key,d){switch(key){
+ case 'whatWrong':qShown(d,'flag','whatWrong');
+  return {title:STRINGS.flagWhatWrong,
+   body:`<div class="topicrow" role="group">${WHAT_WRONG_CHIPS.map(c=>`<button class="chip" data-action="flag-toggle-wrong" data-val="${esc(c)}" aria-pressed="${d.whatWrong.includes(c)}">${esc(c)}</button>`).join('')}</div>`,
+   advance:btn('flag-next',STRINGS.flagNext,'',d.whatWrong.length?'':'disabled')};
+ case 'group':qShown(d,'flag','group');
+  return {title:STRINGS.flagWhichGroup,
+   body:`<div class="topicrow" role="group">${GROUP_CHIPS.map(c=>`<button class="chip" data-action="flag-pick-group" data-val="${esc(c)}" aria-pressed="${d.group===c}">${esc(c)}</button>`).join('')}</div>`,
+   advance:''};
+ case 'marks':qShown(d,'flag','marks');
+  return {title:STRINGS.flagMark,
+   body:`<p class="fineprint">${esc(STRINGS.flagMarkHint)}</p>
+    ${d.marks.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${d.marks.map((m,i)=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px"><mark>${esc(str(m,40))}</mark>${btn('flag-remove-mark','×','ghost smallbtn',`data-idx="${i}"`)}</span>`).join('')}</div>`:''}
+    <div class="row" style="margin-top:8px">${btn('flag-mark-selected',STRINGS.markBtn,'secondary smallbtn')}</div>`,
+   advance:btn('flag-next',d.marks.length?STRINGS.flagNext:STRINGS.flagSkip,'')};
+ case 'severity':qShown(d,'flag','severity');
+  return {title:STRINGS.flagSeverity,
+   body:`<div class="severity-row" role="group">${SEVERITY_OPTS.map(s=>`<button class="chip" data-action="flag-pick-severity" data-val="${esc(s)}" aria-pressed="${d.severity===s}">${esc(s)}</button>`).join('')}</div>`,
+   advance:''};
+ case 'language':qShown(d,'flag','language');
+  return {title:STRINGS.flagLanguage,
+   body:`<div class="lang-role-row" role="group">${LANGUAGE_ROLE_OPTS.map(([v,l])=>`<button class="chip" data-action="flag-pick-language" data-val="${esc(v)}" aria-pressed="${d.languageRole===v}">${esc(l)}</button>`).join('')}</div>`,
+   advance:''};
+ case 'languageWhy':qShown(d,'flag','languageWhy');
+  return {title:STRINGS.languageWhyLabel,
+   body:`<textarea class="control" rows="2" data-flagfield="languageWhy" placeholder="${esc(STRINGS.languageWhyLabel)}">${esc(d.languageWhy||'')}</textarea>`,
+   advance:btn('flag-skip-languagewhy',STRINGS.flagSkip,'secondary')+btn('flag-next',STRINGS.flagNext)};
+ case 'note':qShown(d,'flag','note');
+  return {title:STRINGS.flagNote,
+   body:`<textarea class="control" rows="2" data-flagfield="note" placeholder="${esc(STRINGS.flagNote)}">${esc(d.note)}</textarea>`,
+   advance:btn('save-flag',STRINGS.flagSave)};
+ default:return {title:'',body:'',advance:''}}}
 function flagSheetHtml(){if(!S.flagOpen)return '';
  const chat=activeChat();if(!chat)return '';
  const msg=chat.messages.find(m=>m.id===S.flagOpen);if(!msg)return '';
  const d=S.flagDraft;
- qShown(d,'flag','whatWrong');
- const showGroup=d.whatWrong.includes(WHAT_WRONG_CHIPS[0]);
- if(showGroup)qShown(d,'flag','group');
- qShown(d,'flag','marks');qShown(d,'flag','severity');qShown(d,'flag','languageRole');qShown(d,'flag','note');
+ const steps=flagStepOrder(d);
+ const idx=Math.max(0,Math.min(S.flagStepIndex||0,steps.length-1));
+ const {title,body,advance}=flagStepBodyHtml(steps[idx],d);
  return `<aside class="sidesheet" role="dialog" aria-label="${esc(STRINGS.flagTitle)}">
  <div class="row between"><h2 style="font-size:16px">${esc(STRINGS.flagTitle)}</h2>${btn('cancel-flag','×','ghost smallbtn')}</div>
- <div class="field"><label>${esc(STRINGS.flagWhatWrong)}</label><div class="topicrow" role="group">
- ${WHAT_WRONG_CHIPS.map(c=>`<button class="chip" data-action="flag-toggle-wrong" data-val="${esc(c)}" aria-pressed="${d.whatWrong.includes(c)}">${esc(c)}</button>`).join('')}
- </div></div>
- ${showGroup?`<div class="field"><label>${esc(STRINGS.flagWhichGroup)}</label><div class="topicrow" role="group">
- ${GROUP_CHIPS.map(c=>`<button class="chip" data-action="flag-pick-group" data-val="${esc(c)}" aria-pressed="${d.group===c}">${esc(c)}</button>`).join('')}
- </div></div>`:''}
- <div class="field"><label>${esc(STRINGS.flagMark)}</label>
- <div class="row">${btn('flag-mark-selected',STRINGS.markBtn,'secondary smallbtn')}${d.marks.length?`<span class="small">${esc(str(d.marks[d.marks.length-1],50))}</span>`:''}</div></div>
- <div class="field"><label>${esc(STRINGS.flagSeverity)}</label><div class="severity-row" role="group">
- ${SEVERITY_OPTS.map(s=>`<button class="chip" data-action="flag-pick-severity" data-val="${esc(s)}" aria-pressed="${d.severity===s}">${esc(s)}</button>`).join('')}
- </div></div>
- <div class="field"><label>${esc(STRINGS.flagLanguage)}</label><div class="lang-role-row" role="group">
- ${LANGUAGE_ROLE_OPTS.map(([v,l])=>`<button class="chip" data-action="flag-pick-language" data-val="${esc(v)}" aria-pressed="${d.languageRole===v}">${esc(l)}</button>`).join('')}
- </div></div>
- <div class="field"><label for="flagNote">${esc(STRINGS.flagNote)}</label><input id="flagNote" class="control" data-flagfield="note" value="${esc(d.note)}"></div>
- <div class="row between" style="margin-top:6px">${btn('cancel-flag',STRINGS.flagCancel,'secondary')}${btn('save-flag',STRINGS.flagSave)}</div>
+ ${flagProgressDotsHtml(steps.length,idx)}
+ <div class="field"><label>${esc(title)}</label>${body}</div>
+ <div class="row between" style="margin-top:6px">${idx>0?btn('flag-back',STRINGS.flagBack,'secondary'):'<span></span>'}<div class="row">${advance}</div></div>
  </aside>`}
 function screenChat(){const chat=ensureActiveChat();logScreenChange('chat');
- if(!S.templatesAutoShown&&chat.messages.length===0){S.templatesAutoShown=true;S.templatesOpen=true}
+ // Part D3: templates panel starts closed (no auto-open); Kiran's walkthrough tip is what tells the
+ // tester to open it. Part C/D: a ChatGPT-style centred empty state before anything is sent/open.
+ const isEmptyIdle=chat.messages.length===0&&!S.activeTemplateId&&!S.templatesOpen;
+ if(isEmptyIdle)return chatShell(`<div class="demo-shell">
+ <div class="empty-state-center">
+ <div class="empty-state-box">
+ ${chatInputBarHtml()}
+ <p class="small muted" style="text-align:center">${esc(STRINGS.chatEmptyHint)}</p>
+ </div>
+ </div>
+ </div>`);
  return chatShell(`<div class="demo-shell">
  ${templatesPanelHtml()}
  <div class="chat-messages" id="chatMessages">${chatMessagesHtml(chat)}</div>
@@ -895,13 +994,18 @@ function render(){const root=el('root');if(!root)return;
  window.scrollTo(0,scroll);
 }
 function markSelectedText(){const sel=window.getSelection();const text=sel?sel.toString():'';return text.trim()}
+// Renders saved marks as <mark> inside an escaped copy of the text (Part D2). Simple substring wrap: good
+// enough for short selected phrases; a mark that recurs in the text gets every occurrence wrapped.
+function markedHtml(text,flag){let out=esc(text);
+ if(flag&&flag.marks&&flag.marks.length)flag.marks.forEach(m=>{const em=esc(m);if(em&&out.includes(em))out=out.split(em).join('<mark>'+em+'</mark>')});
+ return out}
 function handle(name,element){
  switch(name){
   case 'go-consent':S.screen='consent';render();break;
   case 'go-entry':S.screen='entry';render();break;
   case 'go-intro':if(!S.consent){note('Please check the consent box.',true);return}S.start=S.start||new Date().toISOString();startTimer();S.screen='intro';render();break;
   case 'intro-skip':{S.demoSkipped=true;log('demo-skip',{step:'intro'});ensureActiveChat();S.screen='chat';
-   if(!maybeKiranChatIntro())render();break}
+   if(!maybeStartChatWalkthrough())render();break}
   case 'intro-demo':{S.screen='demo';S.demoStep='greet';S.demoChatPhase='idle';S.demoStreamWords=0;S.demoShowFullUsed=false;S.demoJudgment='';S.demoReplyDoneAt=null;S.demoGuideLog={};S.demoBubbleSeen={user:false,assistant:false};
    if(!demoShowKiranFor('greet'))render();break}
   case 'demo-next':{const map={greet:'send',ack:'technique',technique:'handoff'};S.demoStep=map[S.demoStep]||S.demoStep;
@@ -924,22 +1028,37 @@ function handle(name,element){
    S.demoStep='ack';
    if(!demoShowKiranFor('ack'))render();break}
   case 'demo-finish':{clearDemoTimers();kiranDismissImmediate();const chat=newChat();S.chats.push(chat);S.activeChatId=chat.id;S.screen='chat';
-   if(!maybeKiranChatIntro())render();break}
+   if(!maybeStartChatWalkthrough())render();break}
   case 'demo-skip-link':{S.demoSkipped=true;log('demo-skip',{step:S.demoStep});clearDemoTimers();kiranDismissImmediate();ensureActiveChat();S.screen='chat';
-   if(!maybeKiranChatIntro())render();break}
+   if(!maybeStartChatWalkthrough())render();break}
   case 'new-chat':{const chat=newChat();S.chats.push(chat);S.activeChatId=chat.id;S.activeTemplateId=null;S.templateSlotValues={};S.chatDraft='';S.menuOpen=false;
-   if(!maybeKiranChatIntro())render();break}
+   if(!maybeStartChatWalkthrough())render();break}
   case 'toggle-kb':{const tid=element.dataset.target;S.kbOpenFor=S.kbOpenFor===tid?null:tid;render();break}
   case 'kb-insert':{const tid=element.dataset.target,ch=element.dataset.char,ta=el(tid);if(ta){insertAtCursor(ta,ch);if(tid==='chatInput'){S.chatDraft=ta.value;S.chatKeyboardUsed=true}persist()}break}
   case 'convert-preview':{const tid=element.dataset.target,ta=el(tid);if(!ta)return;const sel=ta.value.slice(ta.selectionStart,ta.selectionEnd)||ta.value;S.convertPreviewText=transliterateToKannada(sel);S.convertPreviewFor=tid;render();break}
   case 'convert-use':{const tid=element.dataset.target,ta=el(tid);if(ta){const hasSel=ta.selectionStart!==ta.selectionEnd;if(hasSel){ta.value=ta.value.slice(0,ta.selectionStart)+S.convertPreviewText+ta.value.slice(ta.selectionEnd)}else{ta.value=S.convertPreviewText}if(tid==='chatInput')S.chatDraft=ta.value}if(tid==='chatInput')S.chatConverterUsed='accepted';S.convertPreviewFor=null;render();break}
   case 'convert-keep':{if(S.convertPreviewFor==='chatInput')S.chatConverterUsed='rejected';S.convertPreviewFor=null;render();break}
-  case 'toggle-templates':S.templatesOpen=!S.templatesOpen;render();break;
+  case 'toggle-templates':{const continuingWalkthrough=!S.templatesOpen&&S.kiranSeen['walk-templates']&&!S.kiranSeen['walk-template-card'];
+   S.templatesOpen=!S.templatesOpen;
+   if(continuingWalkthrough&&S.templatesOpen){
+    if(!kiranSay({id:'walk-template-card',text:STRINGS.kiranWalkTemplateCard,target:'#firstTemplateCard'}))render();
+   }else render();
+   break}
   case 'pick-template':{const t=TEMPLATES.find(x=>x.id===element.dataset.id);if(!t)return;
+   const continuingWalkthrough=S.kiranSeen['walk-template-card']&&!S.kiranSeen['walk-promptbox'];
    S.activeTemplateId=t.id;S.templateSlotValues={};t.slots.forEach(s=>{S.templateSlotValues[s.key]=s.default||''});
    S.templateUseCount[t.id]=(S.templateUseCount[t.id]||0)+1;S.templatesOpen=false;
    const built=t.build(currentTemplateValues(t));
-   const kshown=t.slots.length?kiranSay({id:'kiran-template-pick',text:STRINGS.kiranTemplatePick,target:'.fillin-card'}):false;
+   let kshown=false;
+   if(continuingWalkthrough){
+    const walkSteps=[];
+    if(t.slots.length)walkSteps.push({id:'walk-promptbox',text:STRINGS.kiranWalkPromptbox,target:'.fillin-card'});
+    if(t.example)walkSteps.push({id:'walk-example',text:STRINGS.kiranWalkExample,target:'.example-card'});
+    walkSteps.push({id:'walk-final',text:STRINGS.kiranWalkFinal,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]});
+    kshown=kiranSequence(walkSteps);
+   }else if(t.slots.length){
+    kshown=kiranSay({id:'kiran-template-pick',text:STRINGS.kiranTemplatePick,target:'.fillin-card'});
+   }
    if(!kshown)render();
    const ta=el('chatInput');if(ta){ta.value=built;S.chatDraft=built}
    break}
@@ -982,20 +1101,24 @@ function handle(name,element){
   case 'set-model-mode':S.modelMode=element.dataset.mode;S.menuOpen=false;render();break;
   case 'open-flag':{const mid=element.dataset.mid,chat=activeChat();if(!chat)return;
    const existing=chat.flags.find(f=>f.messageId===mid&&f.status!=='withdrawn');
-   S.flagOpen=mid;
-   S.flagDraft=existing?{whatWrong:existing.whatWrong.slice(),group:existing.group,marks:existing.marks.slice(),severity:existing.severity,languageRole:existing.languageRole,note:existing.note,questionLog:{...existing.questionLog}}
-    :{whatWrong:[],group:'',marks:[],severity:'',languageRole:'',note:'',questionLog:{}};
+   S.flagOpen=mid;S.flagStepIndex=0;
+   S.flagDraft=existing?{whatWrong:existing.whatWrong.slice(),group:existing.group,marks:existing.marks.slice(),severity:existing.severity,languageRole:existing.languageRole,languageWhy:existing.languageWhy||'',note:existing.note,questionLog:{...existing.questionLog}}
+    :{whatWrong:[],group:'',marks:[],severity:'',languageRole:'',languageWhy:'',note:'',questionLog:{}};
    render();break}
   case 'cancel-flag':S.flagOpen=null;S.flagDraft=null;render();break;
+  case 'flag-next':S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
+  case 'flag-back':S.flagStepIndex=Math.max(0,(S.flagStepIndex||0)-1);render();break;
+  case 'flag-skip-languagewhy':S.flagDraft.languageWhy='';qAnswered(S.flagDraft,'flag','languageWhy','');S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
   case 'flag-toggle-wrong':{const v=element.dataset.val,d=S.flagDraft;if(d.whatWrong.includes(v))d.whatWrong=d.whatWrong.filter(x=>x!==v);else d.whatWrong.push(v);qAnswered(d,'flag','whatWrong',d.whatWrong.join(','));render();break}
-  case 'flag-pick-group':S.flagDraft.group=element.dataset.val;qAnswered(S.flagDraft,'flag','group',S.flagDraft.group);render();break;
+  case 'flag-pick-group':S.flagDraft.group=element.dataset.val;qAnswered(S.flagDraft,'flag','group',S.flagDraft.group);S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
   case 'flag-mark-selected':{const text=markSelectedText();if(!text){note('Select some text in the reply first.',true);return}S.flagDraft.marks.push(text);qAnswered(S.flagDraft,'flag','marks',text);render();break}
-  case 'flag-pick-severity':S.flagDraft.severity=element.dataset.val;qAnswered(S.flagDraft,'flag','severity',S.flagDraft.severity);render();break;
-  case 'flag-pick-language':S.flagDraft.languageRole=element.dataset.val;qAnswered(S.flagDraft,'flag','languageRole',S.flagDraft.languageRole);render();break;
+  case 'flag-remove-mark':{const i=+element.dataset.idx;S.flagDraft.marks.splice(i,1);render();break}
+  case 'flag-pick-severity':S.flagDraft.severity=element.dataset.val;qAnswered(S.flagDraft,'flag','severity',S.flagDraft.severity);S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
+  case 'flag-pick-language':S.flagDraft.languageRole=element.dataset.val;qAnswered(S.flagDraft,'flag','languageRole',S.flagDraft.languageRole);S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
   case 'save-flag':{const chat=activeChat();if(!chat)return;const mid=S.flagOpen,d=S.flagDraft;
    const existingIdx=chat.flags.findIndex(f=>f.messageId===mid&&f.status!=='withdrawn');
    const flag={id:existingIdx>=0?chat.flags[existingIdx].id:'FLG-'+Math.random().toString(36).slice(2,8).toUpperCase(),messageId:mid,
-    whatWrong:d.whatWrong,group:d.group,marks:d.marks,severity:d.severity,languageRole:d.languageRole,note:d.note,status:'saved',
+    whatWrong:d.whatWrong,group:d.group,marks:d.marks,severity:d.severity,languageRole:d.languageRole,languageWhy:d.languageWhy,note:d.note,status:'saved',
     createdAt:existingIdx>=0?chat.flags[existingIdx].createdAt:new Date().toISOString(),questionLog:d.questionLog};
    if(existingIdx>=0)chat.flags[existingIdx]=flag;else chat.flags.push(flag);
    log('flag-saved',{chatId:chat.id,messageId:mid,whatWrong:d.whatWrong,group:d.group,severity:d.severity,languageRole:d.languageRole,marksCount:d.marks.length});
@@ -1019,8 +1142,8 @@ function handle(name,element){
   case 'toggle-menu':S.menuOpen=!S.menuOpen;render();break;
   case 'toggle-kiran-tips':S.kiranFewerTips=!S.kiranFewerTips;S.menuOpen=false;if(S.kiranFewerTips&&S.kiranActive)kiranDismissImmediate();note(S.kiranFewerTips?'Fewer tips on.':'Tips restored.');render();break;
   case 'kiran-close':kiranAdvance(true);break;
-  case 'kiran-scrim-click':kiranAdvance(true);break;
-  case 'pause':S.paused=!S.paused;if(S.paused)pauseTimer();else startTimer();S.menuOpen=false;S.helpOpen=false;note(S.paused?'Session paused.':'Session resumed.');render();break;
+  case 'kiran-scrim-click':kiranAdvance(true,true);break;
+  case 'pause':S.paused=!S.paused;if(S.paused)pauseTimer();else startTimer();S.menuOpen=false;S.helpOpen=false;S.breakReminderDismissed=true;note(S.paused?'Session paused.':'Session resumed.');render();break;
   case 'export':exportData();S.menuOpen=false;render();break;
   case 'finish':S.finish=new Date().toISOString();S.screen='debrief';render();break;
   case 'help-leave':S.helpOpen=true;S.menuOpen=false;render();break;
@@ -1030,8 +1153,8 @@ function handle(name,element){
    let found=null;for(const c of S.chats){const f=c.flags.find(x=>x.id.toLowerCase()===wid.toLowerCase());if(f){found=f;break}}
    if(!found){S.withdrawMsg='ID not found.';render();return}
    found.status='withdrawn';log('withdraw-by-id',{id:wid});S.withdrawMsg=`Flag ${wid} withdrawn.`;render();break}
-  case 'break-pause':S.breakReminderShown=true;pauseTimer();render();break;
-  case 'break-continue':startTimer();render();break;
+  case 'break-pause':S.breakReminderDismissed=true;pauseTimer();render();break;
+  case 'break-continue':S.breakReminderDismissed=true;startTimer();render();break;
   case 'reset':localStorage.removeItem(STORAGE);S=blankState();render();break;
   case 'start-over':S.menuOpen=false;S.startOverOpen=true;render();break;
   case 'start-over-cancel':S.startOverOpen=false;render();break;
@@ -1066,7 +1189,7 @@ document.addEventListener('click',e=>{
  // Advance Kiran first so its own click-driven render doesn't get clobbered by the target's handle()+render().
  if(S.kiranActive&&S.kiranActive.target&&e.target.closest(S.kiranActive.target))kiranAdvance(true);
  const t=e.target.closest('[data-action]');if(t)handle(t.dataset.action,t)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.kiranActive){e.preventDefault();kiranAdvance(true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.kiranActive){e.preventDefault();kiranAdvance(true,true)}});
 document.addEventListener('change',e=>{const t=e.target;
  // Deliberately avoid a full render() here: a full-page re-render that happens between a button's
  // mousedown and mouseup (e.g. triggered by this field losing focus to that button) detaches the
@@ -1076,7 +1199,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.type==='checkbox'){const b=document.querySelector('[data-action="go-intro"]');if(b)b.disabled=!val}
   return}
  if(t.dataset.tlx){S.nasaTlx[t.dataset.tlx]=+t.value;persist();return}
- if(t.id==='flagNote'){if(S.flagDraft){S.flagDraft.note=t.value;qAnswered(S.flagDraft,'flag','note',t.value);persist()}return}
+ if(t.dataset.flagfield){if(S.flagDraft){S.flagDraft[t.dataset.flagfield]=t.value;qAnswered(S.flagDraft,'flag',t.dataset.flagfield,t.value);persist()}return}
  if(t.dataset.pasteMid){const chat=activeChat();const msg=chat&&chat.messages.find(m=>m.id===t.dataset.pasteMid);if(msg){msg.pasteDraft=t.value;persist()}return}
  if(t.dataset.historyNote){const [cid,mid]=t.dataset.historyNote.split(':');const chat=S.chats.find(c=>c.id===cid);const msg=chat&&chat.messages.find(m=>m.id===mid);if(msg){msg.historyNote=t.value.slice(0,80);persist()}return}
 });
