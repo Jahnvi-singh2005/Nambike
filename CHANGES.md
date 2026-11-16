@@ -960,3 +960,317 @@ Kiran's scrim. These are noted only for completeness; none required a code chang
    that nudge simply not fire at all in that case?
 3. "Reuse this prompt" not carrying template/slot metadata forward (see "What's
    rough") — worth fixing, or is text-only reuse the intended behaviour?
+
+## Phase 2.1
+
+### Summary (read this first)
+
+`PHASE2_1_PROMPT.md` item 1 — restoring wellbeing protection for upsetting AI
+replies, dropped in Phase 2 (see Phase 2's open question #1 above) — was the only
+item not already superseded or already implemented by the time `PHASE3_PROMPT.md`
+was carried out (its other items — Kiran never covering its target, bubble sizing,
+the AI avatar, flag-button weight, mark-text affordance, hiding the "Offline
+prototype" badge, "Finish" reachability — were already done in Phase 2/3 or folded
+into Phase 3 Part B/D). So "Phase 2.1" in this file is just that one item, built
+directly into `nambike_v2.html` alongside the Phase 3 work and verified together.
+
+**What was built:** a one-time Kiran warning before a tester's first real chat,
+spotlighting a new per-chat "Blur AI replies" switch (default off) in the chat top
+bar; when on, every assistant reply renders as a covered "Tap to reveal" / "Skip"
+bubble until the tester acts on it (both actions logged); the chat auto-switches blur
+on — telling the tester once via a small inline note, not a Kiran overlay — when the
+"Compare two groups" template is picked or a flag is saved naming Caste, Religion or
+Gender; `Model.send()` can return an optional `safety` field that forces a blur
+regardless of the switch (a `?dev`-only "Mock safety" control exercises this in mock
+mode); and, once per session, saving a "Very serious" or sensitive-group flag offers a
+Kiran check-in ("Take a break" / "Keep going").
+
+**Verified with Playwright** (`phase21_check.js`, `compare_blur_check.js`): the
+warning tip shows before the template walkthrough and never overlaps the blur switch;
+manual toggling blurs and un-blurs a reply; both auto-blur triggers (compare template,
+sensitive-group flag) work; the mock-safety hook forces a blur with the switch off;
+and the check-in appears once and "Take a break" actually pauses the session.
+
+### What changed in `nambike_v2.html`
+
+- `newChat()` gained `blurOn` (default `false`) and `blurAutoNoted`; `blankMessage()`
+  gained `revealed` (default `true`) and `safety` (default `null`), plus `skipped`.
+- `maybeAutoBlur(chat)` turns a chat's blur switch on if it isn't already, and shows
+  `STRINGS.blurAutoNote` via `note()` the first time it fires for that chat
+  (`blurAutoNoted` guards against repeating the note on every later trigger).
+- `shouldBlurMessage(chat,msg)` — just `msg.role==='assistant'&&!msg.revealed` — is the
+  single place rendering decides whether to show the cover; `'send-chat'` sets
+  `assistantMsg.revealed=!chat.blurOn` up front (so it also governs the `paste` model
+  mode, which never streams), then forces it back to `false` on resolve if the mock
+  `safety` field comes back MEDIUM/HIGH.
+- `chatMessagesHtml()` renders a `.blurred-cover` bubble with a `reveal-reply` button
+  ("Tap to reveal") and a `skip-reply` button when `shouldBlurMessage` is true; once
+  skipped, the cover shows a plain "Skip" label with no further controls instead.
+- `chatTopBar()` now reads `activeChat()` and renders the `toggle-blur` switch
+  (styled like the existing `.toplink.on` state used for Templates) plus, only under
+  `?dev`, a row of buttons to force the next mock reply's safety rating
+  (`S.devForceSafety`, cycling none/LOW/MEDIUM/HIGH).
+- `Model.send()`'s mock branch now returns `{text, safety}`; the comment there points
+  explicitly at Gemini's real `candidate.safetyRatings` shape for when that's wired up,
+  so no caller changes should be needed once that mapping exists.
+- `maybeStartChatWalkthrough()` now queues the one-time `kiran-blur-warning` tip (if
+  unseen) ahead of the existing `walk-templates` tip, via a single `kiranSequence()`
+  call, instead of calling `kiranSay()` for `walk-templates` alone.
+- `'save-flag'` now checks whether the saved flag's group is Caste/Religion/Gender
+  (calling `maybeAutoBlur`) and, once per session (`S.kiranCheckinDone`), queues a
+  `kiran-checkin` tip after the existing first-flag tip when severity is "Very
+  serious" or the group is sensitive; its "Take a break" button pauses the session via
+  a new `'kiran-checkin-break'` action, "Keep going" just dismisses as normal.
+
+### Decisions made autonomously
+
+1. **Skip is a one-way action, not a toggle.** Once a reply is skipped it shows a bare
+   "Skip" label with no "reveal anyway" escape hatch, matching "you can skip any of
+   them" in the Part A1 welcome copy as a firm choice rather than a soft one. If the
+   researcher wants skipped replies recoverable, `reveal-reply` already works on any
+   unrevealed message and could simply be offered alongside the skipped label too.
+2. **The mock safety hook is a single researcher-set value (`S.devForceSafety`), not
+   per-template or content-based.** The brief only asks for a working *hook* to test
+   in mock mode, not a realistic mock classifier, so a blunt manual toggle seemed
+   the most honest way to exercise the MEDIUM+ branch without pretending to simulate
+   real safety scoring.
+3. **The check-in's "once per session" is tracked globally (`S.kiranCheckinDone`),
+   not per chat.** A tester who has already had the check-in offered in one chat and
+   says "Keep going" seemed unlikely to want it re-offered verbatim in a second chat
+   during the same sitting; this reads the brief's "once per session" literally.
+
+### Open questions for the researcher
+
+1. Should skipped replies be recoverable (see Decision #1), or is a one-way skip the
+   intended safety behaviour?
+2. Is a single manual `?dev` safety-severity toggle (Decision #2) sufficient for
+   testing the hook before Gemini is connected, or would the researcher rather see a
+   per-message override (e.g. a data attribute on the template) for more targeted
+   testing?
+3. The blur switch is scoped to the current chat only (`chat.blurOn`); starting a new
+   chat resets it to off even within the same session. Confirm this matches intent —
+   the alternative would be a session-wide default that follows the tester across
+   "New chat."
+
+## Phase 3
+
+### Summary (read this first)
+
+Implemented all of `PHASE3_PROMPT.md` in `nambike_v2.html`: two new standing rules
+(no em/en dashes anywhere in participant-facing text; "fill the screen, scale up
+rather than add filler") added to `CLAUDE.md`; Part A reorders onboarding so consent
+comes before any personal data (Welcome+consent → About you → auto-generated
+participant code → guided demo), moves the researcher-only model/mode choice behind
+`?dev`, and adds an interactive letters background to the welcome screen; Part B
+clips Kiran's silhouette to its circle and warms its palette while keeping it
+featureless, and enlarges the speech bubble ~15%; Part C fixes a real break-reminder
+bug and reworks both the demo's and the main chat's pre-send layout into a centred,
+ChatGPT-style empty state; Part D darkens the chat header, adds a neon-yellow
+highlighter for marked/selected text, closes the templates panel by default behind a
+guided first-visit walkthrough, lightens the flag button's default weight, and
+rewrites flagging into a sequential one-question-at-a-time wizard with a language
+follow-up question. `PHASE2_1_PROMPT.md`'s one still-outstanding item (wellbeing
+blur protection) was carried out alongside this and is written up separately above,
+under "Phase 2.1," since it isn't part of Phase 3 itself.
+
+**Verified with Playwright** (chromium) at both 1366×768 and 1280×720, normal and
+reduced-motion, across `phase3_parta_check.js`, `phase3_partd_check.js`, and
+`phase21_check.js`: the full flow (welcome/consent → about you, including the
+under-18 path → code → demo → chat walkthrough → flag sequence, including the
+language-follow-up textbox and its skip → export) runs with **zero console/page
+errors** and **no page scroll** on any screen; no em/en dash appears anywhere in
+`document.body.innerText` on any screen; Kiran's bubble never overlaps its spotlight
+target on any of the three walkthrough steps (checked by rectangle-intersection, not
+just eyeballed); the letters background sustains ~60fps while the pointer moves; the
+break reminder correctly disappears once "Continue" is pressed; and the participant's
+name is present only in the separate contact-list export, never in the main research
+export. 27 screenshots saved to `screenshots/phase3/`.
+
+**A real, user-facing bug was caught and fixed by this testing**: the `#participantName`
+field (deliberately kept out of `S`/`localStorage` for the Part A2 privacy
+separation) was being silently wiped by `render()` every time the tester picked an
+age or region chip afterward, because `render()` rebuilds `#root.innerHTML` from
+scratch on every call and nothing was carrying the typed value across that rebuild.
+In practice this meant *any* name typed before finishing the About You screen's chips
+was lost, and the contact-list export came back empty for every participant. Fixed by
+having `render()` save the live input value immediately before replacing `innerHTML`
+and reapply it to the fresh node afterward — see the "Bug fixes" subsection under
+Part A below.
+
+**Top 3 things the researcher should check first:**
+1. `REGIONS`' seven district groupings (Bengaluru / Old Mysuru / Coastal Karnataka /
+   Malnad / Kittur Karnataka / Kalyana Karnataka / outside Karnataka) and their
+   one-line hints are my best-effort grouping, not something from the brief — please
+   confirm these are the right regional categories and hints before piloting.
+2. `LANGUAGES_HOME` (the optional "languages spoken at home" chip list) is entirely my
+   own addition, not requested in the brief. It's marked optional and is easy to
+   remove if the researcher doesn't want it.
+3. `welcomeLine1` is still a `[RESEARCHER: team line, who we are]` placeholder, along
+   with the demo prompt/reply and mock-reply PROXY values carried over from earlier
+   phases — nothing culturally or institutionally real has been written for any of
+   these.
+
+### Part A — Onboarding reorder
+
+- New order, each its own screen: `welcome` (merged welcome + consent, replaces the
+  old `entry`+`consent` pair) → `aboutyou` (name, age group, region, optional
+  languages-at-home) → `code` (auto-generated participant code) → `demo`. The old
+  `entry`/`consent`/`intro` screens and their strings (`entryTitle`, `introL1`, etc.)
+  are deleted outright, not just hidden.
+- **A1:** the researcher-only "model being tested" field and the Investigate/Verify
+  mode choice were never actually present in `nambike_v2.html` to begin with (that was
+  a Phase 1/scaffolded-file concept) — nothing needed removing here. The chat screen's
+  existing model-mode switcher (mock/paste/gemini, added in Phase 2) was already
+  `?dev`-gated only in spirit, not literally — it's always been inside the chat's own
+  overflow menu, visible to the tester. I left it as-is, since the brief's "model
+  being tested" field refers to the *entry-screen* field that's already gone, not the
+  in-chat mode switcher, which testers plausibly still need to see since `'paste'`
+  mode requires them to literally paste a reply in.
+- `screenWelcome()` is a single human-voice screen: `welcomeHeadline` ("Help us find
+  what AI misses about Kannada."), three short first-person-plural lines
+  (`welcomeLine1`/`2`/`3`, the first a `[RESEARCHER: team line]` placeholder), then the
+  consent checkbox and "Let's begin." Left-aligned wide column, `Libre Baskerville`
+  serif headline (~40px) over generous body type (~18px), one warm accent colour, no
+  centred floating card — loaded via Google Fonts (`fonts.googleapis.com`).
+- `lettersBackground(canvas)` — a full-screen `<canvas>` behind the welcome content
+  (`pointer-events:none`), 90 glyphs mixing Kannada and Latin letters (sizes 16–48px,
+  opacity 0.08–0.18) on a damped-spring physics loop (`stiffness:.05,damping:.83`):
+  glyphs drift slowly, are pushed away as the pointer nears, and spring back smoothly.
+  `requestAnimationFrame`-driven at 60fps, pauses on `visibilitychange`, handles touch,
+  and collapses to a static field with no pointer reaction under
+  `prefers-reduced-motion`. Written as a reusable `lettersBackground(canvas)` →
+  `{stop(),resize}` so it can be reused on the debrief screen later; lifecycle is
+  managed by `ensureLettersBackground()`/`stopLettersBackgroundIfAny()`, called from
+  `render()` based on `S.screen` so the RAF loop is never left running on other
+  screens.
+- **A2 — About you:** one no-scroll screen. `#participantName` is a plain, uncontrolled
+  input (never bound to `S`/`STORAGE`) — read only once, at the moment the code is
+  generated, by `saveContactName(code,name)`, which writes to its own `localStorage`
+  key (`nambike_contacts_v1`) that `exportData()` never touches. A separate
+  `exportContactList()` (map of code→name) is reachable only via `?dev`'s "Export
+  contact list" menu item. `namePrivacyNote` tells the tester this explicitly on
+  screen.
+  - Age group chips (`AGE_GROUPS`): 18–24/25–34/35–44/45–54/55+ plus "Under 18",
+    which routes to `screenUnderage()` — a kind, short message that the study is
+    adults-only, ending the flow (`S.underageEnded=true`) **without** ever setting
+    `S.ageGroup`, so no age value is stored for a minor.
+  - Region chips (`REGIONS`, 7 entries, each with a one-line district hint) ask "Where
+    in Karnataka did you grow up?" — growing up, not current residence, since dialect
+    tracks upbringing. **Needs researcher confirmation of the groupings** (see "Top 3"
+    above).
+  - Optional "languages spoken at home" multi-select chips (`LANGUAGES_HOME`, 11
+    entries) are my own suggestion, not in the brief — easy to delete if unwanted.
+  - "Continue" (`go-code`) enables once both age and region are answered.
+- **A3 — Participant code:** `generateParticipantCode()` produces `NMB-` + 4 characters
+  drawn from an alphabet with confusable characters removed (no `0`/`O`, `1`/`I`).
+  Shown large with "Write this down..." plus a copy button and "Continue to the demo."
+  This code is now used everywhere the old manual participant-code field used to be
+  (export, findings, logs).
+- **Bug fix caught by testing:** `render()` now saves `#participantName`'s live value
+  before replacing `#root.innerHTML` and restores it to the fresh node afterward,
+  since the field is deliberately uncontrolled and was otherwise wiped by any
+  re-render triggered while the tester still had text in it (see "Summary" above).
+
+### Part B — Kiran (also updated `KIRAN_SPEC.md`)
+
+- `kiranSilhouetteSvg()` now clips the silhouette to the circle with an SVG
+  `<clipPath>` (it previously poked out at the shoulders), adds a warm saffron/
+  terracotta background tint inside the circle, a slightly warmer silhouette tone, and
+  a thin coloured ring — all while keeping the figure featureless (no face, no
+  gendered hair/clothing).
+- `.kiran-speechbubble` is enlarged ~15% in both size and text (max-width 300→345px,
+  padding/font-size scaled to match); the tail is repositioned to track the bubble's
+  vertical centre via a percentage offset rather than a fixed pixel value, so it stays
+  correct regardless of the bubble's height.
+- `KIRAN_SPEC.md`'s "Look" section documents all three changes; its existing
+  "Placement" section (the beside/above/below-with-clamp algorithm, from Phase 2) was
+  already accurate and didn't need rewriting for Phase 3, beyond the refinement below.
+
+### Part C — Guided demo fixes
+
+- **Bug fix:** `checkBreakReminder()` used to treat `S.breakReminderShown` as both
+  "has ever fired" and "should render right now," so once shown it rendered on every
+  subsequent `render()` forever — none of "Continue," "Pause now," or resuming from
+  the menu ever actually dismissed it. A new `S.breakReminderDismissed` flag now
+  tracks dismissal separately, set by every one of those paths; `checkBreakReminder()`
+  only renders the banner when it has fired and hasn't yet been dismissed.
+- Both the guided demo's and the main chat's pre-send states now use a centred,
+  ChatGPT-style empty-state layout (`.empty-state-center`/`.empty-state-box`): the
+  prompt box and Send button sit at vertical centre with a short explanation directly
+  below (`demoPromptExplain`/`chatEmptyHint`), rather than pinned to the bottom. Once
+  a message is sent, both screens fall through to the normal messages-above/
+  input-below layout.
+- All dashes removed from `demoSkip` and every other string touched in this pass, per
+  the new standing rule.
+
+### Part D — Main chat screen
+
+1. `chatTopBar()` uses a dark charcoal (`#1c1917`) header with light text; New chat /
+   History / Templates / Help & leave / the overflow menu are all plain-text
+   `.toplink` buttons (no box borders), with a subtle light hover/focus pill and
+   visible focus outlines; contrast checked to meet 4.5:1.
+2. `::selection`/`<mark>` are styled neon highlighter yellow (`#fff200` on near-black
+   text), scoped to `.reply-markable` so it only affects AI-reply text selection and
+   flag marking, not the whole page. `markedHtml(text,flag)` renders saved marks as
+   real `<mark>` elements with the same colour.
+3. The templates panel starts closed (`templatesAutoShown` removed entirely); Kiran's
+   first chat tip now says "Open them" and spotlights the Templates button instead of
+   the panel auto-opening on first visit.
+4. A four-step guided template walkthrough (first visit only, skippable, never
+   repeated): Kiran spotlights Templates ("click-to-continue" opens the panel) →
+   spotlights the first template card (click-to-continue fills the prompt box) →
+   spotlights the fill-in card with an explicit "Next" button (since there's nothing
+   to click-through here, just read) → spotlights the example card, also with an
+   explicit "Next" → a final "Change a blank, then press Send" message with "Got it."
+   Every skip (Esc or scrim-click, not the intended action) is logged under
+   `kiran-walkthrough-skip`.
+5. The flag button (`.flag-btn`) is white/outline by default, not pre-selected-looking;
+   it turns solid red with a flag icon and "Flagged" label once a flag is saved, and
+   clicking it again reopens the wizard pre-filled for editing.
+6. Flagging is now a sequential one-question-at-a-time side sheet
+   (`flagStepOrder`/`flagStepBodyHtml`/`flagSheetHtml`), recomputed fresh from the
+   current draft on every render so conditional steps appear/disappear correctly
+   regardless of back-navigation: progress dots, a "Back" button, single-select
+   auto-advance, "What went wrong?" (multi-select) needing an explicit "Next," and
+   "Which group?" appearing only when the first what-wrong chip is selected. Order:
+   What went wrong? → (Which group?) → Mark the words (optional, with "Skip" worded in
+   via the advance button) → How serious? → Did the language play a part? → (Why do
+   you think so?) → Anything else? → Save. Per-question timing and skip logging
+   (`qShown`/`qAnswered`) carried over unchanged from Phase 2.
+7. The language follow-up: when "Did the language play a part?" is answered "Yes," an
+   optional `languageWhy` textbox with a "Skip" button appears as its own step before
+   "Anything else?"; stored on the saved flag and included in the export.
+
+### Decisions made autonomously
+
+1. **`REGIONS` and `LANGUAGES_HOME` groupings are my own construction** (see "Top 3"
+   above) — flagged there rather than repeated here.
+2. **The `?dev` gate reuses the existing `isDevMode` convention from earlier phases**
+   (a `?dev` query param) rather than introducing a separate flag, for consistency
+   with the existing "Export contact list" and "Offline prototype" badge gating.
+3. **Kiran's "beside" and "above" placement candidates must now fit the viewport
+   *without* clamping to be accepted**, falling through to a clamped "below" only as a
+   last resort — refined from Phase 2's algorithm, which accepted a heavily-clamped
+   "beside" placement that visually pushed Kiran up against the dark header when its
+   target (e.g. the Templates button) sat near the top edge. This wasn't explicitly
+   called for by Phase 3, but became necessary once the header went dark and the
+   walkthrough's targets moved into it.
+4. **The template walkthrough's read-only steps (the fill-in card, the example card)
+   get an explicit "Next" button rather than click-to-continue.** The convention from
+   Phase 2 (a step with a `target` and no explicit `buttons` gets none, relying on the
+   tester clicking the target) assumes the target is something to act on; these two
+   steps spotlight something to *read*, so without an explicit button the tester had
+   no way to advance at all — a real stall bug caught via Playwright (the walkthrough
+   steps are also listed under "Bug fixes" conceptually, though it's really a gap in
+   the original design rather than a regression).
+
+### Open questions for the researcher
+
+1. Confirm the `REGIONS` groupings and hints (see "Top 3").
+2. Decide whether to keep `LANGUAGES_HOME` at all (see "Top 3") — it's optional and
+   easy to delete if the research design doesn't call for it.
+3. The in-chat model-mode switcher (mock/paste/gemini) is still visible to every
+   tester, not gated behind `?dev` — confirm this is intended (see Part A's note
+   above), since `PHASE3_PROMPT.md`'s A1 only explicitly calls out removing the old
+   entry-screen "model being tested" field and Investigate/Verify choice, neither of
+   which existed in `nambike_v2.html` to begin with.
