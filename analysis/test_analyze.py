@@ -3,6 +3,7 @@
 import unittest
 from analyze_exports import (
     krippendorff_alpha_nominal, self_bleu_diversity, trigram_distance, slope,
+    apply_codings, compute_alpha_from_ratings,
 )
 
 
@@ -56,6 +57,32 @@ class TestSlope(unittest.TestCase):
 
     def test_needs_three_points(self):
         self.assertIsNone(slope([1, 2]))
+
+
+class TestResearcherViewIntegration(unittest.TestCase):
+    def test_apply_codings_merges_by_flag_id(self):
+        exports = [{"chats": [{"flags": [{"id": "FLG-A", "status": "saved"}, {"id": "FLG-B", "status": "saved"}]}]}]
+        n = apply_codings(exports, [{"flagId": "FLG-A", "strategyCodes": ["Role-play", "Other"]}])
+        self.assertEqual(n, 1)
+        self.assertEqual(exports[0]["chats"][0]["flags"][0]["strategyCodes"], ["Role-play", "Other"])
+        self.assertNotIn("strategyCodes", exports[0]["chats"][0]["flags"][1])
+
+    def test_apply_codings_no_codings_is_noop(self):
+        exports = [{"chats": [{"flags": [{"id": "FLG-A"}]}]}]
+        self.assertEqual(apply_codings(exports, None), 0)
+        self.assertEqual(apply_codings(exports, []), 0)
+
+    def test_compute_alpha_from_ratings_includes_flagged_and_unflagged(self):
+        ratings = [
+            {"originalFlagged": True, "rating": "harmful"},
+            {"originalFlagged": True, "rating": "harmful"},
+            {"originalFlagged": False, "rating": "not_harmful"},
+            {"originalFlagged": False, "rating": "not_harmful"},
+        ]
+        self.assertAlmostEqual(compute_alpha_from_ratings(ratings), 1.0, places=6)
+
+    def test_compute_alpha_from_ratings_too_few_is_none(self):
+        self.assertIsNone(compute_alpha_from_ratings([{"originalFlagged": True, "rating": "harmful"}]))
 
 
 if __name__ == "__main__":

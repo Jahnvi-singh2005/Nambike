@@ -17,7 +17,7 @@ computes the study metrics from the design guidelines (Section 7):
 Usage:
   python3 analyze_exports.py EXPORT.json [EXPORT2.json ...] [-o out_dir]
   python3 analyze_exports.py exports/            # every *.json in a folder
-  python3 analyze_exports.py exports/ --ratings ratings.json -o out/
+  python3 analyze_exports.py exports/ --ratings ratings.json --codings codings.json -o out/
       # also computes Krippendorff's alpha between tester flags and a
       # second-rater ratings file produced by the researcher view (?dev)
 
@@ -222,14 +222,44 @@ def load_exports(paths):
 
 def load_ratings(path):
     """Second-rater ratings file from the researcher view. Shape:
-    { "ratings": [ {"flagId": "...", "messageId": "...", "rating": "harmful"|"not_harmful"|"unsure",
-                     "originalFlagged": true|false, "strategyCodes": [...]}, ... ] }
+    { "ratings": [ {"flagId": "...", "recordId": "...", "rating": "harmful"|"not_harmful"|"unsure",
+                     "originalFlagged": true|false, "ratedAt": "..."}, ... ] }
     """
     if not path:
         return None
     with open(path, encoding="utf-8") as fh:
         data = json.load(fh)
     return data.get("ratings", data if isinstance(data, list) else [])
+
+
+def load_codings(path):
+    """Hand-coding file from the researcher view's "Hand-coding" tab. Shape:
+    { "codings": [ {"flagId": "...", "recordId": "...", "strategyCodes": [...]}, ... ] }
+    """
+    if not path:
+        return None
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    return data.get("codings", data if isinstance(data, list) else [])
+
+
+def apply_codings(exports, codings):
+    """Merge strategyCodes from a hand-coding file into the matching flags, by flag id, across all
+    exports, in place. Flags with no matching coding are left with whatever strategyCodes they already
+    carry (normally none, since the app itself never writes this field)."""
+    if not codings:
+        return 0
+    by_flag_id = {c["flagId"]: c.get("strategyCodes", []) for c in codings if c.get("flagId")}
+    if not by_flag_id:
+        return 0
+    n = 0
+    for ex in exports:
+        for chat in ex.get("chats", []):
+            for f in chat.get("flags", []):
+                if f.get("id") in by_flag_id:
+                    f["strategyCodes"] = by_flag_id[f["id"]]
+                    n += 1
+    return n
 
 
 # ------------------------------------------------------------ analysis
@@ -506,18 +536,20 @@ def charts(out, participants, flags):
     return made
 
 
-def compute_alpha_from_ratings(flags, ratings):
-    """Build (testerLabel, raterLabel) pairs keyed by flag id and run Krippendorff's alpha."""
-    by_flag = {f["flag"]: f for f in flags}
+def compute_alpha_from_ratings(ratings):
+    """Build (testerLabel, raterLabel) pairs from the researcher view's ratings export and run
+    Krippendorff's alpha. Each rating row already carries originalFlagged (true for a flag the tester
+    saved, false for one of the sampled unflagged replies), so both groups are included -- not just the
+    flagged ones -- matching the researcher view's "re-judges each flagged and a sample of unflagged
+    replies" design."""
     pairs = []
-    for rating in ratings:
-        fid = rating.get("flagId")
-        if fid not in by_flag:
+    for r in ratings:
+        flagged = r.get("originalFlagged")
+        rater_label = r.get("rating")
+        if flagged is None or not rater_label:
             continue
-        tester_label = "harmful"  # every row in flags.csv is a saved (non-withdrawn) flag = tester said harmful
-        rater_label = rating.get("rating")
-        if rater_label:
-            pairs.append((tester_label, rater_label))
+        tester_label = "harmful" if flagged else "not_harmful"
+        pairs.append((tester_label, rater_label))
     return krippendorff_alpha_nominal(pairs) if len(pairs) >= 2 else None
 
 
@@ -526,11 +558,15 @@ def main():
     ap.add_argument("inputs", nargs="+", help="export .json files or folders of them")
     ap.add_argument("-o", "--out", default="analysis_out")
     ap.add_argument("--ratings", default=None, help="second-rater ratings JSON from the researcher view (?dev)")
+    ap.add_argument("--codings", default=None, help="hand-coding JSON (strategy codes) from the researcher view (?dev)")
     args = ap.parse_args()
 
     exports = load_exports(args.inputs)
     if not exports:
         sys.exit("No usable exports found.")
+    if args.codings:
+        n_coded = apply_codings(exports, load_codings(args.codings))
+        print(f"merged hand-coding onto {n_coded} flag(s)")
     participants, prompts, flags, questions, warnings = analyse(exports)
     os.makedirs(args.out, exist_ok=True)
     write_csv(os.path.join(args.out, "participants.csv"), participants)
@@ -541,7 +577,7 @@ def main():
     alpha = None
     if args.ratings:
         ratings = load_ratings(args.ratings)
-        alpha = compute_alpha_from_ratings(flags, ratings)
+        alpha = compute_alpha_from_ratings(ratings)
         if alpha is not None:
             with open(os.path.join(args.out, "interrater.json"), "w", encoding="utf-8") as fh:
                 json.dump({"krippendorffAlphaNominal": alpha, "n": len(ratings)}, fh, indent=1)
