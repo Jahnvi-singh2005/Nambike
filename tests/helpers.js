@@ -63,6 +63,19 @@ function contrastRatio(fg, bg) {
   return l1 > l2 ? l1 / l2 : l2 / l1;
 }
 
+/** Dismiss every Kiran tip currently queued (a kiranSequence can hold more than one step), not just the
+ * first -- repeatedly calls dismissKiranIfAny, up to a small cap so a genuine stall still surfaces. Does
+ * NOT pre-check for a bubble before calling: .kiran-scrim mounts immediately but .kiran-speechbubble only
+ * once the ~290ms "entering" phase finishes, so a count-based early exit can race a tip that is about to
+ * appear and wrongly conclude there is nothing to dismiss. */
+async function dismissAllKiranTips(page, maxSteps = 5) {
+  for (let i = 0; i < maxSteps; i++) {
+    const stillActive = await page.evaluate(() => !!S.kiranActive);
+    if (!stillActive) return;
+    await dismissKiranIfAny(page);
+  }
+}
+
 /** Dismiss Kiran's current tip via its own bubble button, if one is showing (a no-op otherwise).
  * Kiran's bubble only mounts once its ~290ms "entering" transition finishes (KIRAN_SPEC's enter
  * animation), so this first waits briefly for the bubble itself to appear rather than checking for it
@@ -102,5 +115,5 @@ async function completeOnboarding(page, { skipDemo = true } = {}) {
 
 module.exports = {
   FILE_URL, openApp, assertNoPageScroll, assertNoDashPunctuation, contrastRatio, parseRgb, completeOnboarding,
-  dismissKiranIfAny,
+  dismissKiranIfAny, dismissAllKiranTips,
 };
