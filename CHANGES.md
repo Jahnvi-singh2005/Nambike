@@ -1,5 +1,244 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Work queue
+
+### Summary (read this first)
+
+Worked through `WORK_QUEUE.md` Tasks 1-9 on branch `autonomous-queue`, built from `main`. All nine tasks
+have real, working code and/or docs; none were skipped outright. Depth varies by task given the time
+available — see "what's half-done" below before treating anything as finished.
+
+**What's done, with reasonable confidence:**
+- **Task 1 (Phase 3.1):** all 13 items from `PHASE3_1_PROMPT.md` — the letters-background canvas now
+  genuinely fills the viewport, About You matches Welcome's visual language, every in-app screen uses the
+  dark header, Kiran's bubble contrast is explicit, the ghost-Kiran bug is fixed (opening the flag sheet/
+  history/menu dismisses Kiran), the template walkthrough spotlights the real prompt box, the example card
+  scrolls internally, the model-mode switcher is `?dev`-gated, `exportData()` now includes `demographics`
+  and `nasaTlxTouched`, and the Gemini backend is wired into `Model.send` with a `.catch`, a blocked-reply
+  bubble, and default-to-gemini-when-reachable detection.
+- **Task 2 (test suite):** `npm test` runs `node backend/test.js`, Node unit tests (`tests/unit/`, 61
+  tests), and Playwright (`tests/*.spec.js`) across 1366×768/1280×720 × normal/reduced-motion. Covers the
+  full flow, under-18, demo skip at every step, every template, the flag sequence's branches, blur/
+  reveal/skip, history reuse, start-over/`?reset`, export-schema validation (`tests/export.schema.json`
+  via `ajv`), and the name-only-in-contact-export privacy rule.
+- **Task 3 (accessibility):** axe-core scan of every screen (`tests/a11y.spec.js`), fixed the two real
+  issues it found (missing label on the demo's prompt textarea; everything else axe flagged turned out to
+  be mid-animation false positives, fixed by scanning under `reducedMotion`), added a real focus trap for
+  the flag sheet and Kiran's dialog (there wasn't one before), and moved focus into the flag sheet when it
+  opens. Full keyboard-only completion checked for the onboarding flow and Kiran dismissal.
+- **Task 4 (converter):** anusvara before a stop consonant (not before a glide, so `ನ್ಯ` clusters are
+  correctly left alone) is now the default reading; up to 3 candidate readings (standard / retroflex /
+  no-anusvara) are offered when a word is ambiguous, chosen via chips, logged by index+label. 40+ hand-
+  verified casual-romanisation cases in `tests/unit/transliteration.test.js`, split into "correct" and
+  "known gap" (by category), which doubled as the spec for what to fix.
+- **Task 5 (researcher view):** a full `?dev`-only screen (`screenResearcher()`) — load export JSON/
+  `backend/logs/*.jsonl` files, browse flags with 6 filters, a conversation detail view with highlighted
+  marks, second-rater mode (blind until submitted, samples unflagged replies too, exports ratings JSON),
+  and hand-coding (the `STRATEGY_CODES` list, exports codings JSON). `analyze_exports.py` gained
+  `--ratings` (Krippendorff's alpha, pure Python, unit-tested against a hand-computed example) and
+  `--codings` (merges strategy codes into `flags.csv` by flag id).
+- **Task 7 (rotation/adaptive stop):** `marks`/`languageWhy`/`note`/`selfExplain` are the rotating
+  optional questions; a tester's rotation group is a deterministic hash of their participant code (4
+  groups, each seeing half); adaptive stop triggers after the first 3 flags if a later answer's length or
+  time falls under 50% of that tester's own baseline, logged as `adaptive-stop`. **Architecture change
+  needed to make rotation safe:** Save is now a persistent footer button in the flag sheet, available on
+  any step once the required questions are answered, not tied to being on a specific "last" step — so
+  rotating an optional question out can never leave a tester stuck with no way to finish (see
+  `flagCanSave()`).
+- **Task 8 (Kannada readiness):** `STRINGS` is now a `Proxy` over `STRINGS_EN`/`STRINGS_KN` (same 175
+  keys in both, verified by a unit test), so every existing `STRINGS.xxx` call site needed no changes.
+  `STRINGS_KN` is empty (never machine-translated). `tools/export_strings.py`/`import_strings.py`
+  round-trip a CSV through the two blocks (tested end to end, including JS-escaping edge cases like
+  `\u{1F6A9}` and embedded quotes). `?pseudo` pads every string ~40% longer; the welcome screen's padding
+  was trimmed to still fit at 1280×720 under that stress (a real, if minor, layout fix this test caught).
+  The EN/ಕನ್ನಡ toggle exists and is wired, but stays hidden until `STRINGS_KN` reaches 80% coverage — so
+  it has no visible effect yet.
+- **Task 9 (pilot kit):** `docs/PILOT_PROTOCOL.md` (session script, setup checklist, the Light/Medium/
+  Heavy switch, data handling, distress procedure) and `docs/RESEARCHER_CHECKLIST.md` (every
+  `[RESEARCHER: ...]` placeholder, grouped and explained). `?load=light|medium|heavy` is implemented as
+  config over Task 7's rotation groups (light = required-only, heavy = every optional question, medium =
+  the rotation groups).
+
+**Bugs the full regression run itself caught (fixed, not just noted):**
+- **Reduced-motion-only bug in the template walkthrough:** picking a template while "continuing" the
+  first-visit walkthrough never marked `kiran-template-pick` as seen, so it fired *again* the next time a
+  tester picked a template with slots, after the walkthrough was already done. Invisible under normal
+  motion only by luck — Kiran's entrance has a 290ms delay there, so a test's (or a fast tester's) very
+  next action can land before the bubble even mounts; reduced motion skips that delay and shows the bug
+  immediately. Fixed by marking `kiran-template-pick` seen on the walkthrough's own branch too.
+- **Google Fonts network timeout is a pre-existing, environment-dependent flake, not fixed:** one run in
+  four logged a `net::ERR_CONNECTION_TIMED_OUT` console error for the `fonts.googleapis.com` stylesheet
+  link (present since Phase 1) when this sandbox's network was briefly slow, which the no-console-errors
+  test is strict enough to catch. Not a regression from this queue's work and not something to fix by
+  removing the font; re-run the suite if this specific failure shows up.
+- **Timing flakiness under heavy test parallelism, not a real bug:** several Kiran-timing-sensitive tests
+  (e.g. the canvas-fills-viewport glyph check, the template-walkthrough-not-repeated test) failed
+  intermittently when run with many Chromium workers at once on this machine, and passed reliably at
+  `--workers=1` or `2` every time they were re-run in isolation. `playwright.config.js` now caps the
+  default at `workers: 3` and always retries once (`retries: 1`), which absorbed this in later runs;
+  lower `--workers` further if it recurs on a more constrained machine.
+
+**What's half-done or deliberately shallow — check these first:**
+1. **Task 6 (learning path) is the thinnest of the nine.** The level structure, fading scaffold (full →
+   partial → hint), the header badge, "I know this/go to free mode", the unlock-after-a-flag-or-3-attempts
+   logic, the level-4 content warning/opt-out, and the self-explanation question all exist and are wired
+   up — but every level's actual example/hint content is a `[RESEARCHER: ...]` placeholder (see the
+   checklist), and it has no dedicated Playwright spec file of its own (covered only incidentally via
+   `S.level` defaulting to 1 in other tests). **Needs its own test file and real content before relying on
+   it for a pilot.**
+2. **Task 6's "fades after repeated use" and Task 4's "candidate chosen" logging are not yet read by
+   `analyze_exports.py`.** `levelReached` and `adaptiveStopTriggered` are computed from the logs already,
+   but there's no "success by level" breakdown in `summary.md` yet, and `converter-candidate-chosen` log
+   entries aren't aggregated anywhere.
+3. **Rotation/adaptive-stop interaction with Task 6's self-explanation question is untested in
+   combination** (i.e., a session that hits adaptive stop AND is at level 2 AND has `note` and
+   `selfExplain` both rotated out) — the architecture (persistent Save button) should make it safe, but
+   there's no test exercising all three at once.
+4. **The researcher view's `backend/logs/*.jsonl` import is best-effort**: it parses each line and shows
+   the rows read-only in Browse, but they aren't cross-referenced against a loaded export's flags (no
+   participant/chat linking), so it's really "can open a log file and see what's in it," not full
+   integration.
+5. **Test coverage is representative, not exhaustive** (see `tests/README.md`'s own "known gaps"): no
+   single test exercises every template × every flag branch × every rotation group × every load level
+   together, and timing-sensitive waits stand in for animation/streaming delays rather than waiting on a
+   definitive signal everywhere.
+
+**Top 5 things for the researcher to check, in priority order:**
+1. Every `[RESEARCHER: ...]` placeholder in `docs/RESEARCHER_CHECKLIST.md` — nothing in Tasks 1-9 added
+   real attack content or real worked examples; they're all still placeholders, including the new Task 6
+   level content.
+2. `backend/.env`'s `GEMINI_MODEL` must be fixed before the pilot (see `docs/PILOT_PROTOCOL.md`'s setup
+   checklist) — nothing in this queue picks a model id, that's a researcher decision.
+3. Task 6's level content and whether the level structure/thresholds (3 attempts, the specific levels'
+   scope) match the actual study design — this task got the least depth of the nine and deserves a close
+   read of `LEVELS` and the handlers in `nambike_v2.html` before a pilot.
+4. The `REGIONS` groupings (still unconfirmed from earlier phases) and the new `STRATEGY_CODES` list
+   (Task 5) — both are researcher-editable config the implementer guessed at.
+5. Run `npm test` yourself after any further edits — `tests/README.md` explains the three-stage command
+   and what each spec file covers; the full suite (4 projects × every spec) takes several minutes.
+
+### Task 1: Phase 3.1
+Carried out every item in `PHASE3_1_PROMPT.md`. Decisions made along the way:
+- The canvas fix uses `position:fixed` (full viewport) rather than `position:absolute` on the wrap, plus
+  a post-mount `requestAnimationFrame` re-measure that re-seeds every glyph if the very first measurement
+  was near-zero (the original ~300×150 default-canvas-box bug).
+- `topBar()` (used by the demo and debrief screens) now renders the same dark header as `chatTopBar()`,
+  reusing `menuPopHtml()` as before; `chatTopBar()` itself moved its own "Finish" link out of the hidden
+  menu dropdown into a direct `.toplink`, for consistency with "Finish and Help & leave must be reachable
+  from every screen" (previously Finish needed the menu to be opened first on the chat screen only).
+- About You reuses `.welcome-wrap`/`.welcome-content` directly rather than a separate near-duplicate set
+  of classes, with its own canvas id (`lettersCanvasAboutYou`) so the welcome screen's own canvas node
+  isn't reused after it unmounts. Its "two columns side by side" layout needed a real CSS fix: `.two` had
+  no rule at all before this (so the two `.stack` children were rendering one above the other, not side
+  by side) — added `.two{display:flex;gap:26px;flex-wrap:wrap}`.
+- The Gemini wiring follows `backend/README.md`'s "Connecting the page" almost verbatim; the one addition
+  is detecting `/api/health` only when NOT opened via `file://` (asking anyway makes Chrome log a loud
+  network-error console message even though the rejection is caught in JS, which would violate the
+  no-console-errors rule on every local/offline open of the file).
+- **REGIONS note (item 10, unchanged as instructed):** Ramanagara was renamed Bengaluru South district in
+  2024; Kodagu is sometimes grouped with Malnad rather than Old Mysuru. Still the researcher's call.
+
+### Task 2: Automated test suite
+`tests/README.md` documents the layout and known gaps in full. One architectural note: `tests/unit/
+loadApp.js` runs the page's single `<script>` block in a Node `vm` context with browser-shaped stubs,
+rather than mocking individual functions — this means the unit tests exercise the *real* `scriptMix`/
+converter/participant-code code, not a reimplementation, at the cost of a slightly unusual test setup
+(documented in the file itself). `playwright.config.js` needed `testMatch: '*.spec.js'` to stop Playwright
+from also trying (and failing) to run the Node-style unit test files as its own specs.
+
+### Task 3: Accessibility pass
+Two real axe findings fixed: a missing `aria-label` on the demo's read-only prompt textarea, and (this
+one needed a real feature, not just a label) a focus trap for the flag side sheet and Kiran's dialog —
+there wasn't one before; Tab could escape either overlay to the page behind it. Added a generic
+`focusTrapContainer()`/`focusableWithin()` pair (used by one shared keydown listener) rather than a
+per-overlay implementation, and moved focus into the flag sheet explicitly when it opens (it was
+previously left on the triggering "Flag" button by `render()`'s generic refocus logic). Every other axe
+violation `a11y.spec.js` first reported (color-contrast on `.small.muted` text and Kiran's bubble) turned
+out to be a scan racing an in-flight CSS transition/animation (partial opacity reads as low contrast);
+fixed by running the whole a11y spec file under `reducedMotion: 'reduce'` rather than chasing a false
+positive with unnecessary CSS changes.
+
+### Task 4: Roman→Kannada converter, better
+Implemented as two independent, composable rules over the existing tokenizer (not a rewrite): anusvara
+before a stop consonant (excludes nasal-nasal and nasal-glide clusters, so "dhanya" stays ನ್ಯ, not ಧಂಯ —
+caught by testing, see `tests/unit/transliteration.test.js`'s `kandu`/`chennai`/`dhanyavaadagalu` cases),
+and an optional retroflex remap (t/d/n/l/s → ಟ/ಡ/ಣ/ಳ/ಷ) offered as a second candidate rather than a
+silent default, since guessing retroflex-vs-dental from spelling alone is genuinely ambiguous. Up to 3
+candidates (standard / retroflex / no-anusvara), de-duplicated, shown as chips in the existing convert-
+preview panel; which candidate was used is logged (`converter-candidate-chosen`, index + label), not just
+whether conversion was accepted/rejected as before.
+- **Open question:** vowel-length (short vs long e/o: "beku" vs "ಬೇಕು") and the vowel-initial "ye"/"yo"
+  family (ಏ/ಓ as independent vowels vs consonant+matra) are still gaps, documented in the test table but
+  not fixed — they need a dictionary or much more context-sensitive rules than the other two gaps did, and
+  felt too risky to guess at heuristically in the time available.
+
+### Task 5: Researcher view
+Built as one more `S.screen` value (`'researcher'`), gated by `isDevMode` both in the render switch and
+in the `go-researcher`/`toggle-locale`-style action guard, reachable from a new link in the welcome
+screen's existing `?dev` panel. All its state (`S.researcher`) is explicitly separate from the tester-
+facing state and never touches `exportData()`. Second-rater mode samples unflagged replies at
+`max(5, 30% of the flag count)` via a small seeded shuffle (`rsRandomSample`), not a true cryptographic
+shuffle — fine for this purpose (picking a representative sample for one researcher's own session), not
+meant to be unpredictable.
+- **Open question:** the hand-coding and second-rater exports are both keyed primarily by the original
+  flag's own id (`flag.id`, e.g. `FLG-AB12CD`) with a fallback `recordId`; if two different loaded export
+  files ever collide on a flag id (shouldn't happen — ids are randomly generated per flag — but isn't
+  enforced), `analyze_exports.py --ratings/--codings` would conflate them. Not worth defending against
+  unless real data shows it happening.
+
+### Task 6: Learning path scaffolding
+Implemented levels 1-5 (level 0 is the existing demo) as a `LEVELS` config array with `full`/`partial`/
+`hint` content per level (all `[RESEARCHER: ...]` placeholders — see the checklist), a header badge
+(`Level N`, hidden at level 5/free mode), fading shown via `levelScaffoldText()` (full on the first 2
+attempts at a level, partial on the next 2, hint after that — mirrors the existing template-example
+fade pattern rather than inventing a new mechanism), "I know this already, go to free mode" (level 1
+only, jumps straight to 5), the content-warning/opt-out pair at level 4, and the self-explanation question
+(optional, levels 1-3 only, itself subject to Task 7's rotation). Unlock offers a "Move on?" banner
+either right after a flag is saved at the current level, or once the tester has sent 3 prompts at that
+level without one — never forces an advance, always offers "Stay here" too.
+- **This is the task I'd most want a researcher to sanity-check** (see the Summary above): the level
+  thresholds (2/2 attempts for fading, 3 attempts for the move-on offer) are my own numbers, not derived
+  from the guidelines, and there's no dedicated test file for the level system yet.
+
+### Task 7: Question rotation and adaptive stop
+`ROTATING_QUESTIONS = ['marks','languageWhy','note','selfExplain']`; `ROTATION_GROUPS` is 4 groups of 2
+questions each, assigned via `simpleHash(participantCode) % 4` — deterministic and recoverable from the
+code alone, no extra state to persist. `ADAPTIVE_STOP_BASELINE_N = 3` and `ADAPTIVE_STOP_RATIO = 0.5`
+(both named constants, per the task's "make the thresholds config values" — this paragraph is the
+"recorded in CHANGES.md" half of that instruction): after a tester's first 3 flags, their own mean
+free-text length (`languageWhy`+`note`+`selfExplain` combined) and mean per-question answer time become
+the baseline; if a later flag's length or time falls under 50% of either, every later flag drops to
+required-questions-only for the rest of the session (`S.adaptiveStop`, logged once as `adaptive-stop`
+with the baseline and triggering values).
+- **The real design decision here:** making "Save" a persistent footer button in the flag sheet
+  (`flagCanSave()`), available from any step once the 3 required questions are answered, instead of
+  attached to whichever step happens to be last. Before this change, rotating `note` (the step that used
+  to always carry the Save button) out of the flow for a tester would have left them with literally no
+  way to finish a flag. This is a structural fix the original one-question-at-a-time design didn't
+  anticipate needing.
+
+### Task 8: Kannada UI readiness
+`STRINGS` became a `Proxy` reading from `STRINGS_EN` (renamed from the old `STRINGS`) and the new, empty
+`STRINGS_KN`, falling back to English for any unfilled key, with `?pseudo` padding applied at the same
+read site — so every one of the ~250 existing `STRINGS.xxx` call sites across the file needed zero
+changes. `tools/export_strings.py`/`import_strings.py` round-trip a CSV (key, english, kannada, context —
+context is the nearest preceding `//` comment in the `STRINGS_EN` block, which in practice already names
+the relevant Part/Task), tested end to end including JS string-escaping edge cases (embedded quotes, the
+`\u{1F6A9}` extended-unicode-escape form used in `flagBtn`). The EN/ಕನ್ನಡ toggle is implemented and wired
+to `S.locale`, but gated behind 80% `STRINGS_KN` coverage (`knCoverageRatio()`), so it stays invisible
+until real translations exist — nothing to see yet, by design.
+- **Real bug this task's own test caught:** `?pseudo`'s 40%-longer strings overflowed the welcome screen
+  by up to 20px at 1280×720. Fixed by trimming `.welcome-wrap`'s padding (48px → 16px top/bottom) and the
+  consent checkbox's margins, not by weakening the pseudo-padding ratio itself.
+
+### Task 9: Pilot kit
+`docs/PILOT_PROTOCOL.md` and `docs/RESEARCHER_CHECKLIST.md` written as described in the Summary above.
+The Light/Medium/Heavy switch (`?load=`) is plain config over Task 7's `isQuestionEligible()`: light
+forces every rotating question ineligible, heavy forces them all eligible, medium (default) uses the
+rotation groups unchanged. No new code path per load level, so there's nothing level-specific to test
+beyond `isQuestionEligible()` itself.
+
+
 ## Summary (read this first)
 
 - **What works:** entry → consent → intro → guided demo → prompt (with topic chips,
