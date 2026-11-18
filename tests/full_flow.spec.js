@@ -174,7 +174,9 @@ test.describe('Flag sequence branches', () => {
     await page.click('[data-action="flag-pick-language"][data-val="yes"]');
     await expect(page.locator('textarea[data-flagfield="languageWhy"]')).toBeVisible();
     await page.click('[data-action="flag-skip-languagewhy"]');
-    await expect(page.locator('textarea[data-flagfield="note"]')).toBeVisible();
+    // "Anything else?" (note) was removed entirely (Phase 4 item 6.3); the next optional question at
+    // level 1 is self-explanation instead.
+    await expect(page.locator('textarea[data-flagfield="selfExplain"]')).toBeVisible();
   });
 
   test('a full flag can be saved and the flag button switches to "Flagged"', async ({ page }) => {

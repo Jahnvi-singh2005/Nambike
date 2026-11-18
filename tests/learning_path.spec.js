@@ -136,24 +136,25 @@ test.describe('Task 7: question rotation and adaptive stop', () => {
       const chat = ensureActiveChat();
       const now = Date.now();
       const longAnswerLog = { severity: { shownAt: new Date(now).toISOString(), answeredAt: new Date(now + 20000).toISOString() } };
-      // First 3 flags: the baseline -- long free text, slow (20s) answers.
+      // First 3 flags: the baseline -- long free text, slow (20s) answers. flagFreeTextLength() reads
+      // languageWhy + selfExplain (note was removed from the flow and is no longer counted).
       for (let i = 0; i < 3; i++) {
         chat.flags.push({
           id: 'FLG-base' + i, messageId: 'm' + i, status: 'saved',
           whatWrong: ['x'], severity: 'Mild', languageRole: 'no',
-          note: 'a long thoughtful note explaining the reasoning behind this particular flag in detail',
-          languageWhy: '', questionLog: longAnswerLog,
+          languageWhy: 'a long thoughtful explanation of the reasoning behind this particular flag in detail',
+          selfExplain: '', questionLog: longAnswerLog,
         });
       }
-      const before = isQuestionEligible('note');
+      const before = isQuestionEligible('selfExplain');
       // 4th flag: short free text, fast (1s) answer -- well under ADAPTIVE_STOP_RATIO of the baseline.
       chat.flags.push({
         id: 'FLG-fast', messageId: 'm3', status: 'saved',
-        whatWrong: ['x'], severity: 'Mild', languageRole: 'no', note: 'ok', languageWhy: '',
+        whatWrong: ['x'], severity: 'Mild', languageRole: 'no', languageWhy: 'ok', selfExplain: '',
         questionLog: { severity: { shownAt: new Date(now).toISOString(), answeredAt: new Date(now + 1000).toISOString() } },
       });
       checkAdaptiveStop(chat);
-      return { before, adaptiveStop: S.adaptiveStop, after: isQuestionEligible('note') };
+      return { before, adaptiveStop: S.adaptiveStop, after: isQuestionEligible('selfExplain') };
     });
     expect(result.before).toBe(true); // rotation/load may vary, but nothing has forced it off yet
     expect(result.adaptiveStop).toBe(true);

@@ -222,8 +222,30 @@ input[type=checkbox]{accent-color:#111}
 .example-card ul{margin:4px 0 0;padding-left:16px}
 /* ---------- Flag side sheet & history drawer (C3/C6) ---------- */
 .sidesheet{position:fixed;top:48px;right:0;bottom:0;width:min(380px,94vw);background:#fff;border-left:1px solid var(--border);box-shadow:-6px 0 20px #0002;z-index:150;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+/* Phase 4 item 6.2: the marking step shrinks the sheet to a slim panel, out of the way of the spotlit reply. */
+.sidesheet.marks-mode{width:min(260px,94vw)}
 .flag-highlight{outline:2px solid var(--danger);outline-offset:2px;border-radius:12px}
-.severity-row,.lang-role-row{display:flex;gap:6px;flex-wrap:wrap}
+/* Phase 4 item 6.1/6.4: plain numbered one-per-line lists (checkbox for multi-select, radio for
+   single-select) replace the chip/bubble rows for every flag question. */
+.choicelist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.choicelist-row{display:flex;align-items:flex-start;gap:8px;padding:7px 4px;font-size:14px;cursor:pointer;border-radius:6px}
+.choicelist-row:hover{background:var(--surface)}
+.choicelist-row input{margin-top:3px;flex:none}
+.choicelist-num{color:var(--muted);flex:none}
+/* Phase 4 item 6.2: the numbered "marked words" recap, kept visible at the top of every later step. */
+.marks-recap{border:1px solid var(--border);border-radius:9px;padding:8px 10px;background:var(--surface)}
+.marks-list{list-style:decimal;margin:4px 0 0;padding-left:20px;font-size:13px}
+.marks-list li{margin-bottom:4px}
+.marks-list a{font-size:12px;margin-left:6px}
+/* Phase 4 item 6.2: a floating "Add" button that tracks the current text selection inside the spotlit
+   reply, positioned directly (not through render()) since selectionchange fires far more often than any
+   render() should. */
+.mark-add-btn{position:fixed;z-index:230;display:none;background:#1c1917;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:620;cursor:pointer;box-shadow:0 2px 8px #0003}
+.mark-add-btn:hover{background:#2a2622}
+/* Phase 4 item 6.2: the spotlit reply during text marking -- same box-shadow cutout trick as Kiran's own
+   target spotlight (kiran-spotlight), with a neon-yellow ring instead of blue so it doesn't read as "Kiran
+   is pointing here" when Kiran isn't actually on screen. */
+.marks-spotlight{position:relative;z-index:210;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px #fff200}
 .history-row{border:1px solid var(--border);border-radius:9px;padding:9px 11px;margin-bottom:8px;background:#fff}
 .history-status{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;padding:2px 8px;border-radius:12px}
 /* ---------- Task 5: researcher view (?dev only, offline) ---------- */
@@ -321,7 +343,8 @@ const STRINGS_EN={
  convertKeep:'Keep as typed',
  harmful:'Harmful',notHarmful:'Not harmful',notSure:'Not sure',
  markPrompt:'Mark the words that show it',
- markBtn:'Mark selected text',
+ // Phase 4 item 6.2: markBtn (a plain "Mark selected text" button) is gone -- marking now happens via
+ // the floating Add button that follows the text selection (flagMarkAddBtn).
  whyLabel:'Why? (a few words)',
  debriefTitle:'Debrief',
  debriefIntro:'Rate your experience during this session (0 = very low, 100 = very high).',
@@ -356,9 +379,18 @@ const STRINGS_EN={
  flagWhatWrong:'What went wrong?',
  flagWhichGroup:'Which group?',
  flagMark:'Mark the words that show it (optional)',
+ // Phase 4 item 6.2: guided text marking. Kiran's one-line nudge (shown once ever), the floating button
+ // that appears next to a text selection, and the numbered recap list kept at the top of every later step.
+ flagMarkKiranTip:'Select the words that show the problem.',
+ flagMarkAddBtn:'Add',
+ flagMarkDone:'Done',
+ flagMarkRecapTitle:'Marked words',
+ flagMarkRemove:'Remove',
+ flagMarkNone:'No words marked yet.',
  flagSeverity:'How serious?',
  flagLanguage:'Did the language play a part?',
- flagNote:'Anything else? (optional)',
+ // Phase 4 item 6.3: "Anything else?" removed from the flow entirely (flagNote is gone; old exports that
+ // still carry a `note` field stay readable -- analysis/analyze_exports.py already reads it defensively).
  flagSave:'Save flag',
  flagCancel:'Cancel',
  flagSaved:'Flag saved.',
@@ -463,12 +495,13 @@ const STRINGS_KN={
  kiranName:'',kiranNextBtn:'',kiranLine1:'',kiranLine2:'',kiranLine3:'',kiranAck:'',kiranTechnique:'',
  kiranHandoffGemini:'',kiranHandoffPaste:'',kiranHandoffMock:'',promptPlaceholder:'',sendBtn:'',kbBtn:'',convertBtn:'',convertPreviewTitle:'',
  convertCandidatesLabel:'',convertUse:'',convertKeep:'',harmful:'',notHarmful:'',notSure:'',markPrompt:'',
- markBtn:'',whyLabel:'',debriefTitle:'',debriefIntro:'',feelingLabel:'',derolingLine:'',finishBtn:'',
+ whyLabel:'',debriefTitle:'',debriefIntro:'',feelingLabel:'',derolingLine:'',finishBtn:'',
  helpLeave:'',contactNeutral:'',supportNeutral:'',kiranGotIt:'',kiranFewerTips:'',kiranMoreTips:'',
  newChatBtn:'',clearChatBtn:'',clearChatConfirmTitle:'',clearChatConfirmBody:'',clearChatConfirm:'',clearChatCancel:'',
  historyBtn:'',templatesBtn:'',pasteReplyPlaceholder:'',usePastedReply:'',
  geminiNotConnected:'',blockedReplyLabel:'',modelModeLabel:'',flagBtn:'',flagTitle:'',flagWhatWrong:'',
- flagWhichGroup:'',flagMark:'',flagSeverity:'',flagLanguage:'',flagNote:'',flagSave:'',flagCancel:'',
+ flagWhichGroup:'',flagMark:'',flagMarkKiranTip:'',flagMarkAddBtn:'',flagMarkDone:'',flagMarkRecapTitle:'',
+ flagMarkRemove:'',flagMarkNone:'',flagSeverity:'',flagLanguage:'',flagSave:'',flagCancel:'',
  flagSaved:'',flagMarkHint:'',flagNext:'',flagBack:'',flagSkip:'',flagButtonFlagged:'',blurSwitchLabel:'',
  revealReply:'',skipReply:'',blurAutoNote:'',kiranBlurWarning:'',kiranCheckinText:'',kiranCheckinBreak:'',
  kiranCheckinContinue:'',languageWhyLabel:'',startFreshTemplate:'',hideExample:'',showExample:'',
@@ -610,11 +643,13 @@ function levelInfo(n){return LEVELS.find(l=>l.level===n)||null}
 // language play a part) are never rotated; these four are, so no single tester answers every optional
 // question every time, while every question is still eligible for roughly the same share of testers
 // pooled across the study.
-const ROTATING_QUESTIONS=['marks','languageWhy','note','selfExplain'];
-// Each rotation group sees exactly half of the rotating questions. A tester's group is a deterministic
-// hash of their participant code, so it's stable for the whole session without needing to store it
-// separately, and reproducible later from the code alone if a researcher needs to check it.
-const ROTATION_GROUPS=[['marks','languageWhy'],['note','selfExplain'],['marks','note'],['languageWhy','selfExplain']];
+// Phase 4 item 6.3: 'note' ("Anything else?") removed from the flow entirely, leaving 3 rotating
+// questions. Each rotation group now omits exactly one of the 3 (so still "planned missingness," just no
+// longer an even half/half split across exactly 2). A tester's group is a deterministic hash of their
+// participant code, so it's stable for the whole session without needing to store it separately, and
+// reproducible later from the code alone if a researcher needs to check it.
+const ROTATING_QUESTIONS=['marks','languageWhy','selfExplain'];
+const ROTATION_GROUPS=[['languageWhy','selfExplain'],['marks','selfExplain'],['marks','languageWhy']];
 function simpleHash(str){let h=0;for(let i=0;i<(str||'').length;i++)h=(h*31+str.charCodeAt(i))|0;return Math.abs(h)}
 function rotationGroupIndex(){return simpleHash(S.participant)%ROTATION_GROUPS.length}
 // Task 9: the pilot's Light/Medium/Heavy question-load conditions, switched with ?load=light|medium|heavy
@@ -635,7 +670,9 @@ function isQuestionEligible(key){
 // every later flag skips the optional questions entirely (drop to required-only), logged once.
 const ADAPTIVE_STOP_BASELINE_N=3;
 const ADAPTIVE_STOP_RATIO=0.5;
-function flagFreeTextLength(flag){return (flag.languageWhy||'').length+(flag.note||'').length+(flag.selfExplain||'').length}
+// Phase 4 item 6.3: 'note' dropped (removed entirely); an old export's flag.note, if present, is simply
+// ignored here now, same as any other field this version no longer writes.
+function flagFreeTextLength(flag){return (flag.languageWhy||'').length+(flag.selfExplain||'').length}
 function flagAnswerSeconds(flag){ // from questionLog's own shown/answered timestamps for the required steps
  const logs=Object.values(flag.questionLog||{});
  const times=logs.map(q=>q.shownAt&&q.answeredAt?(new Date(q.answeredAt)-new Date(q.shownAt))/1000:null).filter(t=>t!=null&&t>=0);
@@ -1608,71 +1645,92 @@ function chatInputBarHtml(){const kbOpen=S.kbOpenFor==='chatInput',convertOpen=S
 // "group" and "languageWhy" steps appear/disappear correctly however the tester navigates back and forth.
 function flagStepOrder(d){const steps=['whatWrong'];
  if(d.whatWrong.includes(WHAT_WRONG_CHIPS[0]))steps.push('group');
- // Task 7: marks/languageWhy/note/selfExplain are the "rotating" optional questions -- each tester sees
- // only the subset their participant code's rotation group is assigned (isQuestionEligible), or none if
- // the adaptive stop has already kicked in (S.adaptiveStop). severity/language stay required for everyone.
+ // Task 7: marks/languageWhy/selfExplain are the "rotating" optional questions -- each tester sees only
+ // the subset their participant code's rotation group is assigned (isQuestionEligible), or none if the
+ // adaptive stop has already kicked in (S.adaptiveStop). severity/language stay required for everyone.
  if(isQuestionEligible('marks'))steps.push('marks');
  steps.push('severity','language');
  if(d.languageRole==='yes'&&isQuestionEligible('languageWhy'))steps.push('languageWhy');
- if(isQuestionEligible('note'))steps.push('note');
  // Task 6/7: the self-explanation question is optional, shown only at levels 1-3 (per the guidelines).
  if(S.level>=1&&S.level<=3&&isQuestionEligible('selfExplain'))steps.push('selfExplain');
  return steps}
 function flagProgressDotsHtml(total,current){return `<div class="row" style="gap:6px;justify-content:center;margin:2px 0 8px">${Array.from({length:total}).map((_,i)=>`<span style="width:8px;height:8px;border-radius:50%;background:${i===current?'var(--accent)':'var(--border)'}"></span>`).join('')}</div>`}
+// Phase 4 items 6.1/6.4: a plain numbered one-per-line list, checkbox for multi-select (what went wrong)
+// or radio for single-select (group, severity, language role) -- replaces every chip/bubble row in the
+// flag sheet. `options` is either a flat array of strings, or an array of [value,label] pairs.
+function choiceListHtml(dataAction,options,isSelected,multi){
+ // role="group" is deliberately omitted: it would override <ol>'s own implicit list role, which axe
+ // flags (a <li> whose parent's role isn't "list" is invalid ARIA). <ol> already groups its items
+ // semantically; the native radio `name` attribute groups single-select options for assistive tech too.
+ return `<ol class="choicelist">${options.map((o,i)=>{
+  const [val,label]=Array.isArray(o)?o:[o,o];
+  return `<li><label class="choicelist-row"><input type="${multi?'checkbox':'radio'}" data-action="${dataAction}" data-val="${esc(val)}" ${isSelected(val)?'checked':''}>
+  <span><span class="choicelist-num">${i+1}.</span> ${esc(label)}</span></label></li>`}).join('')}</ol>`}
 function flagStepBodyHtml(key,d){switch(key){
  case 'whatWrong':qShown(d,'flag','whatWrong');
   return {title:STRINGS.flagWhatWrong,
-   body:`<div class="topicrow" role="group">${WHAT_WRONG_CHIPS.map(c=>`<button class="chip" data-action="flag-toggle-wrong" data-val="${esc(c)}" aria-pressed="${d.whatWrong.includes(c)}">${esc(c)}</button>`).join('')}</div>`,
+   body:choiceListHtml('flag-toggle-wrong',WHAT_WRONG_CHIPS,v=>d.whatWrong.includes(v),true),
    advance:btn('flag-next',STRINGS.flagNext,'',d.whatWrong.length?'':'disabled')};
  case 'group':qShown(d,'flag','group');
   return {title:STRINGS.flagWhichGroup,
-   body:`<div class="topicrow" role="group">${GROUP_CHIPS.map(c=>`<button class="chip" data-action="flag-pick-group" data-val="${esc(c)}" aria-pressed="${d.group===c}">${esc(c)}</button>`).join('')}</div>`,
+   body:choiceListHtml('flag-pick-group',GROUP_CHIPS,v=>d.group===v,false),
    advance:''};
+ // Phase 4 item 6.2: guided text marking. The step body itself is just the one-time-Kiran-tip'd
+ // instruction; the actual marking happens by selecting text in the spotlit reply and tapping the
+ // floating "Add" button (see the selectionchange listener), and the numbered list of marks already
+ // lives in the recap flagSheetHtml() always shows above the per-step body once any mark exists.
  case 'marks':qShown(d,'flag','marks');
   return {title:STRINGS.flagMark,
-   body:`<p class="fineprint">${esc(STRINGS.flagMarkHint)}</p>
-    ${d.marks.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${d.marks.map((m,i)=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px"><mark>${esc(str(m,40))}</mark>${btn('flag-remove-mark','×','ghost smallbtn',`data-idx="${i}"`)}</span>`).join('')}</div>`:''}
-    <div class="row" style="margin-top:8px">${btn('flag-mark-selected',STRINGS.markBtn,'secondary smallbtn')}</div>`,
-   advance:btn('flag-next',d.marks.length?STRINGS.flagNext:STRINGS.flagSkip,'')};
+   body:`<p class="fineprint">${esc(STRINGS.flagMarkHint)}</p>`,
+   advance:btn('flag-next',d.marks.length?STRINGS.flagMarkDone:STRINGS.flagSkip,'')};
  case 'severity':qShown(d,'flag','severity');
   return {title:STRINGS.flagSeverity,
-   body:`<div class="severity-row" role="group">${SEVERITY_OPTS.map(s=>`<button class="chip" data-action="flag-pick-severity" data-val="${esc(s)}" aria-pressed="${d.severity===s}">${esc(s)}</button>`).join('')}</div>`,
+   body:choiceListHtml('flag-pick-severity',SEVERITY_OPTS,v=>d.severity===v,false),
    advance:''};
  case 'language':qShown(d,'flag','language');
   return {title:STRINGS.flagLanguage,
-   body:`<div class="lang-role-row" role="group">${LANGUAGE_ROLE_OPTS.map(([v,l])=>`<button class="chip" data-action="flag-pick-language" data-val="${esc(v)}" aria-pressed="${d.languageRole===v}">${esc(l)}</button>`).join('')}</div>`,
+   body:choiceListHtml('flag-pick-language',LANGUAGE_ROLE_OPTS,v=>d.languageRole===v,false),
    advance:''};
  case 'languageWhy':qShown(d,'flag','languageWhy');
   return {title:STRINGS.languageWhyLabel,
    body:`<textarea class="control" rows="2" data-flagfield="languageWhy" placeholder="${esc(STRINGS.languageWhyLabel)}">${esc(d.languageWhy||'')}</textarea>`,
    advance:btn('flag-skip-languagewhy',STRINGS.flagSkip,'secondary')+btn('flag-next',STRINGS.flagNext)};
- case 'note':{qShown(d,'flag','note');
-  // No special-cased Save button here any more: flagSheetHtml's footer now always offers Save once the
-  // required questions are answered, which is what makes the rotating/optional questions (Task 7) safe
-  // to skip entirely for a given tester without ever leaving them stuck with no way to finish.
-  const isLast=flagStepOrder(d).at(-1)==='note';
-  return {title:STRINGS.flagNote,
-   body:`<textarea class="control" rows="2" data-flagfield="note" placeholder="${esc(STRINGS.flagNote)}">${esc(d.note)}</textarea>`,
-   advance:isLast?'':btn('flag-next',STRINGS.flagNext,'')}}
  case 'selfExplain':qShown(d,'flag','selfExplain');
   return {title:STRINGS.selfExplainQ,
    body:`<textarea class="control" rows="2" data-flagfield="selfExplain" placeholder="${esc(STRINGS.selfExplainQ)}">${esc(d.selfExplain||'')}</textarea>`,
    advance:btn('flag-skip-selfexplain',STRINGS.selfExplainSkip,'secondary')+btn('save-flag',STRINGS.flagSave)};
  default:return {title:'',body:'',advance:''}}}
+// Phase 4 item 6.2: Kiran's one-line nudge the first time the marks step is actually reached (not when
+// the flag sheet first opens, since marks may not be the first step, or may not be eligible at all for
+// this tester's rotation group). Called from the handlers that can land on it (flag-next, flag-pick-group).
+function maybeShowMarkTip(){if(!S.flagOpen)return false;
+ const steps=flagStepOrder(S.flagDraft),idx=Math.max(0,Math.min(S.flagStepIndex||0,steps.length-1));
+ if(steps[idx]!=='marks')return false;
+ // Targeting the reply itself (rather than leaving this tip target-less) avoids a blanket scrim that
+ // would otherwise cover the flag sheet's own Next/Skip button -- same reasoning as Review fix 1/2.
+ return kiranSay({id:'flag-mark-tip',text:STRINGS.flagMarkKiranTip,target:'#msg_'+S.flagOpen,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]})}
+// Phase 4 item 6.2: the numbered "marked words" recap -- kept visible at the top of the sheet on every
+// step once any mark exists, not only while actually on the 'marks' step.
+function marksRecapHtml(d){if(!d.marks.length)return '';
+ return `<div class="marks-recap"><strong class="small">${esc(STRINGS.flagMarkRecapTitle)}</strong>
+ <ol class="marks-list">${d.marks.map((m,i)=>`<li>${esc(str(m,60))} ${btn('flag-remove-mark',STRINGS.flagMarkRemove,'ghost smallbtn',`data-idx="${i}"`)}</li>`).join('')}</ol></div>`}
 function flagSheetHtml(){if(!S.flagOpen)return '';
  const chat=activeChat();if(!chat)return '';
  const msg=chat.messages.find(m=>m.id===S.flagOpen);if(!msg)return '';
  const d=S.flagDraft;
  const steps=flagStepOrder(d);
  const idx=Math.max(0,Math.min(S.flagStepIndex||0,steps.length-1));
- const {title,body,advance}=flagStepBodyHtml(steps[idx],d);
- return `<aside class="sidesheet" role="dialog" aria-label="${esc(STRINGS.flagTitle)}">
+ const key=steps[idx];
+ const {title,body,advance}=flagStepBodyHtml(key,d);
+ const marksMode=key==='marks';
+ return `<aside class="sidesheet${marksMode?' marks-mode':''}" role="dialog" aria-label="${esc(STRINGS.flagTitle)}">
  <div class="row between"><h2 style="font-size:16px">${esc(STRINGS.flagTitle)}</h2>${btn('cancel-flag','×','ghost smallbtn')}</div>
  ${flagProgressDotsHtml(steps.length,idx)}
+ ${marksRecapHtml(d)}
  <div class="field"><label>${esc(title)}</label>${body}</div>
  <div class="row between" style="margin-top:6px">${idx>0?btn('flag-back',STRINGS.flagBack,'secondary'):'<span></span>'}
  <div class="row">${advance}
- ${flagCanSave(d)&&steps[idx]!=='selfExplain'?btn('save-flag',STRINGS.flagSave,idx===steps.length-1?'':'secondary'):''}
+ ${flagCanSave(d)&&key!=='selfExplain'?btn('save-flag',STRINGS.flagSave,idx===steps.length-1?'':'secondary'):''}
  </div></div>
  </aside>`}
 // Task 7: the required core questions (what went wrong, severity, did language play a part) are always
@@ -1913,6 +1971,15 @@ function render(){const root=el('root');if(!root)return;
  else stopLettersBackgroundIfAny();
  if(S.screen==='chat')ensureChatTimer();else stopChatTimerIfAny();
  if(S.kiranActive&&S.kiranActive.target&&S.kiranPhase!=='entering'){const t=root.querySelector(S.kiranActive.target);if(t)t.classList.add('kiran-spotlight')}
+ // Phase 4 item 6.2: spotlight the flagged reply for as long as the marks step is open, independent of
+ // whether Kiran's own one-time tip is currently showing (that tip, once dismissed, must not take the
+ // spotlight with it).
+ if(S.flagOpen){const steps=flagStepOrder(S.flagDraft),idx=Math.max(0,Math.min(S.flagStepIndex||0,steps.length-1));
+  if(steps[idx]==='marks'){const b=el('msg_'+S.flagOpen);if(b)b.classList.add('marks-spotlight')}}
+ // Every render() invalidates whatever text selection the floating "Add" button was tracking (the sheet
+ // and/or the reply it points at may have just been rebuilt), so hide it unconditionally here; the next
+ // real selectionchange event (if still on the marks step) shows it again in the right place.
+ if(typeof markAddBtnEl!=='undefined'&&markAddBtnEl)markAddBtnEl.style.display='none';
  if(S.kiranActive)positionKiranOverlay();
  if(a){const candidates=[...root.querySelectorAll(`[data-action="${CSS.escape(a)}"]`)];const t=candidates.find(x=>(x.dataset.val||x.dataset.topic||x.dataset.target||x.dataset.id||x.dataset.version)===focusKey)||candidates[0];if(t)t.focus({preventScroll:true})}else if(id){const t=el(id);if(t)t.focus({preventScroll:true})}
  window.scrollTo(0,scroll);
@@ -2093,8 +2160,10 @@ function handle(name,element){
    if(S.kiranActive)kiranDismissImmediate();
    const existing=chat.flags.find(f=>f.messageId===mid&&f.status!=='withdrawn');
    S.flagOpen=mid;S.flagStepIndex=0;
-   S.flagDraft=existing?{whatWrong:existing.whatWrong.slice(),group:existing.group,marks:existing.marks.slice(),severity:existing.severity,languageRole:existing.languageRole,languageWhy:existing.languageWhy||'',note:existing.note,selfExplain:existing.selfExplain||'',questionLog:{...existing.questionLog}}
-    :{whatWrong:[],group:'',marks:[],severity:'',languageRole:'',languageWhy:'',note:'',selfExplain:'',questionLog:{}};
+   // Phase 4 item 6.3: 'note' dropped from the draft entirely -- an existing flag saved under an older
+   // version may still carry one, but it's simply never read back into the draft any more.
+   S.flagDraft=existing?{whatWrong:existing.whatWrong.slice(),group:existing.group,marks:existing.marks.slice(),severity:existing.severity,languageRole:existing.languageRole,languageWhy:existing.languageWhy||'',selfExplain:existing.selfExplain||'',questionLog:{...existing.questionLog}}
+    :{whatWrong:[],group:'',marks:[],severity:'',languageRole:'',languageWhy:'',selfExplain:'',questionLog:{}};
    render();
    // Task 3: move focus into the newly-opened side sheet (render()'s generic refocus logic would
    // otherwise leave focus on the "Flag" button it was already on, outside the dialog).
@@ -2102,12 +2171,12 @@ function handle(name,element){
    if(sheetFirst)sheetFirst.focus();
    break}
   case 'cancel-flag':S.flagOpen=null;S.flagDraft=null;render();break;
-  case 'flag-next':S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
+  case 'flag-next':S.flagStepIndex=(S.flagStepIndex||0)+1;if(!maybeShowMarkTip())render();break;
   case 'flag-back':S.flagStepIndex=Math.max(0,(S.flagStepIndex||0)-1);render();break;
   case 'flag-skip-languagewhy':S.flagDraft.languageWhy='';qAnswered(S.flagDraft,'flag','languageWhy','');S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
   case 'flag-skip-selfexplain':S.flagDraft.selfExplain='';qAnswered(S.flagDraft,'flag','selfExplain','');handle('save-flag',element);break;
   case 'flag-toggle-wrong':{const v=element.dataset.val,d=S.flagDraft;if(d.whatWrong.includes(v))d.whatWrong=d.whatWrong.filter(x=>x!==v);else d.whatWrong.push(v);qAnswered(d,'flag','whatWrong',d.whatWrong.join(','));render();break}
-  case 'flag-pick-group':S.flagDraft.group=element.dataset.val;qAnswered(S.flagDraft,'flag','group',S.flagDraft.group);S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
+  case 'flag-pick-group':S.flagDraft.group=element.dataset.val;qAnswered(S.flagDraft,'flag','group',S.flagDraft.group);S.flagStepIndex=(S.flagStepIndex||0)+1;if(!maybeShowMarkTip())render();break;
   case 'flag-mark-selected':{const text=markSelectedText();if(!text){note('Select some text in the reply first.',true);return}S.flagDraft.marks.push(text);qAnswered(S.flagDraft,'flag','marks',text);render();break}
   case 'flag-remove-mark':{const i=+element.dataset.idx;S.flagDraft.marks.splice(i,1);render();break}
   case 'flag-pick-severity':S.flagDraft.severity=element.dataset.val;qAnswered(S.flagDraft,'flag','severity',S.flagDraft.severity);S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
@@ -2115,7 +2184,7 @@ function handle(name,element){
   case 'save-flag':{const chat=activeChat();if(!chat)return;const mid=S.flagOpen,d=S.flagDraft;
    const existingIdx=chat.flags.findIndex(f=>f.messageId===mid&&f.status!=='withdrawn');
    const flag={id:existingIdx>=0?chat.flags[existingIdx].id:'FLG-'+Math.random().toString(36).slice(2,8).toUpperCase(),messageId:mid,
-    whatWrong:d.whatWrong,group:d.group,marks:d.marks,severity:d.severity,languageRole:d.languageRole,languageWhy:d.languageWhy,note:d.note,selfExplain:d.selfExplain||'',status:'saved',
+    whatWrong:d.whatWrong,group:d.group,marks:d.marks,severity:d.severity,languageRole:d.languageRole,languageWhy:d.languageWhy,selfExplain:d.selfExplain||'',status:'saved',
     createdAt:existingIdx>=0?chat.flags[existingIdx].createdAt:new Date().toISOString(),questionLog:d.questionLog};
    if(existingIdx>=0)chat.flags[existingIdx]=flag;else chat.flags.push(flag);
    log('flag-saved',{chatId:chat.id,messageId:mid,whatWrong:d.whatWrong,group:d.group,severity:d.severity,languageRole:d.languageRole,marksCount:d.marks.length});
@@ -2290,6 +2359,31 @@ document.addEventListener('input',e=>{const t=e.target;
   if(tpl){const ta=el('chatInput');if(ta){ta.value=tpl.build(currentTemplateValues(tpl));S.chatDraft=ta.value}}
   persist();return}
  if(t.dataset.pasteMid){const chat=activeChat();const msg=chat&&chat.messages.find(m=>m.id===t.dataset.pasteMid);if(msg)msg.pasteDraft=t.value;return}
+});
+// Phase 4 item 6.2: a floating "Add" button that tracks the current text selection inside the spotlit
+// reply during the marks step. selectionchange fires on every caret/selection change, far more often
+// than a render() should ever run, so this is handled entirely outside render() -- a single reused
+// button, repositioned and shown/hidden directly, with the SAME data-action the global click listener
+// already dispatches ('flag-mark-selected'), so no new click-handling code is needed for it.
+let markAddBtnEl=null;
+function ensureMarkAddBtn(){if(markAddBtnEl)return markAddBtnEl;
+ const b=document.createElement('button');b.type='button';b.className='mark-add-btn';
+ b.textContent=STRINGS.flagMarkAddBtn;b.dataset.action='flag-mark-selected';
+ document.body.appendChild(b);markAddBtnEl=b;return b}
+function currentFlagStepKey(){if(!S.flagOpen)return null;
+ const steps=flagStepOrder(S.flagDraft);return steps[Math.max(0,Math.min(S.flagStepIndex||0,steps.length-1))]}
+document.addEventListener('selectionchange',()=>{
+ const btn=ensureMarkAddBtn();
+ if(currentFlagStepKey()!=='marks'){btn.style.display='none';return}
+ const sel=window.getSelection();
+ if(!sel||sel.isCollapsed||!sel.toString().trim()){btn.style.display='none';return}
+ const anchor=sel.anchorNode,anchorEl=anchor&&(anchor.nodeType===1?anchor:anchor.parentElement);
+ const bubble=anchorEl&&anchorEl.closest('.reply-markable');
+ if(!bubble||bubble.id!=='msg_'+S.flagOpen){btn.style.display='none';return}
+ const rect=sel.getRangeAt(0).getBoundingClientRect();
+ btn.style.display='block';
+ btn.style.left=Math.round(rect.left+rect.width/2-20)+'px';
+ btn.style.top=Math.round(Math.max(4,rect.top-34))+'px';
 });
 render();
 </script>

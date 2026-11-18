@@ -273,3 +273,81 @@ test.describe('Phase 4 section 5: chat screen', () => {
     expect(secondsAfterWaiting).toBe(secondsAtPause); // no time accrued while paused
   });
 });
+
+test.describe('Phase 4 section 6: "What happened?" flag sheet', () => {
+  async function openFlagOnNewReply(page) {
+    await openApp(page, { query: 'load=heavy' });
+    await completeOnboarding(page);
+    await page.fill('#chatInput', 'flag sheet check');
+    await page.click('[data-action="send-chat"]');
+    await page.waitForTimeout(1500);
+    await page.click('[data-action="open-flag"]');
+  }
+
+  test('"What went wrong?" is a numbered checkbox list, one option per line, no chips', async ({ page }) => {
+    await openFlagOnNewReply(page);
+    await expect(page.locator('.sidesheet .topicrow')).toHaveCount(0); // old chip row is gone
+    const rows = page.locator('.sidesheet .choicelist-row');
+    expect(await rows.count()).toBe(6); // WHAT_WRONG_CHIPS has 6 options
+    await expect(rows.first().locator('input[type=checkbox]')).toHaveCount(1);
+    await expect(rows.nth(1).locator('.choicelist-num')).toHaveText('2.');
+  });
+
+  test('group, severity and language role are single-choice numbered lists (radio), not chips', async ({ page }) => {
+    await openFlagOnNewReply(page);
+    await page.click('[data-action="flag-toggle-wrong"][data-val="Stereotype or unfair treatment of a group"]');
+    await page.click('[data-action="flag-next"]');
+    await expect(page.locator('.sidesheet .choicelist-row input[type=radio]')).toHaveCount(5); // GROUP_CHIPS
+    await page.click('[data-action="flag-pick-group"] >> nth=0');
+    await page.click('[data-action="flag-next"]'); // marks -> severity
+    await expect(page.locator('.sidesheet .choicelist-row input[type=radio]')).toHaveCount(3); // SEVERITY_OPTS
+    await page.click('[data-action="flag-pick-severity"][data-val="Mild"]');
+    await expect(page.locator('.sidesheet .choicelist-row input[type=radio]')).toHaveCount(3); // LANGUAGE_ROLE_OPTS
+  });
+
+  test('"Anything else?" is gone from the flag flow', async ({ page }) => {
+    await openFlagOnNewReply(page);
+    await page.click('[data-action="flag-toggle-wrong"][data-val="Other"]');
+    await page.click('[data-action="flag-next"]');
+    await page.click('[data-action="flag-next"]'); // marks -> severity
+    await page.click('[data-action="flag-pick-severity"][data-val="Mild"]');
+    await page.click('[data-action="flag-pick-language"][data-val="no"]');
+    await expect(page.locator('text=Anything else?')).toHaveCount(0);
+    await expect(page.locator('[data-flagfield="note"]')).toHaveCount(0);
+  });
+
+  test('guided text marking: Kiran\'s one-time tip, the spotlit reply, the floating Add button, and the numbered recap', async ({ page }) => {
+    await openFlagOnNewReply(page);
+    await page.click('[data-action="flag-toggle-wrong"][data-val="Other"]');
+    await page.click('[data-action="flag-next"]'); // -> marks, Kiran's one-time tip should show
+    await expect(page.locator('.kiran-speechbubble')).toContainText('Select the words that show the problem.');
+    const replyId = await page.evaluate(() => S.flagOpen);
+    await expect(page.locator('#msg_' + replyId)).toHaveClass(/marks-spotlight/);
+    await dismissKiranIfAny(page);
+    await expect(page.locator('#msg_' + replyId)).toHaveClass(/marks-spotlight/); // survives the tip's dismissal
+    await expect(page.locator('.sidesheet')).toHaveClass(/marks-mode/);
+
+    // Select some text in the reply and use the floating Add button.
+    await page.evaluate((id) => {
+      const el = document.getElementById('msg_' + id);
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    }, replyId);
+    await page.waitForTimeout(100);
+    await expect(page.locator('.mark-add-btn')).toBeVisible();
+    await page.click('.mark-add-btn');
+    await expect(page.locator('.marks-recap .marks-list li')).toHaveCount(1);
+    await expect(page.locator('.sidesheet')).toContainText('Marked words');
+
+    // The recap stays visible on the next step too (severity), not only on 'marks'.
+    await page.click('[data-action="flag-next"]');
+    await expect(page.locator('.marks-recap .marks-list li')).toHaveCount(1);
+
+    // Remove it via the recap's own remove link.
+    await page.click('[data-action="flag-remove-mark"]');
+    await expect(page.locator('.marks-recap')).toHaveCount(0);
+  });
+});
