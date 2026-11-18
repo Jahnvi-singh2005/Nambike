@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+synth_tmp/
+results_tmp/
+synthetic_exports/
+synthetic_results/
