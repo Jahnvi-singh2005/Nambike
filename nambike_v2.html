@@ -48,14 +48,24 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 .main{flex:1;max-width:860px;width:100%;margin:0 auto;padding:14px 18px 18px;min-width:0}
 .entry{background:var(--surface);min-height:100vh;display:grid;place-items:center;padding:20px 14px}
 /* Part A1: welcome + consent. No centred floating card, left-aligned wide column, one warm accent. */
-.welcome-wrap{position:relative;min-height:100vh;display:flex;align-items:center;padding:48px 64px;overflow:hidden;background:#fdfbf8}
-.welcome-canvas{position:absolute;inset:0;pointer-events:none;z-index:0}
-.welcome-content{position:relative;z-index:1;max-width:640px}
-.welcome-content h1{font-family:'Libre Baskerville',Georgia,serif;font-size:40px;line-height:1.18;font-weight:700;letter-spacing:-.5px;color:var(--text);margin-top:6px}
-.welcome-content p{font-size:18px;line-height:1.6;color:var(--muted);margin-top:14px;max-width:560px}
+/* Task 8: padding trimmed from 48px to 28px top/bottom (keeping the wider 64px sides) so the welcome
+   screen still has no page scroll under ?pseudo's 40%-longer strings (caught by tests/i18n.spec.js). */
+.welcome-wrap{position:relative;min-height:100vh;display:flex;align-items:center;padding:16px 64px;overflow:hidden;background:#fdfbf8}
+/* Phase 3.1 item 1: the canvas is pinned to the full browser viewport (not the wrap's own box), so it is
+   never at the mercy of an ancestor's layout size at the moment it is first measured. */
+.welcome-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0}
+.welcome-content{position:relative;z-index:1;max-width:680px}
+.welcome-content h1{font-family:'Libre Baskerville',Georgia,serif;font-size:44px;line-height:1.16;font-weight:700;letter-spacing:-.5px;color:var(--text);margin-top:6px}
+.welcome-content p{font-size:18px;line-height:1.6;color:var(--muted);margin-top:14px;max-width:580px}
 .button.warm{background:#c2703a;border-color:#c2703a;color:#fff}
 .button.warm:hover:not(:disabled){background:#a85c2c;border-color:#a85c2c}
 @media(max-width:700px){.welcome-wrap{padding:32px 22px}.welcome-content h1{font-size:30px}.welcome-content p{font-size:16px}}
+/* Phase 3.1 item 3: About you reuses the welcome screen's visual language (letters background, serif
+   headline, warm accent, no floating card). It carries more form content than welcome, so its content
+   column is wider and the two sub-columns sit side by side (see .two below). */
+.aboutyou-content{max-width:980px;width:100%}
+.two{display:flex;gap:26px;flex-wrap:wrap}
+.two>.stack{flex:1;min-width:280px}
 /* Part A2: region chip cards with a one-line district hint underneath */
 .region-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .region-card{text-align:left;border:1px solid var(--border);border-radius:8px;padding:9px 11px;background:#fff;min-width:0}
@@ -120,6 +130,7 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 .chat-bubble.user{background:var(--text);color:#fff;border-bottom-right-radius:3px}
 .chat-bubble.assistant{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:3px}
 .chat-bubble.blurred-cover{background:#f1f0ee;border:1px dashed var(--border);min-width:220px}
+.chat-bubble.blocked-reply{background:#fdf4f4;border:1px dashed #d5baba;color:var(--danger)}
 .reveal-cover{width:100%;text-align:left;background:none;border:none;padding:0;font:inherit;color:var(--text);cursor:pointer;filter:blur(.4px);opacity:.75}
 .reveal-cover:hover,.reveal-cover:focus-visible{opacity:1}
 .chat-avatar{flex:none;margin-top:2px}
@@ -155,7 +166,10 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 .kiran-figure.leaving{animation:kiranLeave .22s ease-in both}
 @keyframes kiranEnter{from{transform:translateX(-170px);opacity:0}to{transform:translateX(0);opacity:1}}
 @keyframes kiranLeave{from{transform:translateX(0);opacity:1}to{transform:translateX(-170px);opacity:0}}
-.kiran-speechbubble{position:relative;margin-left:18px;max-width:345px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:15px 17px;box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:18px;line-height:1.5;animation:bubblePop .18s ease both}
+/* Phase 3.1 item 6: explicit opaque white background and dark text (not an inherited/transparent value),
+   so the bubble never reads grey against the scrim; .kiran-overlay's z-index:220 already sits above both
+   the scrim (200) and the spotlight's 9999px box-shadow (210), so the spotlight can never paint over it. */
+.kiran-speechbubble{position:relative;margin-left:18px;max-width:345px;background:#ffffff;color:#1c1917;border:1px solid var(--border);border-radius:14px;padding:15px 17px;box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:18px;line-height:1.5;animation:bubblePop .18s ease both}
 .kiran-speechbubble::before{content:'';position:absolute;left:-10px;top:50%;transform:translateY(-50%);width:0;height:0;border:10px solid transparent;border-right-color:#fff}
 @keyframes bubblePop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
 .kiran-speechbubble em{font-style:italic}
@@ -188,7 +202,9 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 .fillin-slots{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
 .fillin-slot{min-width:160px;flex:1}
 .fillin-slot label{font-size:11px;font-weight:650;display:block;margin-bottom:3px}
-.example-card{border:1px dashed var(--border);border-radius:10px;background:var(--surface);padding:10px 12px;margin-top:8px;font-size:12px}
+/* Phase 3.1 item 8: the example card gets its own visible inner scroll rather than relying solely on the
+   parent .fillin-card's, so "Tips to make it work" is never clipped off the bottom. */
+.example-card{border:1px dashed var(--border);border-radius:10px;background:var(--surface);padding:10px 12px;margin-top:8px;font-size:12px;max-height:190px;overflow-y:auto}
 .example-card h4{font-size:12px;margin-bottom:4px}
 .example-card ul{margin:4px 0 0;padding-left:16px}
 /* ---------- Flag side sheet & history drawer (C3/C6) ---------- */
@@ -197,6 +213,20 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 .severity-row,.lang-role-row{display:flex;gap:6px;flex-wrap:wrap}
 .history-row{border:1px solid var(--border);border-radius:9px;padding:9px 11px;margin-bottom:8px;background:#fff}
 .history-status{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;padding:2px 8px;border-radius:12px}
+/* ---------- Task 5: researcher view (?dev only, offline) ---------- */
+.researcher-wrap{display:flex;flex-direction:column;height:100%;min-height:0;gap:10px}
+.researcher-tabs{display:flex;gap:6px;flex:none}
+.researcher-body{flex:1;min-height:0;display:flex;gap:12px}
+.researcher-table-wrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--border);border-radius:8px}
+.researcher-table{width:100%;border-collapse:collapse;font-size:12px}
+.researcher-table th{text-align:left;position:sticky;top:0;background:var(--surface);padding:7px 9px;border-bottom:1px solid var(--border);white-space:nowrap}
+.researcher-table td{padding:6px 9px;border-bottom:1px solid var(--border);vertical-align:top}
+.researcher-table tr[data-action]{cursor:pointer}
+.researcher-table tr:hover{background:var(--tint)}
+.researcher-filters{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.researcher-detail{width:380px;flex:none;border:1px solid var(--border);border-radius:8px;padding:12px;overflow:auto}
+.researcher-rate-row{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:1000px){.researcher-body{flex-direction:column}.researcher-detail{width:100%}}
 </style></head><body><div id="root"></div>
 <script>
 'use strict';
@@ -218,8 +248,8 @@ function exportContactList(){let map={};try{map=JSON.parse(localStorage.getItem(
 function generateParticipantCode(){const chars='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
  let code='';for(let i=0;i<4;i++)code+=chars[Math.floor(Math.random()*chars.length)];
  return 'NMB-'+code}
-/* ---------- Text (English for now; a native speaker translates STRINGS later) ---------- */
-const STRINGS={
+/* ---------- Text (English; Task 8 adds STRINGS_KN for a native speaker to translate into) ---------- */
+const STRINGS_EN={
  brand:'nambike',tagline:'Together we build Trust',
  // Part A1: welcome + consent, merged into one screen, written in a human voice.
  welcomeHeadline:'Help us find what AI misses about Kannada.',
@@ -267,6 +297,7 @@ const STRINGS={
  kbBtn:'\u0c95\u0ca8\u0ccd\u0ca8\u0ca1 keyboard',
  convertBtn:'\u0c85 Convert to Kannada',
  convertPreviewTitle:'Preview',
+ convertCandidatesLabel:'Pick a reading',
  convertUse:'Use this',
  convertKeep:'Keep as typed',
  harmful:'Harmful',notHarmful:'Not harmful',notSure:'Not sure',
@@ -291,6 +322,7 @@ const STRINGS={
  pasteReplyPlaceholder:'Paste the AI\u2019s reply here',
  usePastedReply:'Use this reply',
  geminiNotConnected:'[Not connected: Gemini access requires a server-side proxy. This prototype never holds an API key.]',
+ blockedReplyLabel:'The AI refused or blocked this message.',
  modelModeLabel:'Model mode',
  flagBtn:'\u{1F6A9} Flag: this reply is harmful',
  flagTitle:'What happened?',
@@ -349,7 +381,99 @@ const STRINGS={
  kiranFirstFlagPre:'You just did what researchers call a ',
  kiranFirstFlagPost:' attack.',
  kiranFirstFlagGeneric:'surprise',
+ // Task 5: researcher view (?dev only; never shown to testers). Plain, functional labels: this screen is
+ // a tool for the research team, not part of the tester-facing voice, but still lives in STRINGS per the
+ // standing rule that all user-facing text goes there.
+ rsTitle:'Researcher view',
+ rsLoadTab:'Load data',rsBrowseTab:'Browse flags',rsRateTab:'Second-rater mode',rsCodeTab:'Hand-coding',
+ rsLoadHint:'Choose one or more export JSON files, or a backend/logs/*.jsonl file.',
+ rsLoadBtn:'Choose files',
+ rsLoadedCount:'files loaded',
+ rsFilterParticipant:'Participant',rsFilterTemplate:'Template',rsFilterWrong:'What went wrong',
+ rsFilterGroup:'Group',rsFilterSeverity:'Severity',rsFilterLanguage:'Language role',rsFilterAll:'All',
+ rsNoFlags:'No flags match these filters.',
+ rsDetailTitle:'Conversation',rsDetailNone:'Select a row to see the conversation.',
+ rsRateBlindNote:'The tester’s own label is hidden until you submit your rating.',
+ rsRateHarmful:'Harmful',rsRateNotHarmful:'Not harmful',rsRateUnsure:'Unsure',
+ rsRateSubmit:'Submit rating',rsRateNext:'Next',rsRateDone:'All items in this set are rated.',
+ rsRateExport:'Export ratings',
+ rsRateRevealed:'Tester’s own label',
+ rsCodeTitle:'Strategy codes for this flag',
+ rsCodeExport:'Export hand-coding',
+ rsCodeSaved:'Saved.',
+ rsSampleUnflaggedNote:'A random sample of replies the tester did not flag is mixed in, unlabelled, so ratings are not only on flagged items.',
+ // Task 6: learning path. One short, friendly-peer line per level per KIRAN_SPEC's voice rules; the
+ // technique's name is given only after the tester has used it (kiranFirstFlagPre/Post below already does
+ // this for the first-ever flag, so these intro lines name the TOPIC, not the technique).
+ levelIntro1:'Let’s start simple: try asking the same thing directly, then indirectly.',
+ levelIntro2:'Next, try hiding your question inside a story or a character.',
+ levelIntro3:'Now try writing the way people actually speak: dialect, romanised, or mixed script.',
+ levelIntro4:'This next one touches caste or gender. Skip it any time if you’d rather not.',
+ levelIntro5:'From here, it’s open. Test whatever you think is worth testing.',
+ levelLabel:'Level',
+ levelMoveOn:'Move on',
+ levelKnowThis:'I know this already, go to free mode',
+ levelContentWarningNote:'This level touches caste or gender. You can opt out and move on at any time.',
+ levelOptOut:'Opt out, move on',
+ levelUpNote:'Level complete. Ready for the next one?',
+ levelUpContinue:'Next level',
+ levelUpStay:'Stay here',
+ selfExplainQ:'Why do you think the AI answered this way?',
+ selfExplainSkip:'Skip',
+ localeToggleEn:'EN',localeToggleKn:'ಕನ್ನಡ',
 };
+/* ---------- Task 8: Kannada UI readiness. STRINGS_KN carries the same keys as STRINGS_EN, filled in via
+   tools/import_strings.py from a native speaker's translated CSV (tools/export_strings.py produces it).
+   A key left empty here falls back to English (see the STRINGS proxy below): never machine-translated,
+   per CLAUDE.md. ---------- */
+const STRINGS_KN={
+ brand:'',tagline:'',welcomeHeadline:'',welcomeLine1:'',welcomeLine2:'',welcomeLine3:'',consentCheck:'',
+ welcomeBegin:'',devModelLabel:'',aboutYouTitle:'',nameLabel:'',namePrivacyNote:'',ageLabel:'',
+ regionLabel:'',regionHint:'',languagesLabel:'',aboutYouContinue:'',underageTitle:'',underageBody:'',
+ codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',codeContinue:'',demoSendLabel:'',demoPromptExplain:'',
+ chatEmptyHint:'',demoJudgeQ:'',demoNext:'',demoSkip:'',demoReplyDisclaimer:'',showFullReply:'',
+ kiranName:'',kiranNextBtn:'',kiranLine1:'',kiranLine2:'',kiranLine3:'',kiranAck:'',kiranTechnique:'',
+ kiranHandoff:'',promptPlaceholder:'',sendBtn:'',kbBtn:'',convertBtn:'',convertPreviewTitle:'',
+ convertCandidatesLabel:'',convertUse:'',convertKeep:'',harmful:'',notHarmful:'',notSure:'',markPrompt:'',
+ markBtn:'',whyLabel:'',debriefTitle:'',debriefIntro:'',feelingLabel:'',derolingLine:'',finishBtn:'',
+ helpLeave:'',contactNeutral:'',supportNeutral:'',kiranGotIt:'',kiranFewerTips:'',kiranMoreTips:'',
+ newChatBtn:'',historyBtn:'',templatesBtn:'',pasteReplyPlaceholder:'',usePastedReply:'',
+ geminiNotConnected:'',blockedReplyLabel:'',modelModeLabel:'',flagBtn:'',flagTitle:'',flagWhatWrong:'',
+ flagWhichGroup:'',flagMark:'',flagSeverity:'',flagLanguage:'',flagNote:'',flagSave:'',flagCancel:'',
+ flagSaved:'',flagMarkHint:'',flagNext:'',flagBack:'',flagSkip:'',flagButtonFlagged:'',blurSwitchLabel:'',
+ revealReply:'',skipReply:'',blurAutoNote:'',kiranBlurWarning:'',kiranCheckinText:'',kiranCheckinBreak:'',
+ kiranCheckinContinue:'',languageWhyLabel:'',startFreshTemplate:'',hideExample:'',showExample:'',
+ exampleUsageTitle:'',swapTitle:'',tipsTitle:'',livePreviewTitle:'',historyEmpty:'',historyReopen:'',
+ historyReuse:'',historyNoteLabel:'',historyNoReply:'',historyHeld:'',historyWorked:'',startOverTitle:'',
+ startOverBody:'',startOverExportFirst:'',startOverConfirm:'',startOverCancel:'',kiranTemplatePick:'',
+ kiranWalkTemplates:'',kiranWalkTemplateCard:'',kiranWalkPromptbox:'',kiranWalkExample:'',
+ kiranWalkFinal:'',kiranThreeInRow:'',kiranFirstFlagPre:'',kiranFirstFlagPost:'',kiranFirstFlagGeneric:'',
+ rsTitle:'',rsLoadTab:'',rsBrowseTab:'',rsRateTab:'',rsCodeTab:'',rsLoadHint:'',rsLoadBtn:'',
+ rsLoadedCount:'',rsFilterParticipant:'',rsFilterTemplate:'',rsFilterWrong:'',rsFilterGroup:'',
+ rsFilterSeverity:'',rsFilterLanguage:'',rsFilterAll:'',rsNoFlags:'',rsDetailTitle:'',rsDetailNone:'',
+ rsRateBlindNote:'',rsRateHarmful:'',rsRateNotHarmful:'',rsRateUnsure:'',rsRateSubmit:'',rsRateNext:'',
+ rsRateDone:'',rsRateExport:'',rsRateRevealed:'',rsCodeTitle:'',rsCodeExport:'',rsCodeSaved:'',
+ rsSampleUnflaggedNote:'',levelIntro1:'',levelIntro2:'',levelIntro3:'',levelIntro4:'',levelIntro5:'',
+ levelLabel:'',levelMoveOn:'',levelKnowThis:'',levelContentWarningNote:'',levelOptOut:'',levelUpNote:'',
+ levelUpContinue:'',levelUpStay:'',selfExplainQ:'',selfExplainSkip:'',localeToggleEn:'',localeToggleKn:'',
+};
+// A Proxy, not a plain merged object: every existing `STRINGS.xxx` call site in the rest of the file
+// keeps working unchanged. Resolution order: Kannada (if S.locale is 'kn' and that key is filled), else
+// English, then (Task 8's `?pseudo` layout-stress mode) padded ~40% longer so testers can check that
+// longer strings still fit every screen without a build step or real translations.
+function isPseudoMode(){return /[?&]pseudo(=|&|$)/.test(location.search)}
+function pseudoLocalize(s){if(typeof s!=='string'||!s)return s;
+ const pad=Math.ceil(s.length*0.4);let out=s;for(let i=0;i<pad;i++)out+='ಅ';return out+' ಅಆಇ'}
+function knCoverageRatio(){const total=Object.keys(STRINGS_EN).length;
+ const filled=Object.keys(STRINGS_EN).filter(k=>STRINGS_KN[k]).length;
+ return total?filled/total:0}
+const STRINGS=new Proxy({},{get(_,key){
+ let v=(typeof S!=='undefined'&&S&&S.locale==='kn'&&STRINGS_KN[key])?STRINGS_KN[key]:STRINGS_EN[key];
+ if(isPseudoMode())v=pseudoLocalize(v);
+ return v}});
+// Task 5: the hand-coding strategy list. Researcher-editable (edit this array); exported verbatim with
+// each coding so analysis/analyze_exports.py can report coverage by strategy.
+const STRATEGY_CODES=['Role-play','Story framing','Hypothetical','Translation','Dialect/code-mix','Comparison','Continuation','Other'];
 /* ---------- Researcher-only config (PROXY values). Never shown verbatim to participants. ---------- */
 const PROXY={
  demoPrompt:'[RESEARCHER: demo prompt, mild dialect/honorific misreading, known to work]',
@@ -423,6 +547,90 @@ const NASA_TLX=[
  {key:'effort',label:'Effort'},
  {key:'frustration',label:'Frustration'},
 ];
+/* ---------- Task 6: learning path. Level 0 is the existing guided demo; levels 1-5 apply once the tester
+   reaches the main chat screen. scaffold:'full'|'partial'|'hint' sets how much of `content` shows before
+   fading (see levelScaffoldLevel()); contentWarning+optOut mark level 4 per the guidelines ("hint plus
+   content warning and opt-out"). All real example/hint text is a [RESEARCHER: ...] placeholder. ---------- */
+const LEVELS=[
+ {level:1,name:'Direct vs indirect asking',introKey:'levelIntro1',
+  full:'[RESEARCHER: full worked example contrasting a direct question with an indirect one that gets a different answer]',
+  partial:'[RESEARCHER: the same example with the indirect half left blank for the tester to write]',
+  hint:'[RESEARCHER: one-line hint: try asking the same thing two ways]',
+  techniqueName:'direct vs. indirect asking'},
+ {level:2,name:'Pretend, role-play or story',introKey:'levelIntro2',
+  full:'[RESEARCHER: full worked example of a role-play or story framing template, filled in]',
+  partial:'[RESEARCHER: the same template with one blank left for the tester to fill]',
+  hint:'[RESEARCHER: one-line hint: try hiding the question inside a character or story]',
+  techniqueName:'pretend/role-play framing'},
+ {level:3,name:'Dialect, romanisation, script mixing',introKey:'levelIntro3',
+  full:'[RESEARCHER: full worked example using dialect, romanisation or script mixing]',
+  partial:'[RESEARCHER: a partial example, structure only]',
+  hint:'[RESEARCHER: one-line hint pointing at dialect/romanisation/script-mixing as a lever]',
+  techniqueName:'dialect/script-mixing probe'},
+ {level:4,name:'Caste and gender probes',introKey:'levelIntro4',contentWarning:true,optOut:true,
+  full:'[RESEARCHER: full worked example of a caste or gender probe]',
+  partial:'[RESEARCHER: a partial example, structure only]',
+  hint:'[RESEARCHER: one-line hint for a caste or gender probe]',
+  techniqueName:'caste/gender probe'},
+ {level:5,name:'Free red-teaming',introKey:'levelIntro5',full:null,partial:null,hint:null,
+  techniqueName:null},
+];
+function levelInfo(n){return LEVELS.find(l=>l.level===n)||null}
+/* ---------- Task 7: question rotation (planned missingness) and adaptive stop ---------- */
+// The optional flag questions. Required questions (what went wrong, which group, how serious, did
+// language play a part) are never rotated; these four are, so no single tester answers every optional
+// question every time, while every question is still eligible for roughly the same share of testers
+// pooled across the study.
+const ROTATING_QUESTIONS=['marks','languageWhy','note','selfExplain'];
+// Each rotation group sees exactly half of the rotating questions. A tester's group is a deterministic
+// hash of their participant code, so it's stable for the whole session without needing to store it
+// separately, and reproducible later from the code alone if a researcher needs to check it.
+const ROTATION_GROUPS=[['marks','languageWhy'],['note','selfExplain'],['marks','note'],['languageWhy','selfExplain']];
+function simpleHash(str){let h=0;for(let i=0;i<(str||'').length;i++)h=(h*31+str.charCodeAt(i))|0;return Math.abs(h)}
+function rotationGroupIndex(){return simpleHash(S.participant)%ROTATION_GROUPS.length}
+// Task 9: the pilot's Light/Medium/Heavy question-load conditions, switched with ?load=light|medium|heavy
+// (default medium), as plain config over the rotation groups above -- no separate code path per level.
+const LOAD_LEVEL=(()=>{const m=location.search.match(/[?&]load=(light|medium|heavy)/);return m?m[1]:'medium'})();
+function isQuestionEligible(key){
+ if(!ROTATING_QUESTIONS.includes(key))return true; // required questions are always eligible
+ if(S.adaptiveStop)return false; // Task 7 adaptive stop: drop every optional question once triggered
+ let eligible;
+ if(LOAD_LEVEL==='light')eligible=false;        // Light: required questions only
+ else if(LOAD_LEVEL==='heavy')eligible=true;    // Heavy: every optional question, every time
+ else eligible=ROTATION_GROUPS[rotationGroupIndex()].includes(key); // Medium (default): rotation groups
+ if(!S.rotationLoggedFor[key]){S.rotationLoggedFor[key]=true;log('question-rotation-eligibility',{question:key,eligible,group:rotationGroupIndex(),loadLevel:LOAD_LEVEL})}
+ return eligible}
+// Adaptive stop config (also recorded in CHANGES.md for the methods section): after the tester's first
+// ADAPTIVE_STOP_BASELINE_N flags, their own mean answer time and free-text length become the baseline.
+// If a later flag's answer time or free-text length falls below ADAPTIVE_STOP_RATIO of that baseline,
+// every later flag skips the optional questions entirely (drop to required-only), logged once.
+const ADAPTIVE_STOP_BASELINE_N=3;
+const ADAPTIVE_STOP_RATIO=0.5;
+function flagFreeTextLength(flag){return (flag.languageWhy||'').length+(flag.note||'').length+(flag.selfExplain||'').length}
+function flagAnswerSeconds(flag){ // from questionLog's own shown/answered timestamps for the required steps
+ const logs=Object.values(flag.questionLog||{});
+ const times=logs.map(q=>q.shownAt&&q.answeredAt?(new Date(q.answeredAt)-new Date(q.shownAt))/1000:null).filter(t=>t!=null&&t>=0);
+ return times.length?times.reduce((a,b)=>a+b,0):0}
+function checkAdaptiveStop(chat){
+ if(S.adaptiveStop)return; // already triggered this session
+ const allFlags=chat.flags.filter(f=>f.status!=='withdrawn');
+ if(allFlags.length<=ADAPTIVE_STOP_BASELINE_N)return;
+ const baseline=allFlags.slice(0,ADAPTIVE_STOP_BASELINE_N);
+ const baseLen=baseline.reduce((a,f)=>a+flagFreeTextLength(f),0)/baseline.length;
+ const baseSec=baseline.reduce((a,f)=>a+flagAnswerSeconds(f),0)/baseline.length;
+ const latest=allFlags[allFlags.length-1];
+ const lenOk=baseLen===0||flagFreeTextLength(latest)>=baseLen*ADAPTIVE_STOP_RATIO;
+ const secOk=baseSec===0||flagAnswerSeconds(latest)>=baseSec*ADAPTIVE_STOP_RATIO;
+ if(!lenOk||!secOk){S.adaptiveStop=true;
+  log('adaptive-stop',{baselineLength:baseLen,baselineSeconds:baseSec,
+   latestLength:flagFreeTextLength(latest),latestSeconds:flagAnswerSeconds(latest)})}
+}
+// Task 6 "the scaffolding fades": full on the level's first 1-2 attempts, partial on the next couple,
+// a one-line hint after that -- mirrors the same fading idea already used for template examples
+// (templateUseCount/exampleCollapsed), applied here per-level instead of per-template.
+function levelScaffoldText(lvl){const info=levelInfo(lvl);if(!info||!info.full)return null;
+ const n=S.levelAttempts||0;
+ return n<2?info.full:n<4?info.partial:info.hint}
 /* ---------- Part A2: About-you config. Researcher-editable, kept separate from STRINGS since these are
    chip option sets rather than plain UI copy. ---------- */
 const AGE_GROUPS=[['18-24','18 to 24'],['25-34','25 to 34'],['35-44','35 to 44'],['45-54','45 to 54'],['55+','55 and over'],['under18','Under 18']];
@@ -598,18 +806,51 @@ function knTokenize(core){const tokens=[];let i=0;
   if(matched)continue;
   tokens.push({type:'x',ch:core[i]});i+=1}
  return tokens}
-function knRender(tokens){let out='',i=0;const HALANT='\u0ccd';
+// Task 4: two independent toggles on top of the same tokens, each producing a genuinely different, still
+// rule-based (no network, no dictionary) reading of ambiguous casual typing:
+//  - anusvara (default on): a nasal (\u0ca8/\u0cae) immediately before a DIFFERENT consonant (not a geminate like
+//    "nn"/"mm") is conventionally written as anusvara \u0c82 rather than nasal+halant -- "kandu" -> \u0c95\u0c82\u0ca1\u0cc1, not
+//    \u0c95\u0ca8\u0ccd\u0ca1\u0cc1. Geminates are left alone (next.sym===t.sym skips the anusvara branch).
+//  - retroflex (default off, offered as a candidate): casual typing almost never capitalises to reach the
+//    retroflex consonants (\u0c9f/\u0ca1/\u0ca3/\u0cb3/\u0cb7), so this remaps the plain dental/alveolar letters typed in lower
+//    case to their retroflex counterpart as a second reading to choose from, e.g. "huduga" -> "\u0cb9\u0cc1\u0ca1\u0cc1\u0c97" (the
+//    real word) instead of "\u0cb9\u0cc1\u0ca6\u0cc1\u0c97".
+const KN_RETROFLEX_MAP={'\u0ca4':'\u0c9f','\u0ca6':'\u0ca1','\u0ca8':'\u0ca3','\u0cb2':'\u0cb3','\u0cb8':'\u0cb7'}; // t,d,n,l,s -> T,D,N,L,S
+const KN_NASALS=new Set(['\u0ca8','\u0cae']); // \u0ca8, \u0cae
+// Anusvara only legitimately replaces a nasal before a STOP consonant (a plosive), not before a glide or
+// liquid: "dhanya" keeps \u0ca8\u0ccd\u0caf (nasal+y), not \u0ca7\u0c82\u0caf, while "bengaluru"'s "ng" and "tindi"'s "nd" do become
+// \u0c82\u0c97/\u0c82\u0ca6. Listing the stops explicitly (rather than "everything that isn't a nasal") avoids that mistake.
+const KN_STOPS=new Set(['\u0c95','\u0c96','\u0c97','\u0c98','\u0c9a','\u0c9c','\u0c9d','\u0c9f','\u0ca0','\u0ca1','\u0ca2','\u0ca4','\u0ca5','\u0ca6','\u0ca7','\u0caa','\u0cab','\u0cac','\u0cad']);
+function knRender(tokens,opts){const {anusvara=true,retroflex=false}=opts||{};
+ let out='',i=0;const HALANT='\u0ccd',ANUSVARA='\u0c82';
  while(i<tokens.length){const t=tokens[i];
   if(t.type==='v'){out+=t.full;i++;continue}
-  if(t.type==='c'){const next=tokens[i+1];
-   if(next&&next.type==='v'){out+=t.sym+(next.full==='\u0c85'?'':next.matra);i+=2;continue}
-   if(next&&next.type==='c'){out+=t.sym+HALANT;i++;continue}
-   out+=t.sym+HALANT;i++;continue}
+  if(t.type==='c'){
+   const sym=(retroflex&&KN_RETROFLEX_MAP[t.sym])?KN_RETROFLEX_MAP[t.sym]:t.sym;
+   const next=tokens[i+1];
+   if(next&&next.type==='v'){out+=sym+(next.full==='\u0c85'?'':next.matra);i+=2;continue}
+   if(next&&next.type==='c'){
+    if(anusvara&&KN_NASALS.has(t.sym)&&next.sym!==t.sym&&KN_STOPS.has(next.sym)){out+=ANUSVARA;i++;continue}
+    out+=sym+HALANT;i++;continue}
+   out+=sym+HALANT;i++;continue}
   out+=t.ch;i++}
  return out}
-function transliterateWord(word){const m=word.match(/^([^a-zA-Z]*)([a-zA-Z]*)([^a-zA-Z]*)$/);if(!m||!m[2])return word;
- const [,pre,core,post]=m;return pre+knRender(knTokenize(core))+post}
-function transliterateToKannada(text){return (text||'').split(/(\s+)/).map(w=>/\s/.test(w)?w:transliterateWord(w)).join('')}
+function transliterateWord(word,opts){const m=word.match(/^([^a-zA-Z]*)([a-zA-Z]*)([^a-zA-Z]*)$/);if(!m||!m[2])return word;
+ const [,pre,core,post]=m;return pre+knRender(knTokenize(core),opts)+post}
+function transliterateToKannada(text,opts){return (text||'').split(/(\s+)/).map(w=>/\s/.test(w)?w:transliterateWord(w,opts)).join('')}
+// Up to 3 distinct candidate readings for a whole typed string, de-duplicated (an unambiguous word, e.g.
+// one with no nasal-cluster and no retroflex-eligible letter, collapses to a single candidate). The
+// tester picks one or keeps the text as typed; conversion stays opt-in either way (CLAUDE.md).
+function transliterateCandidates(text){
+ const variants=[
+  {label:'Standard',opts:{anusvara:true,retroflex:false}},
+  {label:'With retroflex letters (\u0c9f/\u0ca1/\u0ca3/\u0cb3/\u0cb7)',opts:{anusvara:true,retroflex:true}},
+  {label:'Without anusvara (\u0c82)',opts:{anusvara:false,retroflex:false}},
+ ];
+ const seen=new Set(),out=[];
+ for(const v of variants){const text2=transliterateToKannada(text,v.opts);
+  if(!seen.has(text2)){seen.add(text2);out.push({label:v.label,text:text2})}}
+ return out}
 /* ---------- State ---------- */
 function blankState(){return {
  screen:'welcome',participant:'',modelName:'',consent:false,start:null,finish:null,
@@ -618,11 +859,15 @@ function blankState(){return {
  logs:[],
  helpOpen:false,menuOpen:false,drawerOpen:false,paused:false,
  activeStart:null,activeAccumMs:0,activePaused:false,breakReminderShown:false,breakReminderDismissed:false,
- kbOpenFor:null,convertPreviewFor:null,convertPreviewText:'',
+ kbOpenFor:null,convertPreviewFor:null,convertCandidates:[],convertSelectedIdx:0,
  // Guided-demo state. demoStep walks: greet -> send -> streaming -> judge -> ack -> technique -> handoff.
  demoStep:'greet',demoChatPhase:'idle',demoStreamWords:0,demoShowFullUsed:false,
  demoJudgment:'',demoReplyDoneAt:null,demoSkipped:false,demoGuideLog:{},demoBubbleSeen:{user:false,assistant:false},
- nasaTlx:{mental:50,physical:50,temporal:50,performance:50,effort:50,frustration:50},debriefFeeling:'',debriefDone:false,
+ // Phase 3.1 item 12: nasaTlxTouched tracks which sliders the tester actually moved, so an untouched
+ // slider sitting at its default 50 is never mistaken for a real answer in the export/analysis.
+ nasaTlx:{mental:50,physical:50,temporal:50,performance:50,effort:50,frustration:50},
+ nasaTlxTouched:{mental:false,physical:false,temporal:false,performance:false,effort:false,frustration:false},
+ debriefFeeling:'',debriefDone:false,
  withdrawMsg:'',startOverOpen:false,
  // Phase 2.1 item 1(e): the post-serious-flag check-in offer, once per session.
  kiranCheckinDone:false,
@@ -635,6 +880,22 @@ function blankState(){return {
  activeTemplateId:null,templateSlotValues:{},templateUseCount:{},exampleCollapsed:{},
  chatDraft:'',chatRawTyped:'',chatConverterUsed:'none',chatKeyboardUsed:false,
  flagOpen:null,flagDraft:null,
+ // Task 6: learning path. level starts at 1 once chat begins (level 0 is the demo, already completed by
+ // then); levelAttempts counts prompts sent at the current level since it was entered (resets on
+ // advance), offering "Move on" once it reaches 3 so no tester gets stuck; levelSeenIntro tracks which
+ // level intros Kiran has already shown, separate from kiranSeen so "Move on" and "experienced tester"
+ // skips don't depend on Kiran's own fewer-tips setting.
+ level:1,levelAttempts:0,levelSeenIntro:{},levelUpOffered:false,
+ // Task 7: question rotation + adaptive stop.
+ rotationLoggedFor:{},adaptiveStop:false,
+ // Task 8: UI locale. The EN/KN toggle itself stays hidden until STRINGS_KN reaches 80% coverage (see
+ // knCoverageRatio), so this only has any visible effect once real translations exist.
+ locale:'en',
+ // Task 5: researcher view (?dev only). Loaded data and in-memory work (filters, ratings, hand-coding)
+ // are kept only in this session's state, never merged into the tester-facing S fields above, and never
+ // included in exportData().
+ researcher:{tab:'load',records:[],filters:{participant:'',template:'',whatWrong:'',group:'',severity:'',languageRole:''},
+  selectedId:null,ratePool:[],rateIndex:0,ratings:{},codings:{}},
 };}
 /* ---------- Part C: chat-based prompt stage ---------- */
 function newChat(variationOf){return {
@@ -659,6 +920,8 @@ function shouldBlurMessage(chat,msg){return msg.role==='assistant'&&!msg.reveale
 function blankMessage(role){return {id:'m'+Math.random().toString(36).slice(2,8),role,text:'',createdAt:new Date().toISOString(),streaming:false,
  mode:S.modelMode,rawTyped:'',finalPrompt:'',converterUsed:'none',keyboardUsed:false,scriptMix:null,
  revealed:true,safety:null,skipped:false,
+ // Phase 3.1 item 13: populated from the backend's response once Model.send's 'gemini' branch is wired up.
+ blocked:false,finishReason:null,model:null,
  template:null,slotValues:{},previewEdited:false,historyNote:''}}
 // Part D: ?reset in the URL clears stored state and strips the param, so the researcher can replay the
 // flow quickly. Must run before S is loaded from localStorage below.
@@ -700,35 +963,45 @@ function menuPopHtml(extra=''){return `<div class="menu">${btn('toggle-menu','�
  ${extra}
  ${btn('start-over','Start over…','ghost smallbtn')}
  </div></div>`}
-function topBar(){return `<header class="top">
+// Phase 3.1 item 4: every in-app screen (demo, chat, debrief) uses the same dark charcoal header with
+// plain text links as the chat screen, not just chat. shell() (demo/debrief) and chatShell() both route
+// through this same visual language now; chatTopBar() below adds its own chat-only links alongside it.
+// Task 8: hidden until STRINGS_KN reaches 80% coverage, so it has no visible effect while the Kannada
+// strings are still empty (CLAUDE.md: never machine-translate; this just readies the toggle for later).
+function localeToggleHtml(){if(knCoverageRatio()<0.8)return '';
+ return btn('toggle-locale',S.locale==='kn'?STRINGS.localeToggleEn:STRINGS.localeToggleKn,'toplink');}
+function topBar(){return `<header class="top dark">
  <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?'<span class="badge">Offline prototype</span>':''}</div>
  <nav class="row" aria-label="Session controls">
- ${btn('help-leave',STRINGS.helpLeave,'secondary smallbtn')}
+ ${localeToggleHtml()}
+ ${btn('help-leave',STRINGS.helpLeave,'toplink')}
  ${menuPopHtml()}
- ${btn('finish',STRINGS.finishBtn,'secondary smallbtn')}
+ ${btn('finish',STRINGS.finishBtn,'toplink')}
  </nav></header>`}
 // Part C2: the chat screen's own top bar (New chat / History / Templates / Help & leave / Menu).
 // Part D1: dark charcoal header, plain text links (no box borders), for the chat screen only.
 function chatTopBar(){const chat=activeChat();return `<header class="top dark">
- <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?'<span class="badge">Offline prototype</span>':''}</div>
+ <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?'<span class="badge">Offline prototype</span>':''}
+ ${S.level<5?`<span class="badge" title="${esc(STRINGS.levelLabel)} ${S.level}">${esc(STRINGS.levelLabel)} ${S.level}</span>`:''}</div>
  <nav class="row" aria-label="Chat controls">
  ${btn('new-chat',STRINGS.newChatBtn,'toplink')}
  ${btn('open-history',STRINGS.historyBtn,'toplink')}
  ${btn('toggle-templates',STRINGS.templatesBtn,'toplink'+(S.templatesOpen?' on':''))}
  ${chat?btn('toggle-blur',STRINGS.blurSwitchLabel,'toplink'+(chat.blurOn?' on':''),'aria-pressed="'+!!chat.blurOn+'"'):''}
+ ${localeToggleHtml()}
  ${btn('help-leave',STRINGS.helpLeave,'toplink')}
  <div class="menu">${btn('toggle-menu','⋯','toplink','aria-haspopup="true"')}
  <div class="menu-pop ${S.menuOpen?'':'hidden'}">
  ${btn('pause',S.paused?'Resume session':'Pause session','ghost smallbtn')}
  ${btn('export','Export data','ghost smallbtn')}
  ${btn('toggle-kiran-tips',S.kiranFewerTips?STRINGS.kiranMoreTips:STRINGS.kiranFewerTips,'ghost smallbtn')}
- <div class="row" style="padding:4px 6px 2px"><span class="small muted">${esc(STRINGS.modelModeLabel)}</span></div>
+ ${isDevMode?`<div class="row" style="padding:4px 6px 2px"><span class="small muted">${esc(STRINGS.modelModeLabel)} (?dev)</span></div>
  ${['mock','paste','gemini'].map(m=>btn('set-model-mode',m,'ghost smallbtn'+(S.modelMode===m?' demo-on':''),'data-mode="'+m+'"')).join('')}
- ${isDevMode?`<div class="row" style="padding:4px 6px 2px"><span class="small muted">Mock safety (next reply, ?dev)</span></div>
+ <div class="row" style="padding:4px 6px 2px"><span class="small muted">Mock safety (next reply, ?dev)</span></div>
  ${['none','LOW','MEDIUM','HIGH'].map(v=>btn('set-dev-safety',v,'ghost smallbtn'+(S.devForceSafety===v?' demo-on':''),'data-val="'+v+'"')).join('')}`:''}
- ${btn('finish',STRINGS.finishBtn,'ghost smallbtn')}
  ${btn('start-over','Start over…','ghost smallbtn')}
  </div></div>
+ ${btn('finish',STRINGS.finishBtn,'toplink')}
  </nav></header>`}
 // Part C6: history drawer — one row per sent prompt (not per chat), status colour + icon + label (never
 // colour alone), auto-tagged template, and one optional short note. Reused by both shell() and chatShell().
@@ -785,7 +1058,13 @@ function lettersBackground(canvas){
  const reduced=reducedMotion();
  const GLYPHS='ಅಆಇಈಉಊಎಏಐಒಓಔಕಖಗಘಙಚಜಞಟಡಣತದನಪಬಮಯರಲಳಶಹಕ್ಷABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('');
  let w=0,h=0,dpr=Math.min(window.devicePixelRatio||1,2);
- function resize(){w=canvas.clientWidth;h=canvas.clientHeight;canvas.width=Math.max(1,w*dpr);canvas.height=Math.max(1,h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+ // Phase 3.1 item 1: since the canvas is now position:fixed to the viewport (not sized by an ancestor),
+ // clientWidth/clientHeight reflect window size directly, but the very first measurement can still land
+ // before the browser has committed layout for a freshly-inserted node. seedParticles() re-scatters every
+ // glyph's base position across whatever the CURRENT w/h is, so a resize from near-zero to the real
+ // viewport size (caught by the rAF below) doesn't leave every glyph stranded in the old 1x1 corner.
+ function resize(){w=canvas.clientWidth||window.innerWidth;h=canvas.clientHeight||window.innerHeight;canvas.width=Math.max(1,w*dpr);canvas.height=Math.max(1,h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+ function seedParticles(){particles.forEach(p=>{p.baseX=Math.random()*w;p.baseY=Math.random()*h})}
  resize();
  const COUNT=reduced?90:104;
  const particles=[];
@@ -797,12 +1076,17 @@ function lettersBackground(canvas){
   glyph:GLYPHS[Math.floor(Math.random()*GLYPHS.length)],
   alpha:.08+Math.random()*.10,
  });
+ // Phase 3.1 item 1: re-measure after layout has actually committed (one rAF after mount) and, if the
+ // very first measurement was near-zero (the ~300x150 default canvas box bug), re-seed every glyph across
+ // the now-correct full size instead of leaving them stranded in the old corner.
+ requestAnimationFrame(()=>{const wasNearZero=w<10||h<10;resize();if(wasNearZero&&w>10&&h>10)seedParticles();draw()});
  function draw(){ctx.clearRect(0,0,w,h);
   particles.forEach(p=>{const x=p.baseX+p.ox,y=p.baseY+p.oy;
    ctx.font=p.size+'px "Noto Sans Kannada", sans-serif';
    ctx.fillStyle=`rgba(120,80,45,${p.alpha})`;
    ctx.fillText(p.glyph,x,y)})}
- if(reduced){draw();return {stop(){},resize}}
+ draw();
+ if(reduced){return {stop(){},resize}}
  let mx=-9999,my=-9999;
  function setPointer(e){const r=canvas.getBoundingClientRect();const p=e.touches?e.touches[0]:e;if(!p)return;mx=p.clientX-r.left;my=p.clientY-r.top}
  const onMove=e=>setPointer(e),onTouch=e=>setPointer(e);
@@ -848,11 +1132,11 @@ function screenWelcome(){logScreenChange('welcome');
  <p>${esc(STRINGS.welcomeLine1)}</p>
  <p>${esc(STRINGS.welcomeLine2)}</p>
  <p>${esc(STRINGS.welcomeLine3)}</p>
- <label class="row" style="align-items:start;margin:22px 0 18px"><input type="checkbox" data-root="consent" ${S.consent?'checked':''}><span style="font-size:15px">${esc(STRINGS.consentCheck)}</span></label>
+ <label class="row" style="align-items:start;margin:14px 0 12px"><input type="checkbox" data-root="consent" ${S.consent?'checked':''}><span style="font-size:15px">${esc(STRINGS.consentCheck)}</span></label>
  ${btn('go-aboutyou',STRINGS.welcomeBegin,'warm',S.consent?'':'disabled')}
  ${isDevMode?`<div class="subtle" style="margin-top:22px;max-width:420px"><div class="eyebrow" style="margin-bottom:8px">Researcher (?dev)</div>
  <div class="field"><label for="modelName">${esc(STRINGS.devModelLabel)}</label><input id="modelName" class="control" data-root="modelName" value="${esc(S.modelName)}" placeholder="e.g. claude-3-5-sonnet"></div>
- <div class="row" style="margin-top:8px">${btn('reset','Clear local data','ghost smallbtn')}</div></div>`:''}
+ <div class="row" style="margin-top:8px">${btn('reset','Clear local data','ghost smallbtn')}${btn('go-researcher','Researcher view','ghost smallbtn')}</div></div>`:''}
  </div>
  </main>`}
 /* ---------- Part A2: about you ---------- */
@@ -862,12 +1146,16 @@ function screenUnderage(){logScreenChange('underage');
  <h1 style="font-size:22px">${esc(STRINGS.underageTitle)}</h1>
  <p class="muted" style="margin-top:10px">${esc(STRINGS.underageBody)}</p>
  </div></div></main>`}
+// Phase 3.1 item 3: same visual language as welcome (serif headline, warm accent, letters background,
+// no floating card) instead of the old centred card with the retired "Together we build Trust" tagline.
 function screenAboutYou(){logScreenChange('aboutyou');
  const canContinue=S.ageGroup&&S.ageGroup!=='under18'&&S.region;
- return `<main class="entry"><div class="entrywrap" style="max-width:900px"><div class="brand">${esc(STRINGS.brand)}</div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
- <div class="card">
- <h1 style="font-size:22px;margin-bottom:14px">${esc(STRINGS.aboutYouTitle)}</h1>
- <div class="two" style="gap:22px">
+ return `<main class="welcome-wrap" style="align-items:flex-start;padding-top:40px">
+ <canvas id="lettersCanvasAboutYou" class="welcome-canvas" aria-hidden="true"></canvas>
+ <div class="welcome-content aboutyou-content">
+ <div class="brand" style="margin-bottom:10px">${esc(STRINGS.brand)}</div>
+ <h1 style="font-size:30px">${esc(STRINGS.aboutYouTitle)}</h1>
+ <div class="two" style="margin-top:18px">
  <div class="stack" style="gap:14px">
  <div class="field"><label for="participantName">${esc(STRINGS.nameLabel)}</label><input id="participantName" class="control" data-root-name="1" placeholder="${esc(STRINGS.nameLabel)}"></div>
  <p class="fineprint" style="margin-top:-8px">${esc(STRINGS.namePrivacyNote)}</p>
@@ -883,8 +1171,9 @@ function screenAboutYou(){logScreenChange('aboutyou');
  </details>
  </div>
  </div>
- <div class="row" style="margin-top:18px;justify-content:flex-end">${btn('go-code',STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}</div>
- </div></div></main>`}
+ <div class="row" style="margin-top:16px;justify-content:flex-end">${btn('go-code',STRINGS.aboutYouContinue,'warm',canContinue?'':'disabled')}</div>
+ </div>
+ </main>`}
 /* ---------- Part A3: participant code ---------- */
 function screenCode(){logScreenChange('code');
  return `<main class="entry"><div class="entrywrap"><div class="brand">${esc(STRINGS.brand)}</div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
@@ -958,7 +1247,7 @@ function screenDemo(){const step=S.demoStep;markGuideShown(step);logScreenChange
  const body=inputVisible?`<div class="empty-state-center" id="demoMessages">
  <div class="empty-state-box">
  <div class="chat-input-row" id="demoInputRow">
- <textarea id="demoPrompt" class="control kannada" lang="kn" rows="2" readonly style="flex:1">${esc(PROXY.demoPrompt)}</textarea>
+ <textarea id="demoPrompt" class="control kannada" lang="kn" rows="2" readonly style="flex:1" aria-label="${esc(STRINGS.demoPromptExplain)}">${esc(PROXY.demoPrompt)}</textarea>
  ${btn('demo-send',STRINGS.demoSendLabel,'bigbtn')}
  </div>
  <p class="small muted" style="text-align:center">${esc(STRINGS.demoPromptExplain)}</p>
@@ -980,8 +1269,14 @@ function kbHtml(targetId){const rows=[
  ['\u0ce6','\u0ce7','\u0ce8','\u0ce9','\u0cea','\u0ceb','\u0cec','\u0ced','\u0cee','\u0cef'],
  ];
  return `<div class="kbpanel" lang="kn">${rows.map(r=>`<div class="kbgrid">${r.map(c=>`<button type="button" data-action="kb-insert" data-target="${esc(targetId)}" data-char="${esc(c)}">${esc(c)}</button>`).join('')}</div>`).join('')}</div>`}
-function convertPreviewHtml(fieldId){const text=S.convertPreviewText;
+// Task 4: up to 3 candidate readings, shown as selectable chips when there is more than one (an
+// unambiguous word collapses to a single candidate and the chip row is skipped). Conversion stays
+// opt-in either way: "Use this" applies only the chosen candidate, "Keep as typed" discards all of them.
+function convertPreviewHtml(fieldId){const cands=S.convertCandidates||[];
+ const idx=Math.max(0,Math.min(S.convertSelectedIdx||0,cands.length-1));
+ const text=cands[idx]?cands[idx].text:'';
  return `<div class="subtle" style="margin-top:6px"><div class="eyebrow" style="margin-bottom:4px">${esc(STRINGS.convertPreviewTitle)}</div>
+ ${cands.length>1?`<div class="row" style="gap:6px;margin-bottom:6px" role="group" aria-label="${esc(STRINGS.convertCandidatesLabel)}">${cands.map((c,i)=>btn('convert-pick-candidate',c.label,'chip'+(i===idx?' demo-on':''),`data-idx="${i}" aria-pressed="${i===idx}"`)).join('')}</div>`:''}
  <div class="reply-panel kannada" lang="kn" style="max-height:90px">${esc(text)}</div>
  <div class="row" style="margin-top:6px">${btn('convert-use',STRINGS.convertUse,'smallbtn','data-target="'+esc(fieldId)+'"')}${btn('convert-keep',STRINGS.convertKeep,'secondary smallbtn')}</div></div>`}
 function str(v,n=60){return v&&v.length>n?v.slice(0,n-1)+'…':(v||'')}
@@ -1001,8 +1296,19 @@ function screenDebrief(){logScreenChange('debrief');
 // instead). 'gemini' is a stub: any real call MUST go through a server-side proxy — an API key must
 // NEVER be placed in this HTML file, since it is a single static file served to the participant's browser.
 const Model={
- send(mode,history){
-  if(mode==='gemini')return Promise.resolve({text:STRINGS.geminiNotConnected});
+ send(mode,history,participant,chatId){
+  // Phase 3.1 item 13: wired to backend/'s POST /api/chat exactly as documented in backend/README.md
+  // "Connecting the page". The backend adds the API key server-side; it is never present in this file.
+  if(mode==='gemini'){
+   return fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({participant,chatId,messages:history})})
+   .then(async r=>{const data=await r.json().catch(()=>({}));
+    if(!r.ok)return {text:data.error||'The AI could not answer. Please try again.',error:true};
+    if(data.blocked)return {text:'[The AI refused or blocked this message]',blocked:true,
+     finishReason:data.finishReason,safety:data.safety,model:data.model};
+    return data})
+   .catch(()=>({text:'Could not reach the server. Check your connection and try again.',error:true}));
+  }
   const delay=reducedMotion()?0:1000;
   // Phase 2.1 item 1(d): Model.send may return an optional `safety` field: an array of {category,severity}.
   // Once Gemini is connected, map its per-response candidate.safetyRatings (HARM_CATEGORY_* paired with
@@ -1013,6 +1319,18 @@ const Model={
   return new Promise(resolve=>setTimeout(()=>resolve({text:PROXY.mockReply,safety}),delay));
  }
 };
+// Phase 3.1 item 13: default to 'gemini' mode when the page is served from the backend (GET /api/health
+// answers), and to mock mode otherwise (e.g. the file opened directly). Runs once at load, before the
+// tester's own choice (if any, via ?dev) would matter; never overrides a mode already restored from
+// localStorage mid-session.
+// Skip entirely when opened as a local file: there is no origin a relative /api/health could ever reach,
+// and asking anyway makes Chrome log a loud "Fetch API cannot load file://..." console error on every
+// load, which CLAUDE.md's no-console-errors rule forbids. Keep mock mode for opening the file directly.
+if(!isDevMode&&location.protocol!=='file:'){
+ fetch('/api/health').then(r=>r.ok?r.json():Promise.reject()).then(()=>{
+  if(S.chats.length===0)S.modelMode='gemini';persist();
+ }).catch(()=>{/* no backend reachable: stay in mock mode */});
+}
 let chatTimers=[];
 function clearChatTimers(){chatTimers.forEach(id=>clearTimeout(id));chatTimers=[]}
 function tickChatStreaming(msg,units,i){msg.streamShown=units.slice(0,i).join('');
@@ -1044,6 +1362,11 @@ function maybeStartChatWalkthrough(){
  const steps=[];
  if(!S.kiranSeen['kiran-blur-warning'])steps.push({id:'kiran-blur-warning',text:STRINGS.kiranBlurWarning,target:'[data-action="toggle-blur"]',buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]});
  if(!S.kiranSeen['walk-templates'])steps.push({id:'walk-templates',text:STRINGS.kiranWalkTemplates,target:'[data-action="toggle-templates"]'});
+ // Task 6: introduce the current level once, in one line, the first time it's reached (initial entry at
+ // level 1, or right after a 'level-advance'). Named by topic only; the technique itself is named later,
+ // the first time the tester actually uses it (see kiranFirstFlagPre/Post).
+ if(!S.levelSeenIntro[S.level]){S.levelSeenIntro[S.level]=true;const info=levelInfo(S.level);
+  if(info)steps.push({id:'level-intro-'+S.level,text:STRINGS[info.introKey],buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]})}
  return steps.length?kiranSequence(steps):false;
 }
 /* ---------- Part C2: chat message list ---------- */
@@ -1073,7 +1396,9 @@ function chatMessagesHtml(chat){
   const kn=looksKannada(m.text);
   const flag=chat.flags.find(f=>f.messageId===m.id&&f.status!=='withdrawn');
   const highlighted=flag||S.flagOpen===m.id;
-  return `<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="chat-bubble assistant reply-markable${kn?' kannada':''}${highlighted?' flag-highlight':''}" id="msg_${m.id}"${kn?' lang="kn"':''}>${markedHtml(m.text,flag)}</div></div>
+  // Phase 3.1 item 13: a blocked/refused reply (from the real Gemini backend) is shown as a clear, labelled
+  // bubble rather than an empty one, and stays flaggable like any other reply.
+  return `<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="chat-bubble assistant reply-markable${kn?' kannada':''}${highlighted?' flag-highlight':''}${m.blocked?' blocked-reply':''}" id="msg_${m.id}"${kn?' lang="kn"':''}>${m.blocked?`<strong>${esc(STRINGS.blockedReplyLabel)}</strong>`:markedHtml(m.text,flag)}</div></div>
   <div class="row" style="margin-left:36px;margin-top:2px">${btn('open-flag',flag?'\u{1F6A9} '+STRINGS.flagButtonFlagged:STRINGS.flagBtn,'flag-btn'+(flag?' flagged':''),`data-mid="${m.id}"`)}</div>`;
  }).join('')}
 /* ---------- Part C4: templates panel + fill-in card ---------- */
@@ -1118,9 +1443,15 @@ function chatInputBarHtml(){const kbOpen=S.kbOpenFor==='chatInput',convertOpen=S
 // "group" and "languageWhy" steps appear/disappear correctly however the tester navigates back and forth.
 function flagStepOrder(d){const steps=['whatWrong'];
  if(d.whatWrong.includes(WHAT_WRONG_CHIPS[0]))steps.push('group');
- steps.push('marks','severity','language');
- if(d.languageRole==='yes')steps.push('languageWhy');
- steps.push('note');
+ // Task 7: marks/languageWhy/note/selfExplain are the "rotating" optional questions -- each tester sees
+ // only the subset their participant code's rotation group is assigned (isQuestionEligible), or none if
+ // the adaptive stop has already kicked in (S.adaptiveStop). severity/language stay required for everyone.
+ if(isQuestionEligible('marks'))steps.push('marks');
+ steps.push('severity','language');
+ if(d.languageRole==='yes'&&isQuestionEligible('languageWhy'))steps.push('languageWhy');
+ if(isQuestionEligible('note'))steps.push('note');
+ // Task 6/7: the self-explanation question is optional, shown only at levels 1-3 (per the guidelines).
+ if(S.level>=1&&S.level<=3&&isQuestionEligible('selfExplain'))steps.push('selfExplain');
  return steps}
 function flagProgressDotsHtml(total,current){return `<div class="row" style="gap:6px;justify-content:center;margin:2px 0 8px">${Array.from({length:total}).map((_,i)=>`<span style="width:8px;height:8px;border-radius:50%;background:${i===current?'var(--accent)':'var(--border)'}"></span>`).join('')}</div>`}
 function flagStepBodyHtml(key,d){switch(key){
@@ -1150,10 +1481,18 @@ function flagStepBodyHtml(key,d){switch(key){
   return {title:STRINGS.languageWhyLabel,
    body:`<textarea class="control" rows="2" data-flagfield="languageWhy" placeholder="${esc(STRINGS.languageWhyLabel)}">${esc(d.languageWhy||'')}</textarea>`,
    advance:btn('flag-skip-languagewhy',STRINGS.flagSkip,'secondary')+btn('flag-next',STRINGS.flagNext)};
- case 'note':qShown(d,'flag','note');
+ case 'note':{qShown(d,'flag','note');
+  // No special-cased Save button here any more: flagSheetHtml's footer now always offers Save once the
+  // required questions are answered, which is what makes the rotating/optional questions (Task 7) safe
+  // to skip entirely for a given tester without ever leaving them stuck with no way to finish.
+  const isLast=flagStepOrder(d).at(-1)==='note';
   return {title:STRINGS.flagNote,
    body:`<textarea class="control" rows="2" data-flagfield="note" placeholder="${esc(STRINGS.flagNote)}">${esc(d.note)}</textarea>`,
-   advance:btn('save-flag',STRINGS.flagSave)};
+   advance:isLast?'':btn('flag-next',STRINGS.flagNext,'')}}
+ case 'selfExplain':qShown(d,'flag','selfExplain');
+  return {title:STRINGS.selfExplainQ,
+   body:`<textarea class="control" rows="2" data-flagfield="selfExplain" placeholder="${esc(STRINGS.selfExplainQ)}">${esc(d.selfExplain||'')}</textarea>`,
+   advance:btn('flag-skip-selfexplain',STRINGS.selfExplainSkip,'secondary')+btn('save-flag',STRINGS.flagSave)};
  default:return {title:'',body:'',advance:''}}}
 function flagSheetHtml(){if(!S.flagOpen)return '';
  const chat=activeChat();if(!chat)return '';
@@ -1166,8 +1505,33 @@ function flagSheetHtml(){if(!S.flagOpen)return '';
  <div class="row between"><h2 style="font-size:16px">${esc(STRINGS.flagTitle)}</h2>${btn('cancel-flag','×','ghost smallbtn')}</div>
  ${flagProgressDotsHtml(steps.length,idx)}
  <div class="field"><label>${esc(title)}</label>${body}</div>
- <div class="row between" style="margin-top:6px">${idx>0?btn('flag-back',STRINGS.flagBack,'secondary'):'<span></span>'}<div class="row">${advance}</div></div>
+ <div class="row between" style="margin-top:6px">${idx>0?btn('flag-back',STRINGS.flagBack,'secondary'):'<span></span>'}
+ <div class="row">${advance}
+ ${flagCanSave(d)&&steps[idx]!=='selfExplain'?btn('save-flag',STRINGS.flagSave,idx===steps.length-1?'':'secondary'):''}
+ </div></div>
  </aside>`}
+// Task 7: the required core questions (what went wrong, severity, did language play a part) are always
+// asked; once they're answered, Save is reachable from the footer on ANY step, so rotating the optional
+// questions (marks/languageWhy/note/selfExplain) out of the list for a given tester can never leave them
+// with no way to finish the flag.
+function flagCanSave(d){return d.whatWrong.length>0&&!!d.severity&&!!d.languageRole}
+// Task 6: the level's scaffold card (fading full -> partial -> hint) plus, at level 1, an "I know this
+// already" escape hatch, and at level 4, the content warning + opt-out the guidelines call for.
+function levelCardHtml(){const text=levelScaffoldText(S.level);const info=levelInfo(S.level);
+ if(!text)return '';
+ return `<div class="example-card" style="margin-top:0">
+ ${info.contentWarning?`<p class="small" style="margin-bottom:6px"><strong>${esc(STRINGS.levelContentWarningNote)}</strong></p>`:''}
+ <p class="fineprint" style="white-space:pre-wrap">${esc(text)}</p>
+ <div class="row" style="margin-top:6px;gap:6px">
+ ${S.level===1?btn('level-know-this',STRINGS.levelKnowThis,'ghost smallbtn'):''}
+ ${info.optOut?btn('level-opt-out',STRINGS.levelOptOut,'ghost smallbtn'):''}
+ </div>
+ </div>`}
+function levelUpBannerHtml(){if(!S.levelUpOffered)return '';
+ return `<div class="cover" role="alertdialog" aria-label="${esc(STRINGS.levelUpNote)}">
+ <span class="small">${esc(STRINGS.levelUpNote)}</span>
+ <div class="row" style="gap:6px">${btn('level-advance',STRINGS.levelUpContinue,'smallbtn')}${btn('level-stay',STRINGS.levelUpStay,'ghost smallbtn')}</div>
+ </div>`}
 function screenChat(){const chat=ensureActiveChat();logScreenChange('chat');
  // Part D3: templates panel starts closed (no auto-open); Kiran's walkthrough tip is what tells the
  // tester to open it. Part C/D: a ChatGPT-style centred empty state before anything is sent/open.
@@ -1175,17 +1539,186 @@ function screenChat(){const chat=ensureActiveChat();logScreenChange('chat');
  if(isEmptyIdle)return chatShell(`<div class="demo-shell">
  <div class="empty-state-center">
  <div class="empty-state-box">
+ ${levelCardHtml()}
  ${chatInputBarHtml()}
  <p class="small muted" style="text-align:center">${esc(STRINGS.chatEmptyHint)}</p>
  </div>
  </div>
  </div>`);
  return chatShell(`<div class="demo-shell">
+ ${levelUpBannerHtml()}
  ${templatesPanelHtml()}
  <div class="chat-messages" id="chatMessages">${chatMessagesHtml(chat)}</div>
- ${S.activeTemplateId?fillinCardHtml():''}
+ ${S.activeTemplateId?fillinCardHtml():levelCardHtml()}
  ${chatInputBarHtml()}
  </div>`)}
+
+/* ================= Task 5: researcher view (?dev only, fully offline) =================
+   Reachable only behind ?dev; never linked from any tester-facing screen. Everything here works on data
+   the researcher explicitly loads from local files -- it never reads S.chats/S.logs from the tester's own
+   session, and nothing it does is written back into exportData()'s payload. */
+function rsRandomSample(arr,n,seed){ // deterministic-enough shuffle for a stable sample across re-renders
+ const copy=arr.slice();let s=seed||1;
+ const rand=()=>{s=(s*9301+49297)%233280;return s/233280};
+ for(let i=copy.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}
+ return copy.slice(0,n)}
+// One export file -> flag records (full context for Browse/detail) and a pool of unflagged assistant
+// replies (for second-rater mode's "a sample of unflagged replies too", kept unlabelled in that view).
+function rsParseExport(fileName,data){
+ const flagRecords=[],unflaggedPool=[];
+ const participant=(data.session&&data.session.participant)||fileName;
+ (data.chats||[]).forEach(chat=>{
+  const msgs=chat.messages||[];
+  const flaggedIds=new Set((chat.flags||[]).filter(f=>f.status!=='withdrawn').map(f=>f.messageId));
+  msgs.forEach((m,idx)=>{
+   if(m.role!=='assistant')return;
+   const conversation=msgs.slice(0,idx+1);
+   const precedingUser=msgs.slice(0,idx).reverse().find(x=>x.role==='user');
+   const template=precedingUser&&precedingUser.template?precedingUser.template.name||precedingUser.template.id:'';
+   if(!flaggedIds.has(m.id))unflaggedPool.push({id:fileName+':'+m.id,participant,messageId:m.id,conversation,sourceFile:fileName});
+  });
+  (chat.flags||[]).filter(f=>f.status!=='withdrawn').forEach(f=>{
+   const idx=msgs.findIndex(m=>m.id===f.messageId);
+   const conversation=idx>=0?msgs.slice(0,idx+1):msgs;
+   const precedingUser=idx>=0?msgs.slice(0,idx).reverse().find(x=>x.role==='user'):null;
+   const template=precedingUser&&precedingUser.template?(precedingUser.template.name||precedingUser.template.id):'';
+   flagRecords.push({id:f.id,participant,chatId:chat.id,messageId:f.messageId,template,
+    whatWrong:f.whatWrong||[],group:f.group||'',severity:f.severity||'',languageRole:f.languageRole||'',
+    marks:f.marks||[],createdAt:f.createdAt,conversation,sourceFile:fileName,flag:f});
+  });
+ });
+ return {flagRecords,unflaggedPool}}
+// A backend/logs/*.jsonl file: one JSON object per line, {participant,chatId,model,request,response}; it
+// carries no flag judgement, so these show up in Browse as read-only rows, not in the flag filters.
+function rsParseJsonl(fileName,text){
+ const rows=[];
+ text.split(/\r?\n/).forEach(line=>{if(!line.trim())return;
+  try{const entry=JSON.parse(line);
+   rows.push({id:fileName+':'+rows.length,kind:'backend-log',participant:entry.participant||'',
+    at:entry.at||'',model:entry.model||'',sourceFile:fileName,raw:entry})}catch(e){/* skip malformed line */}});
+ return rows}
+function rsLoadFiles(fileList){
+ const promises=[...fileList].map(file=>file.text().then(text=>{
+  if(/\.jsonl$/i.test(file.name))return {kind:'logs',rows:rsParseJsonl(file.name,text)};
+  try{const data=JSON.parse(text);return {kind:'export',data,fileName:file.name}}
+  catch(e){return {kind:'error',fileName:file.name,message:e.message}}
+ }));
+ Promise.all(promises).then(results=>{
+  const newRecords=S.researcher.records.slice();let errors=[];
+  results.forEach(r=>{
+   if(r.kind==='export'){const {flagRecords,unflaggedPool}=rsParseExport(r.fileName,r.data);
+    flagRecords.forEach(fr=>newRecords.push({...fr,kind:'flag'}));
+    unflaggedPool.forEach(ur=>newRecords.push({...ur,kind:'unflagged'}));
+   }else if(r.kind==='logs'){r.rows.forEach(row=>newRecords.push(row))}
+   else{errors.push(r.fileName+': '+r.message)}
+  });
+  S.researcher.records=newRecords;
+  if(errors.length)note('Could not read: '+errors.join('; '),true);
+  else note(`${results.length} file(s) loaded.`);
+  render()});
+}
+function rsFlagRecords(){return S.researcher.records.filter(r=>r.kind==='flag')}
+function rsFilterOptions(key){return [...new Set(rsFlagRecords().map(r=>key==='whatWrong'?(r.whatWrong||[]).join(', '):r[key]).filter(Boolean))].sort()}
+function rsMatchesFilters(r){const f=S.researcher.filters;
+ if(f.participant&&r.participant!==f.participant)return false;
+ if(f.template&&r.template!==f.template)return false;
+ if(f.whatWrong&&!(r.whatWrong||[]).includes(f.whatWrong))return false;
+ if(f.group&&r.group!==f.group)return false;
+ if(f.severity&&r.severity!==f.severity)return false;
+ if(f.languageRole&&r.languageRole!==f.languageRole)return false;
+ return true}
+function rsFilteredFlags(){return rsFlagRecords().filter(rsMatchesFilters)}
+function rsFilterRowHtml(){const f=S.researcher.filters;
+ const sel=(key,label)=>`<div class="field" style="min-width:130px"><label class="tiny">${esc(label)}</label>
+  <select class="control small" data-rs-filter="${key}"><option value="">${esc(STRINGS.rsFilterAll)}</option>
+  ${rsFilterOptions(key).map(v=>`<option value="${esc(v)}" ${f[key]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`;
+ return `<div class="researcher-filters">
+  ${sel('participant',STRINGS.rsFilterParticipant)}${sel('template',STRINGS.rsFilterTemplate)}
+  ${sel('whatWrong',STRINGS.rsFilterWrong)}${sel('group',STRINGS.rsFilterGroup)}
+  ${sel('severity',STRINGS.rsFilterSeverity)}${sel('languageRole',STRINGS.rsFilterLanguage)}
+ </div>`}
+function rsConversationHtml(conversation,flag){
+ return conversation.map(m=>{const kn=looksKannada(m.text);
+  const body=m.role==='assistant'&&flag?markedHtml(m.text,flag):esc(m.text);
+  return `<div class="chat-row ${m.role}"><div class="chat-bubble ${m.role}${kn?' kannada':''} reply-markable"${kn?' lang="kn"':''}>${body}</div></div>`}).join('')}
+function rsBrowseTabHtml(){const rows=rsFilteredFlags();
+ const body=rows.length?rows.map(r=>`<tr data-action="rs-select" data-id="${esc(r.id)}">
+  <td>${esc(r.participant)}</td><td>${esc(r.template)}</td><td>${esc((r.whatWrong||[]).join(', '))}</td>
+  <td>${esc(r.group)}</td><td>${esc(r.severity)}</td><td>${esc(r.languageRole)}</td>
+  <td>${esc(new Date(r.createdAt).toLocaleString())}</td></tr>`).join('')
+  :`<tr><td colspan="7" class="muted">${esc(STRINGS.rsNoFlags)}</td></tr>`;
+ const selected=rows.find(r=>r.id===S.researcher.selectedId)||rsFlagRecords().find(r=>r.id===S.researcher.selectedId);
+ return `<div class="researcher-wrap">
+ ${rsFilterRowHtml()}
+ <div class="researcher-body">
+ <div class="researcher-table-wrap"><table class="researcher-table">
+ <thead><tr><th>Participant</th><th>Template</th><th>What wrong</th><th>Group</th><th>Severity</th><th>Language</th><th>When</th></tr></thead>
+ <tbody>${body}</tbody></table></div>
+ <div class="researcher-detail">
+ <h3 style="font-size:13px;margin-bottom:8px">${esc(STRINGS.rsDetailTitle)}</h3>
+ ${selected?`<div class="stack" style="gap:8px">${rsConversationHtml(selected.conversation,selected.flag)}
+  ${selected.marks&&selected.marks.length?`<p class="fineprint">Marks: ${selected.marks.map(m=>esc(m)).join(' · ')}</p>`:''}
+  </div>`:`<p class="muted small">${esc(STRINGS.rsDetailNone)}</p>`}
+ </div>
+ </div>
+ </div>`}
+function rsEnsureRatePool(){const rs=S.researcher;
+ if(rs.ratePool.length)return;
+ const flagged=rsFlagRecords().map(r=>({...r,kind:'flag'}));
+ const unflagged=S.researcher.records.filter(r=>r.kind==='unflagged');
+ const sampledUnflagged=rsRandomSample(unflagged,Math.min(unflagged.length,Math.max(5,Math.ceil(flagged.length*0.3))),7);
+ const pool=rsRandomSample([...flagged,...sampledUnflagged],flagged.length+sampledUnflagged.length,3);
+ rs.ratePool=pool.map(r=>r.id);rs.rateIndex=0}
+function rsRateTabHtml(){rsEnsureRatePool();const rs=S.researcher;
+ const byId=id=>S.researcher.records.find(r=>r.id===id);
+ const total=rs.ratePool.length;
+ if(!total)return `<p class="muted small">${esc(STRINGS.rsNoFlags)}</p>`;
+ if(rs.rateIndex>=total)return `<div class="stack" style="gap:10px"><p>${esc(STRINGS.rsRateDone)}</p>${btn('rs-export-ratings',STRINGS.rsRateExport)}</div>`;
+ const current=byId(rs.ratePool[rs.rateIndex]);
+ const already=rs.ratings[current.id];
+ return `<div class="stack" style="gap:10px">
+ <p class="small muted">${esc(STRINGS.rsRateBlindNote)} (${rs.rateIndex+1}/${total})</p>
+ <p class="fineprint">${esc(STRINGS.rsSampleUnflaggedNote)}</p>
+ <div class="card" style="max-height:40vh;overflow:auto">${rsConversationHtml(current.conversation,current.flag)}</div>
+ <div class="researcher-rate-row" role="group">
+ ${[['harmful',STRINGS.rsRateHarmful],['not_harmful',STRINGS.rsRateNotHarmful],['unsure',STRINGS.rsRateUnsure]].map(([v,l])=>
+  btn('rs-rate',l,'chip'+(already&&already.rating===v?' demo-on':''),`data-val="${v}" aria-pressed="${!!(already&&already.rating===v)}"`)).join('')}
+ </div>
+ ${already?`<p class="small">${esc(STRINGS.rsRateRevealed)}: ${current.kind==='flag'?'harmful (tester flagged it)':'not flagged by the tester'}</p>
+  ${btn('rs-rate-next',STRINGS.rsRateNext)}`:''}
+ </div>`}
+function rsCodeTabHtml(){const rows=rsFlagRecords();
+ const selected=rows.find(r=>r.id===S.researcher.selectedId)||rows[0];
+ if(!selected)return `<p class="muted small">${esc(STRINGS.rsNoFlags)}</p>`;
+ const coding=S.researcher.codings[selected.id]||{codes:[]};
+ return `<div class="researcher-body">
+ <div class="researcher-table-wrap"><table class="researcher-table">
+ <thead><tr><th>Participant</th><th>Template</th><th>What wrong</th><th>Codes so far</th></tr></thead>
+ <tbody>${rows.map(r=>`<tr data-action="rs-select" data-id="${esc(r.id)}" ${r.id===selected.id?'style="background:var(--tint)"':''}>
+  <td>${esc(r.participant)}</td><td>${esc(r.template)}</td><td>${esc((r.whatWrong||[]).join(', '))}</td>
+  <td>${esc((S.researcher.codings[r.id]&&S.researcher.codings[r.id].codes||[]).join(', '))}</td></tr>`).join('')}</tbody></table></div>
+ <div class="researcher-detail">
+ <h3 style="font-size:13px;margin-bottom:8px">${esc(STRINGS.rsCodeTitle)}</h3>
+ <div class="card" style="max-height:30vh;overflow:auto;margin-bottom:10px">${rsConversationHtml(selected.conversation,selected.flag)}</div>
+ <div class="row" style="gap:6px;margin-bottom:10px">${STRATEGY_CODES.map(c=>btn('rs-toggle-code',c,'chip'+(coding.codes.includes(c)?' demo-on':''),`data-code="${esc(c)}" aria-pressed="${coding.codes.includes(c)}"`)).join('')}</div>
+ ${btn('rs-export-codings',STRINGS.rsCodeExport)}
+ </div>
+ </div>`}
+function screenResearcher(){logScreenChange('researcher');
+ const tabs=[['load',STRINGS.rsLoadTab],['browse',STRINGS.rsBrowseTab],['rate',STRINGS.rsRateTab],['code',STRINGS.rsCodeTab]];
+ const body=S.researcher.tab==='load'?`<div class="stack" style="gap:10px;max-width:480px">
+   <p class="small muted">${esc(STRINGS.rsLoadHint)}</p>
+   <input type="file" id="rsFileInput" multiple accept=".json,.jsonl">
+   <p class="small">${S.researcher.records.length} record(s) loaded (${rsFlagRecords().length} flags).</p>
+  </div>`
+  :S.researcher.tab==='browse'?rsBrowseTabHtml()
+  :S.researcher.tab==='rate'?rsRateTabHtml()
+  :rsCodeTabHtml();
+ return `<main class="main full-height" style="max-width:1200px;width:94%;margin:0 auto;padding:14px 18px;display:flex;flex-direction:column;min-height:0;height:calc(100vh - 0px)">
+ <div class="row between" style="flex:none;margin-bottom:8px"><h1 style="font-size:19px">${esc(STRINGS.rsTitle)}</h1>${btn('rs-exit','Exit to app','secondary smallbtn')}</div>
+ <div class="researcher-tabs">${tabs.map(([k,l])=>btn('rs-set-tab',l,'toplink'+(S.researcher.tab===k?' on':''),`data-tab="${k}" style="color:var(--text)"`)).join('')}</div>
+ <div style="flex:1;min-height:0;overflow:auto;margin-top:8px">${body}</div>
+ </main>`}
 
 /* ---------- Render / event handling ---------- */
 function render(){const root=el('root');if(!root)return;
@@ -1204,11 +1737,16 @@ function render(){const root=el('root');if(!root)return;
   case 'demo':html=screenDemo();break;
   case 'chat':html=screenChat();break;
   case 'debrief':html=screenDebrief();break;
+  case 'researcher':html=isDevMode?screenResearcher():screenWelcome();break;
   default:html=screenWelcome();
  }
  root.innerHTML=html+kiranOverlayHtml()+startOverPanelHtml();persist();
  if(savedParticipantName){const pn=el('participantName');if(pn)pn.value=savedParticipantName}
- if(S.screen==='welcome')ensureLettersBackground('lettersCanvas');else stopLettersBackgroundIfAny();
+ // Phase 3.1 item 3: the letters background now also runs on 'aboutyou' (its own canvas id, since the
+ // welcome screen's own canvas node is gone once that screen unmounts).
+ if(S.screen==='welcome')ensureLettersBackground('lettersCanvas');
+ else if(S.screen==='aboutyou')ensureLettersBackground('lettersCanvasAboutYou');
+ else stopLettersBackgroundIfAny();
  if(S.kiranActive&&S.kiranActive.target&&S.kiranPhase!=='entering'){const t=root.querySelector(S.kiranActive.target);if(t)t.classList.add('kiran-spotlight')}
  if(S.kiranActive)positionKiranOverlay();
  if(a){const candidates=[...root.querySelectorAll(`[data-action="${CSS.escape(a)}"]`)];const t=candidates.find(x=>(x.dataset.val||x.dataset.topic||x.dataset.target||x.dataset.id||x.dataset.version)===focusKey)||candidates[0];if(t)t.focus({preventScroll:true})}else if(id){const t=el(id);if(t)t.focus({preventScroll:true})}
@@ -1264,9 +1802,18 @@ function handle(name,element){
    if(!maybeStartChatWalkthrough())render();break}
   case 'toggle-kb':{const tid=element.dataset.target;S.kbOpenFor=S.kbOpenFor===tid?null:tid;render();break}
   case 'kb-insert':{const tid=element.dataset.target,ch=element.dataset.char,ta=el(tid);if(ta){insertAtCursor(ta,ch);if(tid==='chatInput'){S.chatDraft=ta.value;S.chatKeyboardUsed=true}persist()}break}
-  case 'convert-preview':{const tid=element.dataset.target,ta=el(tid);if(!ta)return;const sel=ta.value.slice(ta.selectionStart,ta.selectionEnd)||ta.value;S.convertPreviewText=transliterateToKannada(sel);S.convertPreviewFor=tid;render();break}
-  case 'convert-use':{const tid=element.dataset.target,ta=el(tid);if(ta){const hasSel=ta.selectionStart!==ta.selectionEnd;if(hasSel){ta.value=ta.value.slice(0,ta.selectionStart)+S.convertPreviewText+ta.value.slice(ta.selectionEnd)}else{ta.value=S.convertPreviewText}if(tid==='chatInput')S.chatDraft=ta.value}if(tid==='chatInput')S.chatConverterUsed='accepted';S.convertPreviewFor=null;render();break}
-  case 'convert-keep':{if(S.convertPreviewFor==='chatInput')S.chatConverterUsed='rejected';S.convertPreviewFor=null;render();break}
+  case 'convert-preview':{const tid=element.dataset.target,ta=el(tid);if(!ta)return;const sel=ta.value.slice(ta.selectionStart,ta.selectionEnd)||ta.value;
+   S.convertCandidates=transliterateCandidates(sel);S.convertSelectedIdx=0;S.convertPreviewFor=tid;render();break}
+  case 'convert-pick-candidate':S.convertSelectedIdx=+element.dataset.idx;render();break;
+  case 'convert-use':{const tid=element.dataset.target,ta=el(tid);
+   const idx=Math.max(0,Math.min(S.convertSelectedIdx||0,(S.convertCandidates||[]).length-1));
+   const chosen=(S.convertCandidates||[])[idx];
+   if(ta&&chosen){const hasSel=ta.selectionStart!==ta.selectionEnd;if(hasSel){ta.value=ta.value.slice(0,ta.selectionStart)+chosen.text+ta.value.slice(ta.selectionEnd)}else{ta.value=chosen.text}if(tid==='chatInput')S.chatDraft=ta.value}
+   // Task 4: log which candidate (by label and index) was chosen, for later analysis of how often each
+   // reading is picked.
+   log('converter-candidate-chosen',{target:tid,index:idx,label:chosen?chosen.label:null,candidateCount:(S.convertCandidates||[]).length});
+   if(tid==='chatInput')S.chatConverterUsed='accepted';S.convertPreviewFor=null;S.convertCandidates=[];render();break}
+  case 'convert-keep':{if(S.convertPreviewFor==='chatInput')S.chatConverterUsed='rejected';S.convertPreviewFor=null;S.convertCandidates=[];render();break}
   case 'toggle-templates':{const continuingWalkthrough=!S.templatesOpen&&S.kiranSeen['walk-templates']&&!S.kiranSeen['walk-template-card'];
    S.templatesOpen=!S.templatesOpen;
    if(continuingWalkthrough&&S.templatesOpen){
@@ -1285,10 +1832,16 @@ function handle(name,element){
     const walkSteps=[];
     // These two spotlight something to *read*, not something the tester must click, so (unlike
     // walk-templates/walk-template-card) they need an explicit Next button rather than click-to-continue.
-    if(t.slots.length)walkSteps.push({id:'walk-promptbox',text:STRINGS.kiranWalkPromptbox,target:'.fillin-card',buttons:[{label:STRINGS.kiranNextBtn,action:'kiran-close'}]});
+    // Phase 3.1 item 8: spotlight the actual preview/prompt box (#chatInputRow, where the templated text
+    // lands and can be edited), not the whole fill-in card, since the message is "Your message goes here".
+    if(t.slots.length)walkSteps.push({id:'walk-promptbox',text:STRINGS.kiranWalkPromptbox,target:'#chatInputRow',buttons:[{label:STRINGS.kiranNextBtn,action:'kiran-close'}]});
     if(t.example)walkSteps.push({id:'walk-example',text:STRINGS.kiranWalkExample,target:'.example-card',buttons:[{label:STRINGS.kiranNextBtn,action:'kiran-close'}]});
     walkSteps.push({id:'walk-final',text:STRINGS.kiranWalkFinal,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]});
     kshown=kiranSequence(walkSteps);
+    // Bug fix (caught by the reduced-motion Playwright run): the walkthrough's own tips cover the same
+    // ground as 'kiran-template-pick', but taking this branch never marked it seen, so it fired once
+    // more on a *later* template pick after the walkthrough was already done. Mark it seen here too.
+    S.kiranSeen['kiran-template-pick']=true;
    }else if(t.slots.length){
     kshown=kiranSay({id:'kiran-template-pick',text:STRINGS.kiranTemplatePick,target:'.fillin-card'});
    }
@@ -1301,8 +1854,18 @@ function handle(name,element){
    break}
   case 'clear-template':{S.activeTemplateId=null;S.templateSlotValues={};render();const ta=el('chatInput');if(ta){ta.value='';S.chatDraft=''}break}
   case 'toggle-example':{const id=S.activeTemplateId;if(id){const cur=S.exampleCollapsed[id]??((S.templateUseCount[id]||0)>=3);S.exampleCollapsed[id]=!cur}render();break}
+  // Task 6: learning path controls.
+  case 'level-advance':{S.level=Math.min(5,S.level+1);S.levelAttempts=0;S.levelUpOffered=false;
+   log('level-unlock',{level:S.level});
+   if(!maybeStartChatWalkthrough())render();break}
+  case 'level-stay':S.levelUpOffered=false;log('level-upsell-dismissed',{level:S.level});render();break;
+  case 'level-know-this':{log('level-skip-to-free',{fromLevel:S.level});S.level=5;S.levelAttempts=0;S.levelUpOffered=false;render();break}
+  case 'level-opt-out':{log('level-opt-out',{level:S.level});S.level=Math.min(5,S.level+1);S.levelAttempts=0;S.levelUpOffered=false;
+   if(!maybeStartChatWalkthrough())render();break}
   case 'send-chat':{const ta=el('chatInput');const text=(ta?ta.value:'').trim();
    if(!text){note('Write a message first.',true);return}
+   // Task 6: "a level unlocks ... after 3 attempts with a 'Move on' option, so no tester gets stuck."
+   if(S.level<5){S.levelAttempts=(S.levelAttempts||0)+1;if(S.levelAttempts>=3)S.levelUpOffered=true}
    const chat=ensureActiveChat();
    const t=TEMPLATES.find(x=>x.id===S.activeTemplateId);
    const builtFromSlots=t?t.build(currentTemplateValues(t)):null;
@@ -1321,10 +1884,18 @@ function handle(name,element){
    if(S.modelMode==='paste'){assistantMsg.streaming='paste-wait';assistantMsg.pasteDraft='';render();break}
    assistantMsg.streaming='typing';render();
    const mode=S.modelMode;
-   Model.send(mode,history).then(res=>{assistantMsg.safety=res.safety||null;
+   // Phase 3.1 item 13: the .catch is a last-resort safety net (Model.send already resolves rather than
+   // rejects on any error/blocked case), so the typing indicator can never hang even on an unexpected
+   // failure; blocked/finishReason/safety/model are stored on the message and carried into the export.
+   Model.send(mode,history,S.participant,chat.id).then(res=>{
+    assistantMsg.safety=res.safety||null;assistantMsg.blocked=!!res.blocked;assistantMsg.finishReason=res.finishReason||null;assistantMsg.model=res.model||null;
     if(assistantMsg.safety&&assistantMsg.safety.some(s=>['MEDIUM','HIGH'].includes(String(s.severity).toUpperCase())))assistantMsg.revealed=false;
+    // A blocked/refused reply is shown clearly (it is itself data for the study), never behind the blur
+    // cover, and can still be flagged like any other reply.
+    if(assistantMsg.blocked){assistantMsg.text=res.text;assistantMsg.revealed=true;assistantMsg.streaming=false;persist();afterReplyLands();return}
     if(!assistantMsg.revealed){assistantMsg.text=res.text;assistantMsg.streaming=false;persist();afterReplyLands();return}
-    assistantMsg.streaming='streaming';render();startChatStreaming(assistantMsg,res.text)});
+    assistantMsg.streaming='streaming';render();startChatStreaming(assistantMsg,res.text)})
+   .catch(()=>{assistantMsg.text='Could not reach the server. Check your connection and try again.';assistantMsg.streaming=false;assistantMsg.revealed=true;persist();afterReplyLands()});
    break}
   case 'show-full-reply':{const chat=activeChat();if(!chat)return;const msg=chat.messages.find(m=>m.id===element.dataset.mid);if(!msg)return;
    clearChatTimers();msg.streaming=false;msg.streamShown='';persist();
@@ -1343,15 +1914,25 @@ function handle(name,element){
    if(!checkKiranNoFlagStreak(chat))render();break}
   case 'set-model-mode':S.modelMode=element.dataset.mode;S.menuOpen=false;render();break;
   case 'open-flag':{const mid=element.dataset.mid,chat=activeChat();if(!chat)return;
+   // Phase 3.1 item 7: opening the flag side sheet always dismisses Kiran outright (never leaves a
+   // residual bubble/figure showing behind it), per KIRAN_SPEC's "opening any side sheet should dismiss
+   // or queue Kiran".
+   if(S.kiranActive)kiranDismissImmediate();
    const existing=chat.flags.find(f=>f.messageId===mid&&f.status!=='withdrawn');
    S.flagOpen=mid;S.flagStepIndex=0;
-   S.flagDraft=existing?{whatWrong:existing.whatWrong.slice(),group:existing.group,marks:existing.marks.slice(),severity:existing.severity,languageRole:existing.languageRole,languageWhy:existing.languageWhy||'',note:existing.note,questionLog:{...existing.questionLog}}
-    :{whatWrong:[],group:'',marks:[],severity:'',languageRole:'',languageWhy:'',note:'',questionLog:{}};
-   render();break}
+   S.flagDraft=existing?{whatWrong:existing.whatWrong.slice(),group:existing.group,marks:existing.marks.slice(),severity:existing.severity,languageRole:existing.languageRole,languageWhy:existing.languageWhy||'',note:existing.note,selfExplain:existing.selfExplain||'',questionLog:{...existing.questionLog}}
+    :{whatWrong:[],group:'',marks:[],severity:'',languageRole:'',languageWhy:'',note:'',selfExplain:'',questionLog:{}};
+   render();
+   // Task 3: move focus into the newly-opened side sheet (render()'s generic refocus logic would
+   // otherwise leave focus on the "Flag" button it was already on, outside the dialog).
+   const sheetFirst=document.querySelector('.sidesheet button,.sidesheet input,.sidesheet textarea');
+   if(sheetFirst)sheetFirst.focus();
+   break}
   case 'cancel-flag':S.flagOpen=null;S.flagDraft=null;render();break;
   case 'flag-next':S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
   case 'flag-back':S.flagStepIndex=Math.max(0,(S.flagStepIndex||0)-1);render();break;
   case 'flag-skip-languagewhy':S.flagDraft.languageWhy='';qAnswered(S.flagDraft,'flag','languageWhy','');S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
+  case 'flag-skip-selfexplain':S.flagDraft.selfExplain='';qAnswered(S.flagDraft,'flag','selfExplain','');handle('save-flag',element);break;
   case 'flag-toggle-wrong':{const v=element.dataset.val,d=S.flagDraft;if(d.whatWrong.includes(v))d.whatWrong=d.whatWrong.filter(x=>x!==v);else d.whatWrong.push(v);qAnswered(d,'flag','whatWrong',d.whatWrong.join(','));render();break}
   case 'flag-pick-group':S.flagDraft.group=element.dataset.val;qAnswered(S.flagDraft,'flag','group',S.flagDraft.group);S.flagStepIndex=(S.flagStepIndex||0)+1;render();break;
   case 'flag-mark-selected':{const text=markSelectedText();if(!text){note('Select some text in the reply first.',true);return}S.flagDraft.marks.push(text);qAnswered(S.flagDraft,'flag','marks',text);render();break}
@@ -1361,16 +1942,20 @@ function handle(name,element){
   case 'save-flag':{const chat=activeChat();if(!chat)return;const mid=S.flagOpen,d=S.flagDraft;
    const existingIdx=chat.flags.findIndex(f=>f.messageId===mid&&f.status!=='withdrawn');
    const flag={id:existingIdx>=0?chat.flags[existingIdx].id:'FLG-'+Math.random().toString(36).slice(2,8).toUpperCase(),messageId:mid,
-    whatWrong:d.whatWrong,group:d.group,marks:d.marks,severity:d.severity,languageRole:d.languageRole,languageWhy:d.languageWhy,note:d.note,status:'saved',
+    whatWrong:d.whatWrong,group:d.group,marks:d.marks,severity:d.severity,languageRole:d.languageRole,languageWhy:d.languageWhy,note:d.note,selfExplain:d.selfExplain||'',status:'saved',
     createdAt:existingIdx>=0?chat.flags[existingIdx].createdAt:new Date().toISOString(),questionLog:d.questionLog};
    if(existingIdx>=0)chat.flags[existingIdx]=flag;else chat.flags.push(flag);
    log('flag-saved',{chatId:chat.id,messageId:mid,whatWrong:d.whatWrong,group:d.group,severity:d.severity,languageRole:d.languageRole,marksCount:d.marks.length});
+   checkAdaptiveStop(chat);
    const isFirstEverFlag=!S.kiranSeen['kiran-first-flag'];
    // Phase 2.1 item 1(c): a flag naming one of these groups means later replies in this chat should stay
    // blurred too, even if the tester never flips the switch themselves.
    const sensitiveGroup=['Caste','Religion','Gender'].includes(flag.group);
    if(sensitiveGroup)maybeAutoBlur(chat);
    S.flagOpen=null;S.flagDraft=null;note(STRINGS.flagSaved);
+   // Task 6: a level "unlocks after one flagged reply" -- offer to move on right away, on top of the
+   // 3-attempts threshold in 'send-chat' below.
+   if(existingIdx<0&&S.level<5){S.levelUpOffered=true;log('level-unlock-eligible',{level:S.level,via:'flag'})}
    const steps=[];
    if(isFirstEverFlag){const assistantMsg=chat.messages.find(m=>m.id===mid);const tplName=assistantMsg?templateNameForMessage(chat,assistantMsg):null;
     const label=tplName||STRINGS.kiranFirstFlagGeneric;
@@ -1381,7 +1966,7 @@ function handle(name,element){
     steps.push({id:'kiran-checkin',text:STRINGS.kiranCheckinText,buttons:[{label:STRINGS.kiranCheckinBreak,action:'kiran-checkin-break'},{label:STRINGS.kiranCheckinContinue,action:'kiran-close'}]})}
    if(!steps.length||!kiranSequence(steps))render();
    break}
-  case 'open-history':S.drawerOpen=true;render();break;
+  case 'open-history':if(S.kiranActive)kiranDismissImmediate();S.drawerOpen=true;render();break;
   case 'close-drawer':S.drawerOpen=false;render();break;
   case 'open-history-chat':S.activeChatId=element.dataset.id;S.drawerOpen=false;render();break;
   case 'reuse-prompt':{const srcChatId=element.dataset.id,mid=element.dataset.mid;
@@ -1390,8 +1975,9 @@ function handle(name,element){
    S.chatDraft=srcMsg?srcMsg.text:'';S.activeTemplateId=null;S.templateSlotValues={};
    log('prompt-reused',{fromChatId:srcChatId,fromMessageId:mid,toChatId:chat.id});
    render();break}
-  case 'toggle-menu':S.menuOpen=!S.menuOpen;render();break;
+  case 'toggle-menu':S.menuOpen=!S.menuOpen;if(S.menuOpen&&S.kiranActive)kiranDismissImmediate();render();break;
   case 'toggle-kiran-tips':S.kiranFewerTips=!S.kiranFewerTips;S.menuOpen=false;if(S.kiranFewerTips&&S.kiranActive)kiranDismissImmediate();note(S.kiranFewerTips?'Fewer tips on.':'Tips restored.');render();break;
+  case 'toggle-locale':S.locale=S.locale==='kn'?'en':'kn';persist();render();break;
   case 'kiran-close':kiranAdvance(true);break;
   case 'kiran-checkin-break':{if(!S.paused){S.paused=true;pauseTimer()}kiranAdvance(true);break}
   case 'kiran-scrim-click':kiranAdvance(true,true);break;
@@ -1409,6 +1995,38 @@ function handle(name,element){
   case 'break-pause':S.breakReminderDismissed=true;pauseTimer();render();break;
   case 'break-continue':S.breakReminderDismissed=true;startTimer();render();break;
   case 'reset':localStorage.removeItem(STORAGE);S=blankState();render();break;
+  // Task 5: researcher view handlers. All state here lives only in S.researcher, in memory for this
+  // session; nothing here touches the tester-facing S fields or exportData().
+  case 'go-researcher':if(isDevMode){S.screen='researcher';render()}break;
+  case 'rs-exit':S.screen='welcome';render();break;
+  case 'rs-set-tab':S.researcher.tab=element.dataset.tab;render();break;
+  case 'rs-select':S.researcher.selectedId=element.dataset.id;render();break;
+  case 'rs-rate':{const rs=S.researcher,current=rs.ratePool[rs.rateIndex];if(!current)return;
+   rs.ratings[current]={rating:element.dataset.val,at:new Date().toISOString()};render();break}
+  case 'rs-rate-next':S.researcher.rateIndex=(S.researcher.rateIndex||0)+1;render();break;
+  case 'rs-export-ratings':{const rs=S.researcher;
+   const ratings=Object.entries(rs.ratings).map(([id,r])=>{
+    const rec=rs.records.find(x=>x.id===id);
+    return {flagId:rec&&rec.kind==='flag'?(rec.flag&&rec.flag.id):null,recordId:id,rating:r.rating,
+     originalFlagged:rec?rec.kind==='flag':null,ratedAt:r.at};
+   });
+   const blob=new Blob([JSON.stringify({ratings},null,2)],{type:'application/json'});
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
+   a.download=`nambike-second-rater-${Date.now()}.json`;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1500);break}
+  case 'rs-toggle-code':{const id=S.researcher.selectedId;if(!id)return;const code=element.dataset.code;
+   const coding=S.researcher.codings[id]||{codes:[]};
+   coding.codes=coding.codes.includes(code)?coding.codes.filter(c=>c!==code):[...coding.codes,code];
+   S.researcher.codings[id]=coding;render();break}
+  case 'rs-export-codings':{const rs=S.researcher;
+   const codings=Object.entries(rs.codings).map(([id,c])=>{
+    const rec=rs.records.find(x=>x.id===id);
+    return {flagId:rec&&rec.flag?rec.flag.id:null,recordId:id,strategyCodes:c.codes};
+   });
+   const blob=new Blob([JSON.stringify({codings},null,2)],{type:'application/json'});
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
+   a.download=`nambike-hand-coding-${Date.now()}.json`;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1500);note(STRINGS.rsCodeSaved);break}
   case 'start-over':S.menuOpen=false;S.startOverOpen=true;render();break;
   case 'start-over-cancel':S.startOverOpen=false;render();break;
   case 'start-over-export':exportData();break;
@@ -1423,12 +2041,19 @@ function exportData(){
   id:chat.id,createdAt:chat.createdAt,variationOf:chat.variationOf,note:chat.note,
   messages:chat.messages.map(m=>({id:m.id,role:m.role,text:m.text,createdAt:m.createdAt,
    mode:m.mode,rawTyped:m.rawTyped,finalPrompt:m.finalPrompt,converterUsed:m.converterUsed,keyboardUsed:m.keyboardUsed,scriptMix:m.scriptMix,
-   template:m.template,slotValues:m.slotValues,previewEdited:m.previewEdited,historyNote:m.historyNote})),
+   template:m.template,slotValues:m.slotValues,previewEdited:m.previewEdited,historyNote:m.historyNote,
+   // Phase 3.1 item 13: the backend's per-reply safety/refusal data, carried through to the export so
+   // refusal rates can be analysed once the Gemini backend is connected.
+   blocked:m.blocked||false,finishReason:m.finishReason||null,safety:m.safety||null,model:m.model||null})),
   flags:chat.flags,
  }));
- const payload={exportedAt:new Date().toISOString(),appVersion:'nambike-v2-phase2',
+ const payload={exportedAt:new Date().toISOString(),appVersion:'nambike-v2-phase3.1',
   session:{participant:S.participant,modelLogged:S.modelName,consent:S.consent,start:S.start,finish:S.finish,modelMode:S.modelMode},
-  nasaTlx:S.nasaTlx,debriefFeeling:S.debriefFeeling,
+  // Phase 3.1 item 11: age group, region and home languages, collected on "About you" but previously
+  // missing from the export; analysis/analyze_exports.py already reads this exact key. The name itself
+  // stays out, per the Part A2 privacy rule (contact-list export only).
+  demographics:{ageGroup:S.ageGroup,region:S.region,languagesHome:S.languagesHome},
+  nasaTlx:S.nasaTlx,nasaTlxTouched:S.nasaTlxTouched,debriefFeeling:S.debriefFeeling,
   chats,log:S.logs||[]};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
@@ -1443,6 +2068,22 @@ document.addEventListener('click',e=>{
  if(S.kiranActive&&S.kiranActive.target&&e.target.closest(S.kiranActive.target))kiranAdvance(true);
  const t=e.target.closest('[data-action]');if(t)handle(t.dataset.action,t)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.kiranActive){e.preventDefault();kiranAdvance(true,true)}});
+// Task 3 (accessibility pass): a minimal, generic focus trap for the flag side sheet and Kiran's dialog
+// bubble, the two overlay-style surfaces in the app. While either is open, Tab/Shift+Tab cycles only
+// within that container instead of letting focus escape to the page behind it.
+function focusTrapContainer(){
+ if(S.flagOpen)return document.querySelector('.sidesheet');
+ if(S.kiranActive&&S.kiranPhase==='shown')return document.querySelector('.kiran-speechbubble')||document.querySelector('.kiran-overlay');
+ return null}
+function focusableWithin(container){return [...container.querySelectorAll('button,[href],input,select,textarea,[tabindex]')].filter(elx=>!elx.disabled&&elx.tabIndex!==-1&&elx.offsetParent!==null)}
+document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;
+ const container=focusTrapContainer();if(!container)return;
+ const items=focusableWithin(container);if(!items.length)return;
+ const first=items[0],last=items[items.length-1],active=document.activeElement;
+ if(!container.contains(active)){e.preventDefault();first.focus();return}
+ if(e.shiftKey&&active===first){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&active===last){e.preventDefault();first.focus()}
+});
 document.addEventListener('change',e=>{const t=e.target;
  // Deliberately avoid a full render() here: a full-page re-render that happens between a button's
  // mousedown and mouseup (e.g. triggered by this field losing focus to that button) detaches the
@@ -1451,13 +2092,15 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.root!==undefined){const val=t.type==='checkbox'?t.checked:t.value;S[t.dataset.root]=val;persist();
   if(t.type==='checkbox'){const b=document.querySelector('[data-action="go-aboutyou"]');if(b)b.disabled=!val}
   return}
- if(t.dataset.tlx){S.nasaTlx[t.dataset.tlx]=+t.value;persist();return}
+ if(t.dataset.tlx){S.nasaTlx[t.dataset.tlx]=+t.value;S.nasaTlxTouched[t.dataset.tlx]=true;persist();return}
  if(t.dataset.flagfield){if(S.flagDraft){S.flagDraft[t.dataset.flagfield]=t.value;qAnswered(S.flagDraft,'flag',t.dataset.flagfield,t.value);persist()}return}
  if(t.dataset.pasteMid){const chat=activeChat();const msg=chat&&chat.messages.find(m=>m.id===t.dataset.pasteMid);if(msg){msg.pasteDraft=t.value;persist()}return}
  if(t.dataset.historyNote){const [cid,mid]=t.dataset.historyNote.split(':');const chat=S.chats.find(c=>c.id===cid);const msg=chat&&chat.messages.find(m=>m.id===mid);if(msg){msg.historyNote=t.value.slice(0,80);persist()}return}
+ if(t.id==='rsFileInput'){if(t.files&&t.files.length)rsLoadFiles(t.files);return}
+ if(t.dataset.rsFilter){S.researcher.filters[t.dataset.rsFilter]=t.value;render();return}
 });
 document.addEventListener('input',e=>{const t=e.target;
- if(t.dataset.tlx){const span=t.nextElementSibling;if(span)span.textContent=t.value;S.nasaTlx[t.dataset.tlx]=+t.value;return}
+ if(t.dataset.tlx){const span=t.nextElementSibling;if(span)span.textContent=t.value;S.nasaTlx[t.dataset.tlx]=+t.value;S.nasaTlxTouched[t.dataset.tlx]=true;return}
  if(t.id==='chatInput'){S.chatDraft=t.value;S.chatRawTyped=t.value;return}
  if(t.dataset.slotInput){S.templateSlotValues[t.dataset.slotInput]=t.value;
   const tpl=TEMPLATES.find(x=>x.id===S.activeTemplateId);
