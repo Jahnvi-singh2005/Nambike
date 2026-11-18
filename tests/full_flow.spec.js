@@ -5,7 +5,14 @@ const path = require('path');
 const { test, expect } = require('@playwright/test');
 const Ajv = require('ajv');
 const schema = require('./export.schema.json');
-const { openApp, assertNoPageScroll, assertNoDashPunctuation, completeOnboarding, dismissKiranIfAny } = require('./helpers');
+const { openApp, assertNoPageScroll, assertNoDashPunctuation, completeOnboarding, dismissKiranIfAny, BACKGROUND_ANSWERS } = require('./helpers');
+
+async function answerRegionAndBackground(page) {
+  await page.selectOption('#regionSelect', 'bengaluru');
+  for (const [key, val] of BACKGROUND_ANSWERS) {
+    await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
+  }
+}
 
 const ajv = new Ajv({ allowUnionTypes: true, strict: false });
 const validateExport = ajv.compile(schema);
@@ -27,7 +34,7 @@ async function readExportPayload(page) {
     return {
       exportedAt: new Date().toISOString(), appVersion: 'nambike-v2-phase3.1',
       session: { participant: S.participant, modelLogged: S.modelName, consent: S.consent, start: S.start, finish: S.finish, modelMode: S.modelMode },
-      demographics: { ageGroup: S.ageGroup, region: S.region, languagesHome: S.languagesHome },
+      demographics: { ageGroup: S.ageGroup, region: S.region, background: S.background },
       nasaTlx: S.nasaTlx, nasaTlxTouched: S.nasaTlxTouched, debriefFeeling: S.debriefFeeling,
       chats, log: S.logs || [],
     };
@@ -74,7 +81,7 @@ test.describe('Demo skip at every step', () => {
       await page.check('input[data-root="consent"]');
       await page.click('[data-action="go-aboutyou"]');
       await page.click('[data-action="pick-age"][data-val="25-34"]');
-      await page.click('[data-action="pick-region"][data-val="bengaluru"]');
+      await answerRegionAndBackground(page);
       await page.click('[data-action="go-code"]');
       await page.click('[data-action="go-demo-from-code"]');
       await dismissKiranIfAny(page); // greet -> send
@@ -272,7 +279,7 @@ test.describe('Export contents', () => {
     await page.click('[data-action="go-aboutyou"]');
     await page.fill('#participantName', 'Test Participant Name');
     await page.click('[data-action="pick-age"][data-val="25-34"]');
-    await page.click('[data-action="pick-region"][data-val="bengaluru"]');
+    await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
     const payload = await readExportPayload(page);
     const serialized = JSON.stringify(payload);

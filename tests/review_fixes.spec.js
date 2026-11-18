@@ -1,7 +1,7 @@
 // Regression tests for REVIEW_FIXES_PROMPT.md, written after reviewing the autonomous-queue branch.
 'use strict';
 const { test, expect } = require('@playwright/test');
-const { openApp, dismissKiranIfAny } = require('./helpers');
+const { openApp, dismissKiranIfAny, BACKGROUND_ANSWERS } = require('./helpers');
 
 // Drives welcome -> about you -> code -> demo WITHOUT dismissing the demo's "greet" tip (unlike
 // tests/helpers.js's completeOnboarding, which always clears it) -- these tests need that tip still open.
@@ -9,7 +9,10 @@ async function toDemoWithGreetTipOpen(page) {
   await page.check('input[data-root="consent"]');
   await page.click('[data-action="go-aboutyou"]');
   await page.click('[data-action="pick-age"][data-val="25-34"]');
-  await page.click('[data-action="pick-region"][data-val="bengaluru"]');
+  await page.selectOption('#regionSelect', 'bengaluru');
+  for (const [key, val] of BACKGROUND_ANSWERS) {
+    await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
+  }
   await page.click('[data-action="go-code"]');
   await page.click('[data-action="go-demo-from-code"]');
   await page.locator('.kiran-speechbubble').waitFor({ state: 'visible', timeout: 2000 });
@@ -80,7 +83,10 @@ test.describe('Review fix 3: participant code screen matches the welcome/about-y
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
     await page.click('[data-action="pick-age"][data-val="25-34"]');
-    await page.click('[data-action="pick-region"][data-val="bengaluru"]');
+    await page.selectOption('#regionSelect', 'bengaluru');
+    for (const [key, val] of BACKGROUND_ANSWERS) {
+      await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
+    }
     await page.click('[data-action="go-code"]');
     await expect(page.locator('main.entry')).toHaveCount(0);
     await expect(page.locator('.brand-tagline')).toHaveCount(0);

@@ -21,11 +21,21 @@
     },
     "demographics": {
       "type": "object",
-      "required": ["ageGroup", "region", "languagesHome"],
+      "required": ["ageGroup", "region", "background"],
       "properties": {
         "ageGroup": { "type": "string" },
         "region": { "type": "string" },
-        "languagesHome": { "type": "array", "items": { "type": "string" } }
+        "background": {
+          "type": "object",
+          "required": ["aiUseFreq", "aiKannadaFreq", "redTeamExperience", "computingBackground", "kannadaTypingComfort"],
+          "properties": {
+            "aiUseFreq": { "type": "string" },
+            "aiKannadaFreq": { "type": "string" },
+            "redTeamExperience": { "type": "string" },
+            "computingBackground": { "type": "string" },
+            "kannadaTypingComfort": { "type": "string" }
+          }
+        }
       }
     },
     "nasaTlx": {

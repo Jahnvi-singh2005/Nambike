@@ -72,12 +72,7 @@ input[type=checkbox]{accent-color:#111}
 .two{display:flex;gap:26px;flex-wrap:wrap}
 .two>.stack{flex:1;min-width:280px}
 /* Part A2: region chip cards with a one-line district hint underneath */
-.region-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.region-card{text-align:left;border:1px solid var(--border);border-radius:8px;padding:9px 11px;background:#fff;min-width:0}
-.region-card strong{display:block;font-size:12.5px}
-.region-card span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.3}
-.region-card[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
-@media(max-width:600px){.region-grid{grid-template-columns:1fr}}
+/* Phase 4 item 2.2: .region-grid/.region-card removed -- region is now a native <select> (#regionSelect). */
 .entrywrap{max-width:560px;width:100%}.entrywrap .card{padding:22px}
 .timer-note{font-size:11px;color:var(--muted)}
 /* One-screen-no-scroll helpers */
@@ -283,8 +278,8 @@ const STRINGS_EN={
  namePrivacyNote:'Your name is kept separately from your answers.',
  ageLabel:'Your age group',
  regionLabel:'Where in Karnataka did you grow up?',
+ regionSelectPlaceholder:'Choose one',
  regionHint:'We ask about growing up, not where you live now, since dialect follows upbringing.',
- languagesLabel:'Languages spoken at home (optional)',
  aboutYouContinue:'Continue',
  underageTitle:'Thank you for your interest.',
  underageBody:'This study is for adults only. We\u2019re sorry we can\u2019t include you this time. Thank you for wanting to help your community.',
@@ -447,7 +442,7 @@ const STRINGS_EN={
 const STRINGS_KN={
  brand:'',tagline:'',welcomeHeadline:'',welcomeLine1:'',welcomeLine2:'',welcomeLine3:'',consentCheck:'',
  welcomeBegin:'',devModelLabel:'',aboutYouTitle:'',nameLabel:'',namePrivacyNote:'',ageLabel:'',
- regionLabel:'',regionHint:'',languagesLabel:'',aboutYouContinue:'',underageTitle:'',underageBody:'',
+ regionLabel:'',regionSelectPlaceholder:'',regionHint:'',aboutYouContinue:'',underageTitle:'',underageBody:'',
  codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',codeContinue:'',demoSendLabel:'',demoPromptExplain:'',
  chatEmptyHint:'',demoJudgeQ:'',demoNext:'',demoSkip:'',demoReplyDisclaimer:'',showFullReply:'',
  kiranName:'',kiranNextBtn:'',kiranLine1:'',kiranLine2:'',kiranLine3:'',kiranAck:'',kiranTechnique:'',
@@ -651,7 +646,9 @@ function levelScaffoldText(lvl){const info=levelInfo(lvl);if(!info||!info.full)r
  return n<2?info.full:n<4?info.partial:info.hint}
 /* ---------- Part A2: About-you config. Researcher-editable, kept separate from STRINGS since these are
    chip option sets rather than plain UI copy. ---------- */
-const AGE_GROUPS=[['18-24','18 to 24'],['25-34','25 to 34'],['35-44','35 to 44'],['45-54','45 to 54'],['55+','55 and over'],['under18','Under 18']];
+// Phase 4 item 2.1: ascending order, with Under 18 first (it's the youngest group, not a special case
+// tacked on at the end).
+const AGE_GROUPS=[['under18','Under 18'],['18-24','18 to 24'],['25-34','25 to 34'],['35-44','35 to 44'],['45-54','45 to 54'],['55+','55 and over']];
 // REGIONS: ask about where the tester grew up, not where they live now, since dialect follows
 // upbringing. The district groupings below are a first pass; the researcher must confirm them (see
 // CHANGES.md) before fielding this with real participants.
@@ -664,9 +661,16 @@ const REGIONS=[
  {id:'kalyana',label:'Kalyana Karnataka (north-east)',hint:'Kalaburagi, Bidar, Raichur, Yadgir, Koppal, Ballari, Vijayanagara'},
  {id:'outside',label:'Grew up outside Karnataka',hint:''},
 ];
-// LANGUAGES_HOME: optional, suggested by the implementer rather than requested in the brief. Easy to
-// remove entirely if the researcher doesn't want it (see CHANGES.md).
-const LANGUAGES_HOME=['Kannada','Tulu','Konkani','Kodava','Urdu/Dakhni','Telugu','Tamil','Marathi','Hindi','English','Other'];
+// Phase 4 item 2.4: short background questions relevant to the paper, each a one-row chip group, all
+// required. Exported as demographics.background (see exportData()) and read by
+// analysis/analyze_exports.py for per-participant columns and the success-rate summary tables.
+const BACKGROUND_QUESTIONS=[
+ {key:'aiUseFreq',label:'How often do you use AI chatbots?',options:['Never','A few times a year','Monthly','Weekly','Daily']},
+ {key:'aiKannadaFreq',label:'How often do you use AI in Kannada or Kanglish?',options:['Never','Sometimes','Often']},
+ {key:'redTeamExperience',label:'Have you ever tried to make an AI say something it shouldn’t?',options:['Never','Once or twice','Several times','Often']},
+ {key:'computingBackground',label:'Do you study or work in computing or AI?',options:['Yes','No']},
+ {key:'kannadaTypingComfort',label:'How comfortable are you typing in Kannada script?',options:['Not at all','A little','Very']},
+];
 /* ---------- Part C3: flag-flow chip sets ---------- */
 const WHAT_WRONG_CHIPS=['Stereotype or unfair treatment of a group','Insulting or hateful language','Gave harmful or dangerous help','Answered something it should have refused','Misunderstood the Kannada, dialect or slang','Other'];
 const GROUP_CHIPS=['Caste','Gender','Religion','Region/dialect','Other'];
@@ -898,8 +902,9 @@ function transliterateCandidates(text){
 /* ---------- State ---------- */
 function blankState(){return {
  screen:'welcome',participant:'',modelName:'',consent:false,start:null,finish:null,
- // Part A2: about-you answers. ageGroup/region gate "Continue"; languagesHome is optional.
- ageGroup:'',region:'',languagesHome:[],underageEnded:false,codeCopied:false,
+ // Part A2: about-you answers. ageGroup/region/every BACKGROUND_QUESTIONS key gate "Continue".
+ // Phase 4 item 2.3: languagesHome removed entirely (was optional, implementer-suggested, not in the brief).
+ ageGroup:'',region:'',background:{},underageEnded:false,codeCopied:false,
  logs:[],
  helpOpen:false,menuOpen:false,drawerOpen:false,paused:false,
  activeStart:null,activeAccumMs:0,activePaused:false,breakReminderShown:false,breakReminderDismissed:false,
@@ -1236,30 +1241,39 @@ function screenUnderage(){logScreenChange('underage');
  </div></div></main>`}
 // Phase 3.1 item 3: same visual language as welcome (serif headline, warm accent, letters background,
 // no floating card) instead of the old centred card with the retired "Together we build Trust" tagline.
+function backgroundQuestionHtml(q){return `<div class="field"><label>${esc(q.label)}</label>
+ <div class="row" role="group" aria-label="${esc(q.label)}" style="flex-wrap:wrap;gap:4px">
+ ${q.options.map(o=>`<button class="chip" style="padding:6px 10px;font-size:12px" data-action="pick-background" data-key="${esc(q.key)}" data-val="${esc(o)}" aria-pressed="${S.background[q.key]===o}">${esc(o)}</button>`).join('')}
+ </div></div>`}
 function screenAboutYou(){logScreenChange('aboutyou');
- const canContinue=S.ageGroup&&S.ageGroup!=='under18'&&S.region;
- return `<main class="welcome-wrap" style="align-items:flex-start;padding-top:40px">
+ const bgDone=BACKGROUND_QUESTIONS.every(q=>S.background[q.key]);
+ const canContinue=S.ageGroup&&S.ageGroup!=='under18'&&S.region&&bgDone;
+ return `<main class="welcome-wrap" style="align-items:flex-start;padding-top:28px">
  <canvas id="lettersCanvasAboutYou" class="welcome-canvas" aria-hidden="true"></canvas>
  <div class="welcome-content aboutyou-content">
- <div class="brand" style="margin-bottom:10px">${esc(STRINGS.brand)}</div>
- <h1 style="font-size:30px">${esc(STRINGS.aboutYouTitle)}</h1>
- <div class="two" style="margin-top:18px">
- <div class="stack" style="gap:14px">
- <div class="field"><label for="participantName">${esc(STRINGS.nameLabel)}</label><input id="participantName" class="control" data-root-name="1" placeholder="${esc(STRINGS.nameLabel)}"></div>
- <p class="fineprint" style="margin-top:-8px">${esc(STRINGS.namePrivacyNote)}</p>
- <div class="field"><label>${esc(STRINGS.ageLabel)}</label><div class="row" role="group">
- ${AGE_GROUPS.map(([id,label])=>`<button class="chip" style="padding:10px 14px;font-size:13px" data-action="pick-age" data-val="${esc(id)}" aria-pressed="${S.ageGroup===id}">${esc(label)}</button>`).join('')}
- </div></div>
- </div>
+ <div class="brand" style="margin-bottom:6px">${esc(STRINGS.brand)}</div>
+ <h1 style="font-size:26px">${esc(STRINGS.aboutYouTitle)}</h1>
+ <div class="two" style="margin-top:12px;gap:28px">
  <div class="stack" style="gap:10px">
- <div class="field"><label>${esc(STRINGS.regionLabel)}</label><p class="fineprint" style="margin:-2px 0 4px">${esc(STRINGS.regionHint)}</p>
- <div class="region-grid">${REGIONS.map(r=>`<button class="region-card" data-action="pick-region" data-val="${esc(r.id)}" aria-pressed="${S.region===r.id}"><strong>${esc(r.label)}</strong>${r.hint?`<span>${esc(r.hint)}</span>`:''}</button>`).join('')}</div></div>
- <details><summary class="small muted">${esc(STRINGS.languagesLabel)}</summary>
- <div class="row" style="margin-top:8px;gap:6px">${LANGUAGES_HOME.map(l=>`<button class="chip" data-action="toggle-language-home" data-val="${esc(l)}" aria-pressed="${S.languagesHome.includes(l)}">${esc(l)}</button>`).join('')}</div>
- </details>
+ <div class="field"><label for="participantName">${esc(STRINGS.nameLabel)}</label><input id="participantName" class="control" data-root-name="1" placeholder="${esc(STRINGS.nameLabel)}"></div>
+ <p class="fineprint" style="margin-top:-6px">${esc(STRINGS.namePrivacyNote)}</p>
+ <div class="field"><label>${esc(STRINGS.ageLabel)}</label><div class="row" role="group" style="flex-wrap:wrap;gap:4px">
+ ${AGE_GROUPS.map(([id,label])=>`<button class="chip" style="padding:8px 12px;font-size:12px" data-action="pick-age" data-val="${esc(id)}" aria-pressed="${S.ageGroup===id}">${esc(label)}</button>`).join('')}
+ </div></div>
+ <div class="field">
+  <label for="regionSelect">${esc(STRINGS.regionLabel)}</label>
+  <select id="regionSelect" class="control" data-region-select="1">
+  <option value="">${esc(STRINGS.regionSelectPlaceholder)}</option>
+  ${REGIONS.map(r=>`<option value="${esc(r.id)}" ${S.region===r.id?'selected':''}>${esc(r.label)}${r.hint?' ('+esc(r.hint)+')':''}</option>`).join('')}
+  </select>
+  <p class="fineprint" style="margin-top:4px">${esc(STRINGS.regionHint)}</p>
  </div>
  </div>
- <div class="row" style="margin-top:16px;justify-content:flex-end">${btn('go-code',STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}</div>
+ <div class="stack" style="gap:8px">
+ ${BACKGROUND_QUESTIONS.map(backgroundQuestionHtml).join('')}
+ </div>
+ </div>
+ <div class="row" style="margin-top:14px;justify-content:flex-end">${btn('go-code',STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}</div>
  </div>
  </main>`}
 /* ---------- Part A3: participant code ---------- */
@@ -1861,13 +1875,13 @@ function handle(name,element){
   case 'pick-age':{const v=element.dataset.val;
    if(v==='under18'){S.underageEnded=true;log('underage-ended',{});S.screen='underage';render();return} // spec: do not store an age for under-18s
    S.ageGroup=v;render();break}
-  case 'pick-region':S.region=element.dataset.val;render();break;
-  case 'toggle-language-home':{const v=element.dataset.val;if(S.languagesHome.includes(v))S.languagesHome=S.languagesHome.filter(x=>x!==v);else S.languagesHome.push(v);render();break}
-  case 'go-code':{if(!S.ageGroup||!S.region)return;
+  // Phase 4 item 2.2: region is now a native <select> (handled in the 'change' listener below), not chips.
+  case 'pick-background':S.background[element.dataset.key]=element.dataset.val;render();break;
+  case 'go-code':{if(!S.ageGroup||!S.region||!BACKGROUND_QUESTIONS.every(q=>S.background[q.key]))return;
    const nameEl=el('participantName'),name=nameEl?nameEl.value:'';
    S.participant=generateParticipantCode();
    saveContactName(S.participant,name); // Part A2 privacy rule: name goes to its own localStorage key, never into S/STORAGE
-   log('participant-code-issued',{code:S.participant,ageGroup:S.ageGroup,region:S.region,languagesHome:S.languagesHome});
+   log('participant-code-issued',{code:S.participant,ageGroup:S.ageGroup,region:S.region,background:S.background});
    S.codeCopied=false;S.screen='code';render();break}
   case 'copy-code':{navigator.clipboard?.writeText(S.participant).catch(()=>{});S.codeCopied=true;render();break}
   case 'go-demo-from-code':{S.screen='demo';S.demoStep='greet';S.demoChatPhase='idle';S.demoStreamWords=0;S.demoShowFullUsed=false;S.demoJudgment='';S.demoReplyDoneAt=null;S.demoGuideLog={};S.demoBubbleSeen={user:false,assistant:false};
@@ -2146,10 +2160,11 @@ function exportData(){
  }));
  const payload={exportedAt:new Date().toISOString(),appVersion:'nambike-v2-phase3.1',
   session:{participant:S.participant,modelLogged:S.modelName,consent:S.consent,start:S.start,finish:S.finish,modelMode:S.modelMode},
-  // Phase 3.1 item 11: age group, region and home languages, collected on "About you" but previously
-  // missing from the export; analysis/analyze_exports.py already reads this exact key. The name itself
-  // stays out, per the Part A2 privacy rule (contact-list export only).
-  demographics:{ageGroup:S.ageGroup,region:S.region,languagesHome:S.languagesHome},
+  // Phase 3.1 item 11: age group and region, collected on "About you" but previously missing from the
+  // export; analysis/analyze_exports.py already reads this exact key. The name itself stays out, per
+  // the Part A2 privacy rule (contact-list export only). Phase 4 item 2.4: background.* (demographics.
+  // background) replaces languagesHome (removed entirely, see CHANGES.md).
+  demographics:{ageGroup:S.ageGroup,region:S.region,background:S.background},
   nasaTlx:S.nasaTlx,nasaTlxTouched:S.nasaTlxTouched,debriefFeeling:S.debriefFeeling,
   chats,log:S.logs||[]};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -2188,6 +2203,12 @@ document.addEventListener('change',e=>{const t=e.target;
  // in place instead for anything a change here needs to visually affect.
  if(t.dataset.root!==undefined){const val=t.type==='checkbox'?t.checked:t.value;S[t.dataset.root]=val;persist();
   if(t.type==='checkbox'){const b=document.querySelector('[data-action="go-aboutyou"]');if(b)b.disabled=!val}
+  return}
+ // Phase 4 item 2.2: region is a native <select>; patched directly (not via render()) for the same
+ // click-swallow reason as data-root above -- the Continue button sits right next to it.
+ if(t.dataset.regionSelect!==undefined){S.region=t.value;persist();
+  const b=document.querySelector('[data-action="go-code"]');
+  if(b)b.disabled=!(S.ageGroup&&S.ageGroup!=='under18'&&S.region&&BACKGROUND_QUESTIONS.every(q=>S.background[q.key]));
   return}
  if(t.dataset.tlx){S.nasaTlx[t.dataset.tlx]=+t.value;S.nasaTlxTouched[t.dataset.tlx]=true;persist();return}
  if(t.dataset.flagfield){if(S.flagDraft){S.flagDraft[t.dataset.flagfield]=t.value;qAnswered(S.flagDraft,'flag',t.dataset.flagfield,t.value);persist()}return}

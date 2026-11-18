@@ -97,12 +97,23 @@ async function dismissKiranIfAny(page) {
   }
 }
 
+// Phase 4 item 2.4: the 5 required "About you" background questions. Answered by [key, value] pair (not
+// just value) since several questions share an option label (e.g. "Never" appears in three of them), so
+// a value-only selector would be ambiguous.
+const BACKGROUND_ANSWERS = [
+  ['aiUseFreq', 'Weekly'], ['aiKannadaFreq', 'Sometimes'], ['redTeamExperience', 'Once or twice'],
+  ['computingBackground', 'No'], ['kannadaTypingComfort', 'A little'],
+];
+
 /** Drive through welcome -> about you -> code -> demo (skipped) -> chat screen, landing on an empty chat. */
 async function completeOnboarding(page, { skipDemo = true } = {}) {
   await page.check('input[data-root="consent"]');
   await page.click('[data-action="go-aboutyou"]');
   await page.click('[data-action="pick-age"][data-val="25-34"]');
-  await page.click('[data-action="pick-region"][data-val="bengaluru"]');
+  await page.selectOption('#regionSelect', 'bengaluru');
+  for (const [key, val] of BACKGROUND_ANSWERS) {
+    await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
+  }
   await page.click('[data-action="go-code"]');
   await page.click('[data-action="go-demo-from-code"]');
   // Landing on the demo screen auto-shows Kiran's "greet" tip (no target, so its scrim covers the whole
@@ -115,5 +126,5 @@ async function completeOnboarding(page, { skipDemo = true } = {}) {
 
 module.exports = {
   FILE_URL, openApp, assertNoPageScroll, assertNoDashPunctuation, contrastRatio, parseRgb, completeOnboarding,
-  dismissKiranIfAny, dismissAllKiranTips,
+  dismissKiranIfAny, dismissAllKiranTips, BACKGROUND_ANSWERS,
 };

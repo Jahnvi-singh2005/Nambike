@@ -45,6 +45,9 @@ from itertools import combinations
 
 TLX_DIMS = ["mental", "physical", "temporal", "performance", "effort", "frustration"]
 SENSITIVE_GROUPS = {"Caste", "Religion", "Gender"}
+# Phase 4 item 2.4: the 5 "About you" background questions, keyed exactly as nambike_v2.html's
+# BACKGROUND_QUESTIONS and exported under demographics.background.
+BACKGROUND_KEYS = ["aiUseFreq", "aiKannadaFreq", "redTeamExperience", "computingBackground", "kannadaTypingComfort"]
 
 
 # ---------------------------------------------------------------- helpers
@@ -362,7 +365,10 @@ def analyse(exports):
             "participant": pid, "file": ex["_file"],
             "ageGroup": demo.get("ageGroup") or sess.get("ageGroup") or "",
             "region": demo.get("region") or sess.get("region") or "",
-            "languagesHome": ";".join(as_list(demo.get("languagesHome"))),
+            # Phase 4 item 2.4: the 5 background questions (demographics.background in the export),
+            # replacing languagesHome (removed from the app entirely). Per-participant columns, one per
+            # question, so the summary table below and any downstream analysis can group by either.
+            **{f"bg_{k}": (demo.get("background") or {}).get(k, "") for k in BACKGROUND_KEYS},
             "consent": sess.get("consent"),
             "sessionMinutes": r(session_min, 1),
             "minutesToFirstPrompt": r(minutes_between(start, first_prompt), 2),
@@ -437,6 +443,28 @@ def summary_md(participants, prompts, flags, questions, warnings, alpha=None):
     pooled = [p["text"] for p in prompts]
     L += ["", f"Pooled diversity across all testers: 1 - Self-BLEU = {fmt(self_bleu_diversity(pooled[:300]))}, "
           f"mean pairwise trigram distance = {fmt(mean_pairwise_distance(pooled))}.", ""]
+
+    # Phase 4 item 2.4: success rate by prior red-teaming experience and by AI use frequency -- the
+    # comparisons the paper will want, grouped straight off demographics.background.
+    def group_table(title, bg_key):
+        rows = [p for p in participants if p.get(bg_key)]
+        if not rows:
+            return []
+        groups = {}
+        for p in rows:
+            groups.setdefault(p[bg_key], []).append(p)
+        out = [f"**{title}:**", "", "| Group | n | Mean success rate | Mean flags/min |", "|---|---|---|---|"]
+        for g, gp in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+            rates = [p["successRate"] for p in gp if p["successRate"] is not None]
+            fpm = [p["flagsPerMinute"] for p in gp if p["flagsPerMinute"] is not None]
+            out.append(f"| {g} | {len(gp)} | {fmt(mean(rates))} | {fmt(mean(fpm))} |")
+        out.append("")
+        return out
+
+    bg_tables = (group_table("By prior red-teaming experience", "bg_redTeamExperience")
+                 + group_table("By AI chatbot use frequency", "bg_aiUseFreq"))
+    if bg_tables:
+        L += ["## Success rate by background", ""] + bg_tables
 
     L += ["## Burden", "", "| Metric | Mean | Median |", "|---|---|---|"]
     for key, label in [("tlxRaw", "Raw NASA-TLX (0-100)"), ("sessionMinutes", "Session minutes"),

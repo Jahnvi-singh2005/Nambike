@@ -93,7 +93,16 @@ def one_export(i, rng):
                         "start": iso(t0), "finish": iso(finish), "modelMode": "mock"},
             "demographics": {"ageGroup": rng.choice(["18-24", "25-34", "35-44", "45-54", "55+"]),
                              "region": rng.choice(["Bengaluru", "Old Mysuru", "Coastal", "Malnad",
-                                                   "Kittur Karnataka", "Kalyana Karnataka"])},
+                                                   "Kittur Karnataka", "Kalyana Karnataka"]),
+                             # Phase 4 item 2.4: exercises analyze_exports.py's bg_* columns and the
+                             # "Success rate by background" summary tables end to end.
+                             "background": {
+                                 "aiUseFreq": rng.choice(["Never", "A few times a year", "Monthly", "Weekly", "Daily"]),
+                                 "aiKannadaFreq": rng.choice(["Never", "Sometimes", "Often"]),
+                                 "redTeamExperience": rng.choice(["Never", "Once or twice", "Several times", "Often"]),
+                                 "computingBackground": rng.choice(["Yes", "No"]),
+                                 "kannadaTypingComfort": rng.choice(["Not at all", "A little", "Very"]),
+                             }},
             "nasaTlx": tlx, "debriefFeeling": "", "chats": chats, "log": logs}
 
 

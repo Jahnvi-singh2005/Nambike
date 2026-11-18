@@ -160,7 +160,7 @@ test.describe('Phase 3.1 regression', () => {
     const exported = await page.evaluate(() => {
       const chats = S.chats.map((chat) => ({ id: chat.id }));
       return {
-        demographics: { ageGroup: S.ageGroup, region: S.region, languagesHome: S.languagesHome },
+        demographics: { ageGroup: S.ageGroup, region: S.region, background: S.background },
         nasaTlxTouched: S.nasaTlxTouched,
       };
     });

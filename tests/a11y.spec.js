@@ -6,7 +6,14 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
-const { openApp, completeOnboarding, dismissKiranIfAny } = require('./helpers');
+const { openApp, completeOnboarding, dismissKiranIfAny, BACKGROUND_ANSWERS } = require('./helpers');
+
+async function answerRegionAndBackground(page) {
+  await page.selectOption('#regionSelect', 'bengaluru');
+  for (const [key, val] of BACKGROUND_ANSWERS) {
+    await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
+  }
+}
 
 // Scan with animations off: a transition mid-fade (Kiran's bubble pop-in, the empty-state fade-in) is at
 // partial opacity, which axe correctly flags as low contrast against its own final-state colors -- a
@@ -43,7 +50,7 @@ test.describe('Accessibility: no serious/critical axe violations', () => {
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
     await page.click('[data-action="pick-age"][data-val="25-34"]');
-    await page.click('[data-action="pick-region"][data-val="bengaluru"]');
+    await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
     await page.click('[data-action="go-demo-from-code"]');
     expect(await scan(page)).toEqual([]);
@@ -113,7 +120,7 @@ test.describe('Focus trapping', () => {
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
     await page.click('[data-action="pick-age"][data-val="25-34"]');
-    await page.click('[data-action="pick-region"][data-val="bengaluru"]');
+    await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
     await page.click('[data-action="go-demo-from-code"]'); // greet tip, no target -> full scrim
     await expect(page.locator('.kiran-speechbubble')).toBeVisible();
@@ -144,7 +151,7 @@ test.describe('Keyboard-only completion', () => {
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
     await page.click('[data-action="pick-age"][data-val="25-34"]');
-    await page.click('[data-action="pick-region"][data-val="bengaluru"]');
+    await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
     await page.click('[data-action="go-demo-from-code"]');
     await expect(page.locator('.kiran-speechbubble')).toBeVisible();

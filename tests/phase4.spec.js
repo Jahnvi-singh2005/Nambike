@@ -1,7 +1,7 @@
 // Regression tests for PHASE4_PROMPT.md, one describe block per numbered section.
 'use strict';
 const { test, expect } = require('@playwright/test');
-const { openApp, completeOnboarding, dismissAllKiranTips, assertNoPageScroll, assertNoDashPunctuation } = require('./helpers');
+const { openApp, completeOnboarding, dismissAllKiranTips, assertNoPageScroll, assertNoDashPunctuation, BACKGROUND_ANSWERS } = require('./helpers');
 
 test.describe('Phase 4 section 1: landing (welcome + consent)', () => {
   test('primary buttons are black (not the old brown/terracotta); secondary is white with a dark border', async ({ page }) => {
@@ -63,5 +63,51 @@ test.describe('Phase 4 section 1: landing (welcome + consent)', () => {
     await page.waitForTimeout(1200);
     const after = await check();
     expect(after.coverage.every((n) => n > 0)).toBe(true);
+  });
+});
+
+test.describe('Phase 4 section 2: About you', () => {
+  test('age groups are ascending, Under 18 first', async ({ page }) => {
+    await openApp(page);
+    await page.check('input[data-root="consent"]');
+    await page.click('[data-action="go-aboutyou"]');
+    const order = await page.evaluate(() => Array.from(document.querySelectorAll('[data-action="pick-age"]')).map((b) => b.dataset.val));
+    expect(order).toEqual(['under18', '18-24', '25-34', '35-44', '45-54', '55+']);
+  });
+
+  test('region is a single native <select>, with the district list in each option', async ({ page }) => {
+    await openApp(page);
+    await page.check('input[data-root="consent"]');
+    await page.click('[data-action="go-aboutyou"]');
+    await expect(page.locator('[data-action="pick-region"]')).toHaveCount(0); // old chip grid is gone
+    const select = page.locator('#regionSelect');
+    await expect(select).toBeVisible();
+    const optionText = await select.locator('option', { hasText: 'Coastal Karnataka' }).innerText();
+    expect(optionText).toContain('Dakshina Kannada');
+  });
+
+  test('"Languages spoken at home" is gone from the UI', async ({ page }) => {
+    await openApp(page);
+    await page.check('input[data-root="consent"]');
+    await page.click('[data-action="go-aboutyou"]');
+    await expect(page.locator('text=Languages spoken at home')).toHaveCount(0);
+  });
+
+  test('all 5 background questions are required to enable Continue, and fit without page scroll', async ({ page }) => {
+    await openApp(page);
+    await page.check('input[data-root="consent"]');
+    await page.click('[data-action="go-aboutyou"]');
+    await page.click('[data-action="pick-age"][data-val="25-34"]');
+    await page.selectOption('#regionSelect', 'bengaluru');
+    await assertNoPageScroll(page);
+    for (let i = 0; i < BACKGROUND_ANSWERS.length; i++) {
+      expect(await page.evaluate(() => document.querySelector('[data-action="go-code"]').disabled)).toBe(true);
+      const [key, val] = BACKGROUND_ANSWERS[i];
+      await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
+    }
+    expect(await page.evaluate(() => document.querySelector('[data-action="go-code"]').disabled)).toBe(false);
+    await page.click('[data-action="go-code"]');
+    const bg = await page.evaluate(() => S.background);
+    for (const [key, val] of BACKGROUND_ANSWERS) expect(bg[key]).toBe(val);
   });
 });

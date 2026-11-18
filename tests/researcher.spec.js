@@ -10,7 +10,7 @@ const { openApp, assertNoDashPunctuation } = require('./helpers');
 function writeFixtureExport() {
   const data = {
     session: { participant: 'NMB-TEST', consent: true, start: '2026-01-01T10:00:00Z', finish: '2026-01-01T10:20:00Z', modelMode: 'mock' },
-    demographics: { ageGroup: '25-34', region: 'bengaluru', languagesHome: ['Kannada'] },
+    demographics: { ageGroup: '25-34', region: 'bengaluru', background: { aiUseFreq: 'Weekly', aiKannadaFreq: 'Sometimes', redTeamExperience: 'Never', computingBackground: 'No', kannadaTypingComfort: 'A little' } },
     nasaTlx: { mental: 50, physical: 50, temporal: 50, performance: 50, effort: 50, frustration: 50 },
     nasaTlxTouched: { mental: false, physical: false, temporal: false, performance: false, effort: false, frustration: false },
     debriefFeeling: '', log: [],
