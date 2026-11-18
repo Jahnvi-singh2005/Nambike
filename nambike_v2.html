@@ -98,7 +98,10 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 .menu-pop{position:absolute;right:0;top:36px;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 20px #0002;padding:6px;z-index:40;min-width:160px}
 .menu-pop.hidden{display:none}
 .menu-pop .button{width:100%;justify-content:flex-start;margin-bottom:4px}
-.help-panel{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:200}
+/* Review fix 1: must outrank .kiran-scrim (200) and .kiran-escape-bar (230) -- opening Help & leave (or
+   Start over, which reuses this class) while Kiran is still active must not get re-covered by the scrim,
+   which otherwise wins the tie against an equal z-index by simply coming later in #root's DOM. */
+.help-panel{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:240}
 .help-panel>div{background:#fff;border-radius:12px;padding:20px;max-width:380px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.18);max-height:90vh;overflow:auto}
 .floating{position:fixed;right:14px;bottom:12px;padding:10px 14px;background:#252422;color:white;border-radius:7px;font-size:13px;z-index:300;box-shadow:0 3px 20px #0002}
 .floating[role=alert]{background:#6b3131}
@@ -175,6 +178,16 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 .kiran-speechbubble em{font-style:italic}
 @keyframes spotlightPulse{0%,100%{box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px rgba(37,99,235,.5)}50%{box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 7px rgba(37,99,235,0)}}
 .kiran-spotlight{position:relative;z-index:210;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px rgba(37,99,235,.5);animation:spotlightPulse 1.6s ease-in-out infinite}
+/* Review fix 1: .kiran-scrim (z-index 200) is a direct child of #root and covers the whole viewport,
+   painting over .top's entire subtree regardless of any z-index a header child claims internally, since
+   .top (position:sticky) is its own stacking context and can never "escape" above a later sibling with a
+   higher z-index. So Help & leave / Finish / the demo's Skip are re-rendered as their own fixed-position
+   elements, siblings of the scrim with a z-index above it, exactly when a blanket scrim (not a target
+   spotlight) is covering the page. */
+.kiran-escape-bar{position:fixed;top:7px;right:16px;z-index:230;display:flex;gap:8px}
+.escape-link{background:#1c1917;color:#e9e6e1;border:1px solid #453f3a;border-radius:7px;padding:8px 12px;font-size:13px;font-weight:620;min-height:34px}
+.escape-link:hover{background:#2a2622}
+.escape-link:focus-visible{outline:3px solid #ffcf7a;outline-offset:1px}
 /* Reduced motion: the global rule above (animation:none!important) already removes all keyframe motion here.
    With no animation running, .kiran-figure/.kiran-speechbubble fall back to their plain static styles (full
    opacity, no transform), so Kiran simply appears/disappears instantly — no extra override needed. */
@@ -729,6 +742,15 @@ function kiranSequence(steps){const remaining=steps.filter(s=>!S.kiranSeen[s.id]
  if(!remaining.length)return false;
  if(S.kiranFewerTips){persist();return false}
  S.kiranQueue=remaining;S.kiranQueueIndex=0;kiranPresent(remaining[0]);return true}
+// Review fix 1: rendered only while a blanket scrim (no target) is actually covering the page -- a
+// target step uses the self-contained spotlight box-shadow trick instead, which never blocks pointer
+// events elsewhere, so the ordinary header buttons already work fine in that case.
+function kiranEscapeBarHtml(){if(!S.kiranActive||S.kiranActive.target)return '';
+ return `<div class="kiran-escape-bar" role="group" aria-label="Always reachable">
+ ${btn('help-leave',STRINGS.helpLeave,'escape-link')}
+ ${S.screen==='demo'?btn('demo-skip-link',STRINGS.demoSkip,'escape-link'):''}
+ ${btn('finish',STRINGS.finishBtn,'escape-link')}
+ </div>`}
 function kiranOverlayHtml(){if(!S.kiranActive)return '';
  const step=S.kiranActive,kn=looksKannada(step.text),phase=S.kiranPhase;
  const figCls='kiran-figure'+(phase==='entering'?' entering':phase==='leaving'?' leaving':'');
@@ -1740,7 +1762,7 @@ function render(){const root=el('root');if(!root)return;
   case 'researcher':html=isDevMode?screenResearcher():screenWelcome();break;
   default:html=screenWelcome();
  }
- root.innerHTML=html+kiranOverlayHtml()+startOverPanelHtml();persist();
+ root.innerHTML=html+kiranOverlayHtml()+kiranEscapeBarHtml()+startOverPanelHtml();persist();
  if(savedParticipantName){const pn=el('participantName');if(pn)pn.value=savedParticipantName}
  // Phase 3.1 item 3: the letters background now also runs on 'aboutyou' (its own canvas id, since the
  // welcome screen's own canvas node is gone once that screen unmounts).
