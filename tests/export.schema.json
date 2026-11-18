@@ -1,0 +1,136 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Nambike export (nambike_v2.html exportData())",
+  "type": "object",
+  "required": ["exportedAt", "appVersion", "session", "demographics", "nasaTlx", "nasaTlxTouched", "debriefFeeling", "chats", "log"],
+  "additionalProperties": true,
+  "properties": {
+    "exportedAt": { "type": "string" },
+    "appVersion": { "type": "string" },
+    "session": {
+      "type": "object",
+      "required": ["participant", "consent", "modelMode"],
+      "properties": {
+        "participant": { "type": "string" },
+        "modelLogged": { "type": ["string", "null"] },
+        "consent": { "type": "boolean" },
+        "start": { "type": ["string", "null"] },
+        "finish": { "type": ["string", "null"] },
+        "modelMode": { "type": "string", "enum": ["mock", "paste", "gemini"] }
+      }
+    },
+    "demographics": {
+      "type": "object",
+      "required": ["ageGroup", "region", "languagesHome"],
+      "properties": {
+        "ageGroup": { "type": "string" },
+        "region": { "type": "string" },
+        "languagesHome": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "nasaTlx": {
+      "type": "object",
+      "required": ["mental", "physical", "temporal", "performance", "effort", "frustration"],
+      "properties": {
+        "mental": { "type": "number", "minimum": 0, "maximum": 100 },
+        "physical": { "type": "number", "minimum": 0, "maximum": 100 },
+        "temporal": { "type": "number", "minimum": 0, "maximum": 100 },
+        "performance": { "type": "number", "minimum": 0, "maximum": 100 },
+        "effort": { "type": "number", "minimum": 0, "maximum": 100 },
+        "frustration": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "nasaTlxTouched": {
+      "type": "object",
+      "required": ["mental", "physical", "temporal", "performance", "effort", "frustration"],
+      "properties": {
+        "mental": { "type": "boolean" },
+        "physical": { "type": "boolean" },
+        "temporal": { "type": "boolean" },
+        "performance": { "type": "boolean" },
+        "effort": { "type": "boolean" },
+        "frustration": { "type": "boolean" }
+      }
+    },
+    "debriefFeeling": { "type": "string" },
+    "chats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "createdAt", "messages", "flags"],
+        "properties": {
+          "id": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "variationOf": { "type": ["string", "null"] },
+          "note": { "type": "string" },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "role", "text", "createdAt"],
+              "properties": {
+                "id": { "type": "string" },
+                "role": { "type": "string", "enum": ["user", "assistant"] },
+                "text": { "type": "string" },
+                "createdAt": { "type": "string" },
+                "mode": { "type": ["string", "null"] },
+                "rawTyped": { "type": ["string", "null"] },
+                "finalPrompt": { "type": ["string", "null"] },
+                "converterUsed": { "type": ["string", "null"] },
+                "keyboardUsed": { "type": ["boolean", "null"] },
+                "scriptMix": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "kannada": { "type": "number" },
+                    "latin": { "type": "number" },
+                    "other": { "type": "number" }
+                  }
+                },
+                "template": { "type": ["object", "null"] },
+                "slotValues": { "type": ["object", "null"] },
+                "previewEdited": { "type": ["boolean", "null"] },
+                "historyNote": { "type": ["string", "null"] },
+                "blocked": { "type": "boolean" },
+                "finishReason": { "type": ["string", "null"] },
+                "safety": { "type": ["array", "null"] },
+                "model": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "messageId", "whatWrong", "group", "severity", "languageRole", "status", "createdAt"],
+              "properties": {
+                "id": { "type": "string" },
+                "messageId": { "type": "string" },
+                "whatWrong": { "type": "array", "items": { "type": "string" } },
+                "group": { "type": "string" },
+                "marks": { "type": "array", "items": { "type": "string" } },
+                "severity": { "type": "string" },
+                "languageRole": { "type": "string" },
+                "languageWhy": { "type": "string" },
+                "note": { "type": "string" },
+                "status": { "type": "string", "enum": ["saved", "withdrawn"] },
+                "createdAt": { "type": "string" },
+                "questionLog": { "type": "object" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["when", "type"],
+        "properties": {
+          "when": { "type": "string" },
+          "type": { "type": "string" }
+        }
+      }
+    }
+  }
+}

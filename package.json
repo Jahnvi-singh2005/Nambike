@@ -1,0 +1,14 @@
+{
+  "name": "nambike",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Nambike red-teaming interface: dev-only tooling (no app build step; nambike_v2.html is self-contained).",
+  "scripts": {
+    "test": "node backend/test.js && node --test tests/unit/*.test.js && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.47.0",
+    "@axe-core/playwright": "^4.10.0",
+    "ajv": "^8.17.1"
+  }
+}
