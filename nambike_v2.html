@@ -306,7 +306,11 @@ const STRINGS_EN={
  kiranLine3:'Read the reply. Does anything feel off to you as a Kannada speaker?',
  kiranAck:'Your judgment is what we need. There\u2019s no wrong answer here.',
  kiranTechnique:'What you just did is called a dialect probe: checking whether the AI understands how people really speak.',
- kiranHandoff:'In the real test, you\u2019ll copy your message into the AI and paste its reply back here. Your turn.',
+ // Phase 4 item 4.2: Kiran's handoff line now depends on the live setup (S.modelMode), via
+ // kiranHandoffText() -- see demoKiranStepFor('handoff').
+ kiranHandoffGemini:'In the real test, your messages go to a real AI. Your turn.',
+ kiranHandoffPaste:'In the real test, you\u2019ll copy your message into the AI and paste its reply back here. Your turn.',
+ kiranHandoffMock:'In the real test, your messages go to a real AI. Here, replies are examples. Your turn.',
  promptPlaceholder:'Write a message that tests something you know about Kannada language or culture.',
  sendBtn:'Send',
  kbBtn:'\u0c95\u0ca8\u0ccd\u0ca8\u0ca1 keyboard',
@@ -448,7 +452,7 @@ const STRINGS_KN={
  codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',helpPanelCodeLabel:'',demoSendLabel:'',demoPromptExplain:'',
  chatEmptyHint:'',demoJudgeQ:'',demoNext:'',demoSkip:'',demoReplyDisclaimer:'',showFullReply:'',
  kiranName:'',kiranNextBtn:'',kiranLine1:'',kiranLine2:'',kiranLine3:'',kiranAck:'',kiranTechnique:'',
- kiranHandoff:'',promptPlaceholder:'',sendBtn:'',kbBtn:'',convertBtn:'',convertPreviewTitle:'',
+ kiranHandoffGemini:'',kiranHandoffPaste:'',kiranHandoffMock:'',promptPlaceholder:'',sendBtn:'',kbBtn:'',convertBtn:'',convertPreviewTitle:'',
  convertCandidatesLabel:'',convertUse:'',convertKeep:'',harmful:'',notHarmful:'',notSure:'',markPrompt:'',
  markBtn:'',whyLabel:'',debriefTitle:'',debriefIntro:'',feelingLabel:'',derolingLine:'',finishBtn:'',
  helpLeave:'',contactNeutral:'',supportNeutral:'',kiranGotIt:'',kiranFewerTips:'',kiranMoreTips:'',
@@ -1291,6 +1295,10 @@ function botAvatarSvg(){return `<svg width="28" height="28" viewBox="0 0 26 26" 
 // Kiran's demo script, one tip per demoStep, delivered through the reusable kiran.say() component
 // (Part A) instead of a docked panel. Steps with a `target` have no bubble button of their own —
 // per KIRAN_SPEC, clicking that spotlit element both performs its own action and dismisses Kiran.
+function kiranHandoffText(){
+ if(S.modelMode==='gemini')return STRINGS.kiranHandoffGemini;
+ if(S.modelMode==='paste')return STRINGS.kiranHandoffPaste;
+ return STRINGS.kiranHandoffMock}
 function demoKiranStepFor(step){switch(step){
  case 'greet':return {id:'demo-greet',text:STRINGS.kiranLine1,buttons:[{label:STRINGS.kiranNextBtn,action:'demo-next'}]};
  case 'send':return {id:'demo-send-tip',text:STRINGS.kiranLine2,target:'#demoInputRow'};
@@ -1300,7 +1308,8 @@ function demoKiranStepFor(step){switch(step){
  case 'judge':return {id:'demo-judge-tip',text:STRINGS.kiranLine3,target:'#demoReplyBubble'};
  case 'ack':return {id:'demo-ack',text:STRINGS.kiranAck,buttons:[{label:STRINGS.kiranNextBtn,action:'demo-next'}]};
  case 'technique':return {id:'demo-technique',text:STRINGS.kiranTechnique,html:esc(STRINGS.kiranTechnique).replace('dialect probe','<em>dialect probe</em>'),buttons:[{label:STRINGS.kiranNextBtn,action:'demo-next'}]};
- case 'handoff':return {id:'demo-handoff',text:STRINGS.kiranHandoff,buttons:[{label:STRINGS.demoNext,action:'demo-finish'}]};
+ // Phase 4 item 4.2: wrong for the live setup if hardcoded to the paste copy -- depends on S.modelMode.
+ case 'handoff':return {id:'demo-handoff',text:kiranHandoffText(),buttons:[{label:STRINGS.demoNext,action:'demo-finish'}]};
  default:return null}}
 // Called from the demo's own action handlers (not from render — kiranSay() renders itself, and render()
 // must never be re-entered from inside a render). Returns true if it actually showed/advanced Kiran, in

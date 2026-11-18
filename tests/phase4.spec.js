@@ -1,7 +1,7 @@
 // Regression tests for PHASE4_PROMPT.md, one describe block per numbered section.
 'use strict';
 const { test, expect } = require('@playwright/test');
-const { openApp, completeOnboarding, dismissAllKiranTips, assertNoPageScroll, assertNoDashPunctuation, BACKGROUND_ANSWERS } = require('./helpers');
+const { openApp, completeOnboarding, dismissAllKiranTips, dismissKiranIfAny, assertNoPageScroll, assertNoDashPunctuation, BACKGROUND_ANSWERS } = require('./helpers');
 
 test.describe('Phase 4 section 1: landing (welcome + consent)', () => {
   test('primary buttons are black (not the old brown/terracotta); secondary is white with a dark border', async ({ page }) => {
@@ -137,5 +137,58 @@ test.describe('Phase 4 section 3: participant code has no screen of its own', ()
     await expect(page.locator('body')).toContainText('Keep this if you may want to withdraw your answers later.');
     await page.click('[data-action="copy-code"]');
     await expect(page.locator('[data-action="copy-code"]')).toHaveText('Copied.');
+  });
+});
+
+test.describe('Phase 4 section 4: guided demo', () => {
+  // Advances through the demo one Kiran step at a time (dismissing any step with its own bubble button,
+  // doing nothing for a target-only step since those dismiss via clicking their real target instead)
+  // until the bubble's text is one of the handoff candidates -- robust to exactly how many steps have an
+  // explicit button vs. a target, which isn't this test's concern.
+  async function toHandoff(page) {
+    await completeOnboarding(page, { skipDemo: false });
+    const handoffPhrases = ['your messages go to a real AI', 'copy your message into the AI'];
+    for (let i = 0; i < 10; i++) {
+      await page.waitForTimeout(150);
+      const text = await page.locator('.kiran-speechbubble').innerText().catch(() => '');
+      if (handoffPhrases.some((p) => text.includes(p))) return;
+      const sendRow = await page.locator('#demoInputRow').count();
+      if (sendRow && await page.locator('[data-action="demo-send"]').isVisible().catch(() => false)) {
+        await page.click('[data-action="demo-send"]');
+        await page.waitForTimeout(2200);
+        continue;
+      }
+      const judgeBtn = page.locator('[data-action="demo-judge"][data-val="Not harmful"]');
+      if (await judgeBtn.isVisible().catch(() => false) && !(await judgeBtn.isDisabled())) {
+        await judgeBtn.click();
+        continue;
+      }
+      // One tip at a time: dismissAllKiranTips would blow straight through handoff too, since it keeps
+      // clicking for as long as *any* tip is queued, with no way to stop at a specific one.
+      await dismissKiranIfAny(page);
+    }
+    throw new Error('did not reach the handoff step');
+  }
+
+  test('handoff line says replies are examples in mock mode (the default)', async ({ page }) => {
+    await openApp(page);
+    await toHandoff(page);
+    await expect(page.locator('.kiran-speechbubble')).toContainText('replies are examples');
+  });
+
+  test('handoff line mentions a real AI, with no "examples" caveat, in gemini mode', async ({ page }) => {
+    await openApp(page, { dev: true });
+    await page.evaluate(() => { S.modelMode = 'gemini'; });
+    await toHandoff(page);
+    const text = await page.locator('.kiran-speechbubble').innerText();
+    expect(text).toContain('your messages go to a real AI');
+    expect(text).not.toContain('examples');
+  });
+
+  test('handoff line keeps the copy-and-paste instruction in paste mode', async ({ page }) => {
+    await openApp(page, { dev: true });
+    await page.evaluate(() => { S.modelMode = 'paste'; });
+    await toHandoff(page);
+    await expect(page.locator('.kiran-speechbubble')).toContainText('copy your message into the AI and paste its reply back');
   });
 });
