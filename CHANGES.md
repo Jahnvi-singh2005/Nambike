@@ -1,5 +1,60 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Review fixes
+
+### Summary (read this first)
+
+Carried out `REVIEW_FIXES_PROMPT.md` in full, written after the researcher reviewed the `autonomous-queue`
+branch (see "## Work queue" below) before it was merged into `main`. Five items, one commit each:
+
+1. **Help & leave, Finish and the demo's Skip now stay reachable while Kiran speaks.** `.kiran-scrim`
+   (z-index 200) is a direct child of `#root` and paints over `.top`'s entire subtree regardless of any
+   z-index a header child claims internally, since `.top` (`position:sticky`) is its own stacking context
+   and nothing inside it can "escape" above a later sibling with a higher z-index by raising its own. A
+   tester clicking Help & leave while a no-target Kiran tip was open was actually clicking the scrim
+   (dismissing Kiran) rather than the button underneath it, so reaching help took two clicks instead of
+   one. Fixed with a `.kiran-escape-bar`: Help & leave, the demo's Skip, and Finish are re-rendered as
+   their own fixed-position elements, siblings of the scrim with a higher z-index, exactly when a blanket
+   scrim (not a target spotlight) is covering the page. This surfaced a second bug: `.help-panel` shared
+   the scrim's z-index and lost the paint-order tie by coming earlier in `#root`'s DOM, so opening Help &
+   leave this way still got re-covered — raised `.help-panel` above both.
+2. **No-target Kiran tips (no formal spotlight) now also avoid the screen's primary control.** Added
+   `primaryControlEl()`, consulted by the existing beside/above/below placement algorithm whenever a step
+   has no formal `target`, fixing the demo's "greet" tip landing on top of the prompt box at 1366×768.
+   Also retargeted the "judge" step's tip ("Read the reply...") from the judge buttons to the AI's own
+   reply bubble, so the reply itself is lifted above the dim with the spotlight cutout, per the review note
+   — the judge buttons stay fully clickable throughout either way, since a target step renders no blanket
+   scrim in the first place.
+3. **The participant code screen now matches welcome/about-you's visual language** (letters canvas, serif
+   heading, no floating card, no "Together we build Trust" tagline) instead of the old centred-card layout
+   left behind when Phase 3.1 restyled the other two onboarding screens.
+4. **Added Playwright tests for Tasks 6 and 7** (`tests/learning_path.spec.js`), which had none: level
+   unlock after a flag and after 3 attempts with "Move on," "I know this already, go to free mode," the
+   example card fading full → partial → hint, rotation groups producing different optional-question
+   subsets by participant code (plus the `?load=light|heavy` overrides), and adaptive stop triggering on
+   short/fast answers and then dropping every optional question. Also fixed `tests/helpers.js`'s Kiran-
+   dismissal helper to loop over a whole queued sequence instead of stopping after the first tip, and to
+   not race the scrim (which mounts immediately) against the bubble (which only mounts once the ~290ms
+   "entering" phase finishes).
+5. **Fresh screenshots of every screen at 1366×768**, in `screenshots/review/`, taken after all four fixes
+   above — the Phase 3.1 screenshots were never taken.
+
+`npm test` is green (276 cases across all 4 projects) after every item.
+
+### Open questions for the researcher
+- Item 1's fix surfaces the `.kiran-escape-bar` only for a *blanket-scrim* tip; a target-based tip (most
+  of the guided-demo and template-walkthrough steps) never blocks the header in the first place, so it
+  gets no escape bar. If the researcher wants Help & leave/Finish/Skip visually duplicated there too (for
+  consistency rather than necessity), that's a follow-up, not covered here.
+- Writing the learning-path/rotation tests (item 4) surfaced an unrelated interaction: Kiran's "three
+  replies with no flag" nudge (`kiran-three-in-a-row`, a no-target scrim tip) can fire at the same moment
+  the level-up banner wants attention (both are triggered by the same "reply landed" event), and until
+  dismissed, the scrim blocks the level-up banner's own buttons the same way it blocked Help & leave in
+  item 1. This wasn't one of the five numbered review items, so it was worked around in the tests
+  (`dismissAllKiranTips`) rather than fixed in the app; worth a sixth fix if the researcher wants every
+  no-target tip's scrim to generally defer to any other modal/banner that's also asking for input, not
+  just the specific header buttons item 1 covers.
+
 ## Work queue
 
 ### Summary (read this first)
