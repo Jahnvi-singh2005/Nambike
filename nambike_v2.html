@@ -284,11 +284,13 @@ const STRINGS_EN={
  underageTitle:'Thank you for your interest.',
  underageBody:'This study is for adults only. We\u2019re sorry we can\u2019t include you this time. Thank you for wanting to help your community.',
  // Part A3: participant code.
+ // Phase 4 item 3: the participant code no longer has its own screen; codeTitle/codeCopy/codeCopied are
+ // reused on the debrief screen and in the Help & leave panel, codeBody as the debrief's withdrawal note.
  codeTitle:'Your participant code',
- codeBody:'Write this down. You\u2019ll need it if you want to withdraw your answers later.',
+ codeBody:'Keep this if you may want to withdraw your answers later.',
  codeCopy:'Copy',
  codeCopied:'Copied.',
- codeContinue:'Continue to the demo',
+ helpPanelCodeLabel:'Your participant code',
  demoSendLabel:'Send',
  demoPromptExplain:'This is a saved example message someone already wrote to an AI.',
  chatEmptyHint:'Write your own message, or open Templates above for a head start.',
@@ -443,7 +445,7 @@ const STRINGS_KN={
  brand:'',tagline:'',welcomeHeadline:'',welcomeLine1:'',welcomeLine2:'',welcomeLine3:'',consentCheck:'',
  welcomeBegin:'',devModelLabel:'',aboutYouTitle:'',nameLabel:'',namePrivacyNote:'',ageLabel:'',
  regionLabel:'',regionSelectPlaceholder:'',regionHint:'',aboutYouContinue:'',underageTitle:'',underageBody:'',
- codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',codeContinue:'',demoSendLabel:'',demoPromptExplain:'',
+ codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',helpPanelCodeLabel:'',demoSendLabel:'',demoPromptExplain:'',
  chatEmptyHint:'',demoJudgeQ:'',demoNext:'',demoSkip:'',demoReplyDisclaimer:'',showFullReply:'',
  kiranName:'',kiranNextBtn:'',kiranLine1:'',kiranLine2:'',kiranLine3:'',kiranAck:'',kiranTechnique:'',
  kiranHandoff:'',promptPlaceholder:'',sendBtn:'',kbBtn:'',convertBtn:'',convertPreviewTitle:'',
@@ -1076,6 +1078,7 @@ function drawer(){if(!S.drawerOpen)return '';
 function helpPanel(){if(!S.helpOpen)return '';
  return `<div class="help-panel" role="dialog" aria-modal="true" aria-label="Help and leave"><div>
  <h3 style="margin-bottom:8px">${esc(STRINGS.helpLeave)}</h3>
+ ${S.participant?`<p class="small" style="margin-bottom:6px"><strong>${esc(STRINGS.helpPanelCodeLabel)}</strong>: ${esc(S.participant)}</p>`:''}
  <p class="small" style="margin-bottom:6px"><strong>Study contact</strong><br>${esc(STRINGS.contactNeutral)}</p>
  <p class="small" style="margin-bottom:12px"><strong>Support</strong><br>${esc(STRINGS.supportNeutral)}</p>
  <div class="stack" style="gap:8px">${btn('pause',S.paused?'Resume session':'Pause session','secondary')}${btn('exit-app','Exit without saving more','secondary')}</div>
@@ -1276,20 +1279,9 @@ function screenAboutYou(){logScreenChange('aboutyou');
  <div class="row" style="margin-top:14px;justify-content:flex-end">${btn('go-code',STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}</div>
  </div>
  </main>`}
-/* ---------- Part A3: participant code ---------- */
-// Review fix 3: matches the welcome/about-you visual language (letters canvas, serif heading, no
-// floating card, no "Together we build Trust" tagline) instead of the old centred-card layout.
-function screenCode(){logScreenChange('code');
- return `<main class="welcome-wrap" style="align-items:center;justify-content:center">
- <canvas id="lettersCanvasCode" class="welcome-canvas" aria-hidden="true"></canvas>
- <div class="welcome-content" style="text-align:center;max-width:460px">
- <div class="brand" style="margin-bottom:14px">${esc(STRINGS.brand)}</div>
- <h1 style="font-size:28px">${esc(STRINGS.codeTitle)}</h1>
- <p style="margin:10px 0 20px">${esc(STRINGS.codeBody)}</p>
- <div style="font-size:40px;font-weight:700;letter-spacing:3px;font-family:Oswald,sans-serif;margin:10px 0 18px" id="participantCodeDisplay">${esc(S.participant)}</div>
- <div class="row" style="justify-content:center;gap:10px">${btn('copy-code',S.codeCopied?STRINGS.codeCopied:STRINGS.codeCopy,'secondary')}${btn('go-demo-from-code',STRINGS.codeContinue,'')}</div>
- </div>
- </main>`}
+/* Phase 4 item 3: the participant-code screen (Part A3) is removed -- About you goes straight to the
+   demo. The code is still generated in the 'go-code' handler and shown in helpPanel() and
+   screenDebrief() instead (see CHANGES.md for the decision). */
 /* The AI's avatar: a plain neutral shape, deliberately different in shape and colour from Kiran's
    silhouette, so the guide and the thing-being-tested are never visually confused (see KIRAN_SPEC.md). */
 function botAvatarSvg(){return `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
@@ -1399,6 +1391,12 @@ function screenDebrief(){logScreenChange('debrief');
  </div>
  <div class="field"><label for="feeling">${esc(STRINGS.feelingLabel)}</label><textarea id="feeling" class="control" rows="2" data-root="debriefFeeling">${esc(S.debriefFeeling)}</textarea></div>
  <p class="small" style="margin-top:4px">${esc(STRINGS.derolingLine)}</p>
+ <!-- Phase 4 item 3: the participant code, shown here (and in Help & leave) now that it has no screen
+      of its own. -->
+ <div class="field" style="margin-top:4px"><label>${esc(STRINGS.codeTitle)}</label>
+ <div class="row" style="align-items:center;gap:10px"><strong id="debriefCodeDisplay" style="font-family:Oswald,sans-serif;letter-spacing:2px;font-size:18px">${esc(S.participant)}</strong>${btn('copy-code',S.codeCopied?STRINGS.codeCopied:STRINGS.codeCopy,'secondary smallbtn')}</div>
+ <p class="fineprint" style="margin-top:4px">${esc(STRINGS.codeBody)}</p>
+ </div>
  <div class="row">${btn('help-leave',STRINGS.helpLeave,'secondary')}${btn('export','Export data')}</div>
  </div>`);}
 /* ---------- Part C1: model adapter ---------- */
@@ -1843,7 +1841,6 @@ function render(){const root=el('root');if(!root)return;
   case 'welcome':html=screenWelcome();break;
   case 'aboutyou':html=screenAboutYou();break;
   case 'underage':html=screenUnderage();break;
-  case 'code':html=screenCode();break;
   case 'demo':html=screenDemo();break;
   case 'chat':html=screenChat();break;
   case 'debrief':html=screenDebrief();break;
@@ -1856,7 +1853,6 @@ function render(){const root=el('root');if(!root)return;
  // welcome screen's own canvas node is gone once that screen unmounts).
  if(S.screen==='welcome')ensureLettersBackground('lettersCanvas');
  else if(S.screen==='aboutyou')ensureLettersBackground('lettersCanvasAboutYou');
- else if(S.screen==='code')ensureLettersBackground('lettersCanvasCode');
  else stopLettersBackgroundIfAny();
  if(S.kiranActive&&S.kiranActive.target&&S.kiranPhase!=='entering'){const t=root.querySelector(S.kiranActive.target);if(t)t.classList.add('kiran-spotlight')}
  if(S.kiranActive)positionKiranOverlay();
@@ -1877,15 +1873,18 @@ function handle(name,element){
    S.ageGroup=v;render();break}
   // Phase 4 item 2.2: region is now a native <select> (handled in the 'change' listener below), not chips.
   case 'pick-background':S.background[element.dataset.key]=element.dataset.val;render();break;
+  // Phase 4 item 3: the participant-code screen is gone -- About you goes straight to the demo. The
+  // code is still generated here (the consent text promises withdrawal, and it links the separate
+  // contact list), just no longer shown on its own screen: it now appears in the Help & leave panel and
+  // on the debrief screen instead (see helpPanel()/screenDebrief()).
   case 'go-code':{if(!S.ageGroup||!S.region||!BACKGROUND_QUESTIONS.every(q=>S.background[q.key]))return;
    const nameEl=el('participantName'),name=nameEl?nameEl.value:'';
    S.participant=generateParticipantCode();
    saveContactName(S.participant,name); // Part A2 privacy rule: name goes to its own localStorage key, never into S/STORAGE
    log('participant-code-issued',{code:S.participant,ageGroup:S.ageGroup,region:S.region,background:S.background});
-   S.codeCopied=false;S.screen='code';render();break}
-  case 'copy-code':{navigator.clipboard?.writeText(S.participant).catch(()=>{});S.codeCopied=true;render();break}
-  case 'go-demo-from-code':{S.screen='demo';S.demoStep='greet';S.demoChatPhase='idle';S.demoStreamWords=0;S.demoShowFullUsed=false;S.demoJudgment='';S.demoReplyDoneAt=null;S.demoGuideLog={};S.demoBubbleSeen={user:false,assistant:false};
+   S.screen='demo';S.demoStep='greet';S.demoChatPhase='idle';S.demoStreamWords=0;S.demoShowFullUsed=false;S.demoJudgment='';S.demoReplyDoneAt=null;S.demoGuideLog={};S.demoBubbleSeen={user:false,assistant:false};
    if(!demoShowKiranFor('greet'))render();break}
+  case 'copy-code':{navigator.clipboard?.writeText(S.participant).catch(()=>{});S.codeCopied=true;render();break}
   case 'demo-next':{const map={greet:'send',ack:'technique',technique:'handoff'};S.demoStep=map[S.demoStep]||S.demoStep;
    if(!demoShowKiranFor(S.demoStep))render();break}
   case 'demo-send':{if(S.demoStep!=='send')return;clearDemoTimers();S.demoChatPhase='user';S.demoStreamWords=0;S.demoShowFullUsed=false;S.demoReplyDoneAt=null;

@@ -83,7 +83,6 @@ test.describe('Demo skip at every step', () => {
       await page.click('[data-action="pick-age"][data-val="25-34"]');
       await answerRegionAndBackground(page);
       await page.click('[data-action="go-code"]');
-      await page.click('[data-action="go-demo-from-code"]');
       await dismissKiranIfAny(page); // greet -> send
       if (atStep === 'send') {
         // already at 'send' after dismissing greet

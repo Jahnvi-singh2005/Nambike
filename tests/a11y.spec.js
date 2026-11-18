@@ -52,7 +52,6 @@ test.describe('Accessibility: no serious/critical axe violations', () => {
     await page.click('[data-action="pick-age"][data-val="25-34"]');
     await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
-    await page.click('[data-action="go-demo-from-code"]');
     expect(await scan(page)).toEqual([]);
   });
 
@@ -122,7 +121,6 @@ test.describe('Focus trapping', () => {
     await page.click('[data-action="pick-age"][data-val="25-34"]');
     await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
-    await page.click('[data-action="go-demo-from-code"]'); // greet tip, no target -> full scrim
     await expect(page.locator('.kiran-speechbubble')).toBeVisible();
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Tab');
@@ -153,7 +151,6 @@ test.describe('Keyboard-only completion', () => {
     await page.click('[data-action="pick-age"][data-val="25-34"]');
     await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
-    await page.click('[data-action="go-demo-from-code"]');
     await expect(page.locator('.kiran-speechbubble')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.kiran-speechbubble')).toHaveCount(0);

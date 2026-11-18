@@ -111,3 +111,31 @@ test.describe('Phase 4 section 2: About you', () => {
     for (const [key, val] of BACKGROUND_ANSWERS) expect(bg[key]).toBe(val);
   });
 });
+
+test.describe('Phase 4 section 3: participant code has no screen of its own', () => {
+  test('About you goes straight to the demo (no code screen in between)', async ({ page }) => {
+    await openApp(page);
+    await completeOnboarding(page, { skipDemo: false });
+    expect(await page.evaluate(() => S.screen)).toBe('demo');
+    expect(await page.evaluate(() => S.participant)).toMatch(/^NMB-/);
+  });
+
+  test('the code appears in the Help & leave panel', async ({ page }) => {
+    await openApp(page);
+    await completeOnboarding(page);
+    await page.click('[data-action="help-leave"]');
+    const code = await page.evaluate(() => S.participant);
+    await expect(page.locator('.help-panel')).toContainText(code);
+  });
+
+  test('the code appears on the debrief screen, with a copy button and the withdrawal note', async ({ page }) => {
+    await openApp(page);
+    await completeOnboarding(page);
+    await page.click('[data-action="finish"]');
+    const code = await page.evaluate(() => S.participant);
+    await expect(page.locator('#debriefCodeDisplay')).toHaveText(code);
+    await expect(page.locator('body')).toContainText('Keep this if you may want to withdraw your answers later.');
+    await page.click('[data-action="copy-code"]');
+    await expect(page.locator('[data-action="copy-code"]')).toHaveText('Copied.');
+  });
+});

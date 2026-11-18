@@ -105,7 +105,9 @@ const BACKGROUND_ANSWERS = [
   ['computingBackground', 'No'], ['kannadaTypingComfort', 'A little'],
 ];
 
-/** Drive through welcome -> about you -> code -> demo (skipped) -> chat screen, landing on an empty chat. */
+/** Drive through welcome -> about you -> demo (skipped) -> chat screen, landing on an empty chat.
+ * Phase 4 item 3: there is no participant-code screen any more -- About you's Continue goes straight
+ * to the demo (the code is still generated, just shown in Help & leave and on debrief instead). */
 async function completeOnboarding(page, { skipDemo = true } = {}) {
   await page.check('input[data-root="consent"]');
   await page.click('[data-action="go-aboutyou"]');
@@ -115,7 +117,6 @@ async function completeOnboarding(page, { skipDemo = true } = {}) {
     await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
   }
   await page.click('[data-action="go-code"]');
-  await page.click('[data-action="go-demo-from-code"]');
   // Landing on the demo screen auto-shows Kiran's "greet" tip (no target, so its scrim covers the whole
   // viewport per KIRAN_SPEC) until dismissed via its own "Next" button.
   await dismissKiranIfAny(page);

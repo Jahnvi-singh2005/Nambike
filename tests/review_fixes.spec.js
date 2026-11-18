@@ -14,7 +14,6 @@ async function toDemoWithGreetTipOpen(page) {
     await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
   }
   await page.click('[data-action="go-code"]');
-  await page.click('[data-action="go-demo-from-code"]');
   await page.locator('.kiran-speechbubble').waitFor({ state: 'visible', timeout: 2000 });
 }
 
@@ -77,19 +76,7 @@ function rectsOverlap(a, b) {
   return !(a.x + a.width <= b.x || a.x >= b.x + b.width || a.y + a.height <= b.y || a.y >= b.y + b.height);
 }
 
-test.describe('Review fix 3: participant code screen matches the welcome/about-you visual language', () => {
-  test('code screen has no leftover centred card or "Together we build Trust" tagline', async ({ page }) => {
-    await openApp(page);
-    await page.check('input[data-root="consent"]');
-    await page.click('[data-action="go-aboutyou"]');
-    await page.click('[data-action="pick-age"][data-val="25-34"]');
-    await page.selectOption('#regionSelect', 'bengaluru');
-    for (const [key, val] of BACKGROUND_ANSWERS) {
-      await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
-    }
-    await page.click('[data-action="go-code"]');
-    await expect(page.locator('main.entry')).toHaveCount(0);
-    await expect(page.locator('.brand-tagline')).toHaveCount(0);
-    await expect(page.locator('.welcome-wrap')).toBeVisible();
-  });
-});
+// Review fix 3's own describe block ("participant code screen matches the welcome/about-you visual
+// language") is removed: Phase 4 item 3 removes the participant-code screen entirely (About you now
+// goes straight to the demo), so there is no longer a screen for that test to describe. See
+// tests/phase4.spec.js's "Phase 4 section 3" block for the code's new homes (Help & leave, debrief).
