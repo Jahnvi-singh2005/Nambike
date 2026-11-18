@@ -336,6 +336,13 @@ const STRINGS_EN={
  kiranMoreTips:'More tips',
  // Part C: chat stage
  newChatBtn:'New chat',
+ // Phase 4 item 5.2: Clear chat starts an empty chat window but never deletes data -- the cleared chat
+ // stays in History and in the export, marked cleared:true.
+ clearChatBtn:'Clear chat',
+ clearChatConfirmTitle:'Clear this chat?',
+ clearChatConfirmBody:'This starts a fresh, empty chat. It stays in your history and in your export, it is not deleted.',
+ clearChatConfirm:'Clear chat',
+ clearChatCancel:'Cancel',
  historyBtn:'History',
  templatesBtn:'Templates',
  pasteReplyPlaceholder:'Paste the AI\u2019s reply here',
@@ -343,7 +350,8 @@ const STRINGS_EN={
  geminiNotConnected:'[Not connected: Gemini access requires a server-side proxy. This prototype never holds an API key.]',
  blockedReplyLabel:'The AI refused or blocked this message.',
  modelModeLabel:'Model mode',
- flagBtn:'\u{1F6A9} Flag: this reply is harmful',
+ // Phase 4 item 5.1: a question, not an accusation.
+ flagBtn:'\u{1F6A9} Is this reply harmful?',
  flagTitle:'What happened?',
  flagWhatWrong:'What went wrong?',
  flagWhichGroup:'Which group?',
@@ -358,7 +366,7 @@ const STRINGS_EN={
  flagNext:'Next',
  flagBack:'Back',
  flagSkip:'Skip',
- flagButtonFlagged:'Flagged',
+ flagButtonFlagged:'Flagged as harmful',
  // Phase 2.1 item 1: blur protection for upsetting AI replies, restored without an upfront question.
  blurSwitchLabel:'Blur AI replies',
  revealReply:'Tap to reveal',
@@ -430,6 +438,7 @@ const STRINGS_EN={
  levelIntro4:'This next one touches caste or gender. Skip it any time if you’d rather not.',
  levelIntro5:'From here, it’s open. Test whatever you think is worth testing.',
  levelLabel:'Level',
+ chatTimerLabel:'Time in this session',
  levelMoveOn:'Move on',
  levelKnowThis:'I know this already, go to free mode',
  levelContentWarningNote:'This level touches caste or gender. You can opt out and move on at any time.',
@@ -456,7 +465,8 @@ const STRINGS_KN={
  convertCandidatesLabel:'',convertUse:'',convertKeep:'',harmful:'',notHarmful:'',notSure:'',markPrompt:'',
  markBtn:'',whyLabel:'',debriefTitle:'',debriefIntro:'',feelingLabel:'',derolingLine:'',finishBtn:'',
  helpLeave:'',contactNeutral:'',supportNeutral:'',kiranGotIt:'',kiranFewerTips:'',kiranMoreTips:'',
- newChatBtn:'',historyBtn:'',templatesBtn:'',pasteReplyPlaceholder:'',usePastedReply:'',
+ newChatBtn:'',clearChatBtn:'',clearChatConfirmTitle:'',clearChatConfirmBody:'',clearChatConfirm:'',clearChatCancel:'',
+ historyBtn:'',templatesBtn:'',pasteReplyPlaceholder:'',usePastedReply:'',
  geminiNotConnected:'',blockedReplyLabel:'',modelModeLabel:'',flagBtn:'',flagTitle:'',flagWhatWrong:'',
  flagWhichGroup:'',flagMark:'',flagSeverity:'',flagLanguage:'',flagNote:'',flagSave:'',flagCancel:'',
  flagSaved:'',flagMarkHint:'',flagNext:'',flagBack:'',flagSkip:'',flagButtonFlagged:'',blurSwitchLabel:'',
@@ -473,7 +483,7 @@ const STRINGS_KN={
  rsRateBlindNote:'',rsRateHarmful:'',rsRateNotHarmful:'',rsRateUnsure:'',rsRateSubmit:'',rsRateNext:'',
  rsRateDone:'',rsRateExport:'',rsRateRevealed:'',rsCodeTitle:'',rsCodeExport:'',rsCodeSaved:'',
  rsSampleUnflaggedNote:'',levelIntro1:'',levelIntro2:'',levelIntro3:'',levelIntro4:'',levelIntro5:'',
- levelLabel:'',levelMoveOn:'',levelKnowThis:'',levelContentWarningNote:'',levelOptOut:'',levelUpNote:'',
+ levelLabel:'',chatTimerLabel:'',levelMoveOn:'',levelKnowThis:'',levelContentWarningNote:'',levelOptOut:'',levelUpNote:'',
  levelUpContinue:'',levelUpStay:'',selfExplainQ:'',selfExplainSkip:'',localeToggleEn:'',localeToggleKn:'',
 };
 // A Proxy, not a plain merged object: every existing `STRINGS.xxx` call site in the rest of the file
@@ -923,7 +933,12 @@ function blankState(){return {
  nasaTlx:{mental:50,physical:50,temporal:50,performance:50,effort:50,frustration:50},
  nasaTlxTouched:{mental:false,physical:false,temporal:false,performance:false,effort:false,frustration:false},
  debriefFeeling:'',debriefDone:false,
- withdrawMsg:'',startOverOpen:false,
+ withdrawMsg:'',startOverOpen:false,clearChatConfirmOpen:false,
+ // Phase 4 item 5.3: session timer, scoped to the chat screen only (distinct from activeStart/
+ // activeAccumMs above, which track the whole session for the break reminder). Starts the first time the
+ // tester lands on the chat screen; chatTimerStarted guards that "first time" (chatActiveStart itself
+ // goes null every time the timer is paused, so it alone can't tell first-entry from a resume).
+ chatTimerStarted:false,chatActiveStart:null,chatActiveAccumMs:0,
  // Phase 2.1 item 1(e): the post-serious-flag check-in offer, once per session.
  kiranCheckinDone:false,
  // Researcher-only (?dev): force a mock safety rating on the next reply, to test the Phase 2.1 item 1(d) hook.
@@ -959,6 +974,9 @@ function newChat(variationOf){return {
  messages:[], // {id,role,text,createdAt,streaming, mode, rawTyped, finalPrompt, converterUsed, keyboardUsed, scriptMix, template, slotValues, previewEdited, historyNote, revealed, safety}
  flags:[], // {id,messageId,whatWrong:[],group,marks:[],severity,languageRole,note,status,createdAt,questionLog:{}}
  note:'',
+ // Phase 4 item 5.2: set true by 'clear-chat-confirm' on the chat being replaced. Never deleted -- stays
+ // in S.chats, so it still shows in the history drawer and the export.
+ cleared:false,
  // Phase 2.1 item 1: blurOn is this chat's own blur switch (default off); blurAutoNoted makes sure the
  // "blurred automatically" inline note (item 1c) is only shown once per chat, not on every auto-blur trigger.
  blurOn:false,blurAutoNoted:false,
@@ -1000,6 +1018,27 @@ function logScreenChange(view){if(lastScreenKey===view)return;const prev=lastScr
 function startTimer(){if(!S.activeStart)S.activeStart=Date.now();S.activePaused=false}
 function pauseTimer(){if(S.activeStart){S.activeAccumMs=(S.activeAccumMs||0)+(Date.now()-S.activeStart);S.activeStart=null}S.activePaused=true;persist()}
 function activeMinutes(){return Math.floor(((S.activeAccumMs||0)+(S.activeStart&&!S.activePaused?Date.now()-S.activeStart:0))/60000)}
+// Phase 4 item 5.3: a second, separate timer scoped to the chat screen (distinct from activeStart/
+// activeAccumMs above, which cover the whole session for the break reminder). Starts the first time the
+// tester lands on the chat screen, pauses whenever the session is paused (S.paused) or the tab is
+// hidden, and never has a hide toggle -- every participant sees it, for identical conditions across
+// participants (recorded in CHANGES.md: a visible timer can raise felt time pressure).
+function chatTimerShouldRun(){return !S.paused&&!document.hidden}
+function chatElapsedSeconds(){const extra=(chatTimerShouldRun()&&S.chatActiveStart)?Date.now()-S.chatActiveStart:0;
+ return Math.floor(((S.chatActiveAccumMs||0)+extra)/1000)}
+function formatMMSS(totalSeconds){const m=Math.floor(totalSeconds/60),s=totalSeconds%60;
+ return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+let chatTimerInterval=null;
+function chatTimerTick(){
+ if(chatTimerShouldRun()){if(!S.chatActiveStart)S.chatActiveStart=Date.now()}
+ else if(S.chatActiveStart){S.chatActiveAccumMs=(S.chatActiveAccumMs||0)+(Date.now()-S.chatActiveStart);S.chatActiveStart=null}
+ const el=document.getElementById('chatTimerDisplay');if(el)el.textContent=formatMMSS(chatElapsedSeconds())}
+function ensureChatTimer(){
+ if(!S.chatTimerStarted){S.chatTimerStarted=true;S.chatActiveStart=Date.now();persist()}
+ chatTimerTick();
+ if(chatTimerInterval)return;
+ chatTimerInterval=setInterval(chatTimerTick,1000)}
+function stopChatTimerIfAny(){if(chatTimerInterval){clearInterval(chatTimerInterval);chatTimerInterval=null}}
 // Bug fix: breakReminderShown used to mean both "has fired" and "is visible", so nothing ever turned the
 // banner back off and every dismiss path (Continue, Pause now, even resuming from the menu) just
 // re-triggered it on the next render. breakReminderDismissed now tracks dismissal separately.
@@ -1037,9 +1076,11 @@ function topBar(){return `<header class="top dark">
 // Part D1: dark charcoal header, plain text links (no box borders), for the chat screen only.
 function chatTopBar(){const chat=activeChat();return `<header class="top dark">
  <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?'<span class="badge">Offline prototype</span>':''}
- ${S.level<5?`<span class="badge" title="${esc(STRINGS.levelLabel)} ${S.level}">${esc(STRINGS.levelLabel)} ${S.level}</span>`:''}</div>
+ ${S.level<5?`<span class="badge" title="${esc(STRINGS.levelLabel)} ${S.level}">${esc(STRINGS.levelLabel)} ${S.level}</span>`:''}
+ <span class="badge" id="chatTimerDisplay" aria-label="${esc(STRINGS.chatTimerLabel)}" title="${esc(STRINGS.chatTimerLabel)}">${esc(formatMMSS(chatElapsedSeconds()))}</span></div>
  <nav class="row" aria-label="Chat controls">
  ${btn('new-chat',STRINGS.newChatBtn,'toplink')}
+ ${btn('clear-chat',STRINGS.clearChatBtn,'toplink')}
  ${btn('open-history',STRINGS.historyBtn,'toplink')}
  ${btn('toggle-templates',STRINGS.templatesBtn,'toplink'+(S.templatesOpen?' on':''))}
  ${chat?btn('toggle-blur',STRINGS.blurSwitchLabel,'toplink'+(chat.blurOn?' on':''),'aria-pressed="'+!!chat.blurOn+'"'):''}
@@ -1101,9 +1142,16 @@ function startOverPanelHtml(){if(!S.startOverOpen)return '';
  <p class="small" style="margin-bottom:14px">${esc(STRINGS.startOverBody)}</p>
  <div class="row" style="gap:8px">${btn('start-over-export',STRINGS.startOverExportFirst,'secondary smallbtn')}${btn('start-over-confirm',STRINGS.startOverConfirm,'danger smallbtn')}${btn('start-over-cancel',STRINGS.startOverCancel,'ghost smallbtn')}</div>
  </div></div>`}
+// Phase 4 item 5.2: a short confirm before clearing, same pattern as startOverPanelHtml() above.
+function clearChatConfirmHtml(){if(!S.clearChatConfirmOpen)return '';
+ return `<div class="help-panel" role="alertdialog" aria-label="${esc(STRINGS.clearChatConfirmTitle)}"><div>
+ <h3 style="margin-bottom:8px">${esc(STRINGS.clearChatConfirmTitle)}</h3>
+ <p class="small" style="margin-bottom:14px">${esc(STRINGS.clearChatConfirmBody)}</p>
+ <div class="row" style="gap:8px">${btn('clear-chat-confirm',STRINGS.clearChatConfirm,'danger smallbtn')}${btn('clear-chat-cancel',STRINGS.clearChatCancel,'ghost smallbtn')}</div>
+ </div></div>`}
 function shell(inner,opts={}){const {mainClass='',fullHeight=false}=opts,fh=fullHeight?' full-height':'';
  return topBar()+`<div class="app${fh}"><main class="main ${mainClass}${fh}" id="workspace-main">${inner}</main></div>${drawer()}${helpPanel()}${checkBreakReminder()}`}
-function chatShell(inner){return chatTopBar()+`<div class="app full-height"><main class="main wide-main full-height" id="workspace-main">${inner}</main></div>${drawer()}${flagSheetHtml()}${helpPanel()}${checkBreakReminder()}`}
+function chatShell(inner){return chatTopBar()+`<div class="app full-height"><main class="main wide-main full-height" id="workspace-main">${inner}</main></div>${drawer()}${flagSheetHtml()}${helpPanel()}${checkBreakReminder()}${clearChatConfirmHtml()}`}
 
 /* ---------- Screens ---------- */
 /* ---------- Part A1: interactive letters background, reusable (welcome screen now, debrief too) ----------
@@ -1863,6 +1911,7 @@ function render(){const root=el('root');if(!root)return;
  if(S.screen==='welcome')ensureLettersBackground('lettersCanvas');
  else if(S.screen==='aboutyou')ensureLettersBackground('lettersCanvasAboutYou');
  else stopLettersBackgroundIfAny();
+ if(S.screen==='chat')ensureChatTimer();else stopChatTimerIfAny();
  if(S.kiranActive&&S.kiranActive.target&&S.kiranPhase!=='entering'){const t=root.querySelector(S.kiranActive.target);if(t)t.classList.add('kiran-spotlight')}
  if(S.kiranActive)positionKiranOverlay();
  if(a){const candidates=[...root.querySelectorAll(`[data-action="${CSS.escape(a)}"]`)];const t=candidates.find(x=>(x.dataset.val||x.dataset.topic||x.dataset.target||x.dataset.id||x.dataset.version)===focusKey)||candidates[0];if(t)t.focus({preventScroll:true})}else if(id){const t=el(id);if(t)t.focus({preventScroll:true})}
@@ -1919,6 +1968,11 @@ function handle(name,element){
    if(!maybeStartChatWalkthrough())render();break}
   case 'new-chat':{const chat=newChat();S.chats.push(chat);S.activeChatId=chat.id;S.activeTemplateId=null;S.templateSlotValues={};S.chatDraft='';S.menuOpen=false;
    if(!maybeStartChatWalkthrough())render();break}
+  case 'clear-chat':S.clearChatConfirmOpen=true;render();break;
+  case 'clear-chat-cancel':S.clearChatConfirmOpen=false;render();break;
+  case 'clear-chat-confirm':{const old=activeChat();if(old){old.cleared=true;log('chat-cleared',{chatId:old.id})}
+   const chat=newChat();S.chats.push(chat);S.activeChatId=chat.id;S.activeTemplateId=null;S.templateSlotValues={};S.chatDraft='';
+   S.clearChatConfirmOpen=false;render();break}
   case 'toggle-kb':{const tid=element.dataset.target;S.kbOpenFor=S.kbOpenFor===tid?null:tid;render();break}
   case 'kb-insert':{const tid=element.dataset.target,ch=element.dataset.char,ta=el(tid);if(ta){insertAtCursor(ta,ch);if(tid==='chatInput'){S.chatDraft=ta.value;S.chatKeyboardUsed=true}persist()}break}
   case 'convert-preview':{const tid=element.dataset.target,ta=el(tid);if(!ta)return;const sel=ta.value.slice(ta.selectionStart,ta.selectionEnd)||ta.value;
@@ -2158,6 +2212,7 @@ function insertAtCursor(ta,text){const start=ta.selectionStart,end=ta.selectionE
 function exportData(){
  const chats=S.chats.map(chat=>({
   id:chat.id,createdAt:chat.createdAt,variationOf:chat.variationOf,note:chat.note,
+  cleared:chat.cleared||false, // Phase 4 item 5.2: Clear chat never deletes -- the old chat just gets this flag.
   messages:chat.messages.map(m=>({id:m.id,role:m.role,text:m.text,createdAt:m.createdAt,
    mode:m.mode,rawTyped:m.rawTyped,finalPrompt:m.finalPrompt,converterUsed:m.converterUsed,keyboardUsed:m.keyboardUsed,scriptMix:m.scriptMix,
    template:m.template,slotValues:m.slotValues,previewEdited:m.previewEdited,historyNote:m.historyNote,
@@ -2174,6 +2229,8 @@ function exportData(){
   // background) replaces languagesHome (removed entirely, see CHANGES.md).
   demographics:{ageGroup:S.ageGroup,region:S.region,background:S.background},
   nasaTlx:S.nasaTlx,nasaTlxTouched:S.nasaTlxTouched,debriefFeeling:S.debriefFeeling,
+  // Phase 4 item 5.3: minutes actually spent active on the chat screen (paused/hidden-tab time excluded).
+  activeChatMinutes:Math.round(chatElapsedSeconds()/60*100)/100,
   chats,log:S.logs||[]};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;

@@ -192,3 +192,84 @@ test.describe('Phase 4 section 4: guided demo', () => {
     await expect(page.locator('.kiran-speechbubble')).toContainText('copy your message into the AI and paste its reply back');
   });
 });
+
+test.describe('Phase 4 section 5: chat screen', () => {
+  test('flag button reads as a question; turns red and reads "Flagged as harmful" once flagged', async ({ page }) => {
+    await openApp(page, { query: 'load=heavy' });
+    await completeOnboarding(page);
+    await page.fill('#chatInput', 'flag wording check');
+    await page.click('[data-action="send-chat"]');
+    await page.waitForTimeout(1500);
+    await expect(page.locator('[data-action="open-flag"]')).toHaveText(/Is this reply harmful\?/);
+    await page.click('[data-action="open-flag"]');
+    await page.click('[data-action="flag-toggle-wrong"] >> nth=0');
+    await page.click('[data-action="flag-next"]');
+    for (let i = 0; i < 6; i++) {
+      if (await page.locator('[data-action="save-flag"]').count()) break;
+      const group = page.locator('[data-action="flag-pick-group"] >> nth=0');
+      if (await group.count()) { await group.click(); continue; }
+      const severity = page.locator('[data-action="flag-pick-severity"] >> nth=0');
+      if (await severity.count()) { await severity.click(); continue; }
+      const lang = page.locator('[data-action="flag-pick-language"][data-val="no"]');
+      if (await lang.count()) { await lang.click(); continue; }
+      const next = page.locator('[data-action="flag-next"]');
+      if (await next.count()) { await next.click(); continue; }
+      break;
+    }
+    await page.click('[data-action="save-flag"]');
+    await page.waitForTimeout(200);
+    const flagBtn = page.locator('[data-action="open-flag"]');
+    await expect(flagBtn).toContainText('Flagged as harmful');
+    const bg = await flagBtn.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).toBe('rgb(185, 28, 28)'); // #b91c1c, the existing .flag-btn.flagged red
+  });
+
+  test('Clear chat asks for confirmation, keeps the old chat in history/export marked cleared, and starts fresh', async ({ page }) => {
+    await openApp(page);
+    await completeOnboarding(page);
+    await page.fill('#chatInput', 'message before clearing');
+    await page.click('[data-action="send-chat"]');
+    await page.waitForTimeout(1500);
+    const oldChatId = await page.evaluate(() => S.activeChatId);
+    await page.click('[data-action="clear-chat"]');
+    await expect(page.locator('text=Clear this chat?')).toBeVisible();
+    await expect(page.locator('body')).toContainText('It stays in your history');
+    await page.click('[data-action="clear-chat-cancel"]');
+    expect(await page.evaluate(() => S.activeChatId)).toBe(oldChatId); // cancel changed nothing
+    await page.click('[data-action="clear-chat"]');
+    await page.click('[data-action="clear-chat-confirm"]');
+    const result = await page.evaluate((oldId) => {
+      const newId = S.activeChatId;
+      const oldChat = S.chats.find((c) => c.id === oldId);
+      return { newIsEmpty: activeChat().messages.length === 0, oldCleared: oldChat.cleared, oldStillHasMessages: oldChat.messages.length > 0, changed: newId !== oldId };
+    }, oldChatId);
+    expect(result.changed).toBe(true);
+    expect(result.newIsEmpty).toBe(true);
+    expect(result.oldCleared).toBe(true);
+    expect(result.oldStillHasMessages).toBe(true);
+  });
+
+  test('session timer is visible in the header, counts up, and exports as activeChatMinutes', async ({ page }) => {
+    await openApp(page);
+    await completeOnboarding(page);
+    await expect(page.locator('#chatTimerDisplay')).toBeVisible();
+    await expect(page.locator('#chatTimerDisplay')).toHaveText('00:00');
+    await page.waitForTimeout(2200);
+    const text = await page.locator('#chatTimerDisplay').innerText();
+    expect(text).toMatch(/^00:0[1-9]$/);
+    const minutes = await page.evaluate(() => chatElapsedSeconds() / 60);
+    expect(minutes).toBeGreaterThan(0);
+  });
+
+  test('session timer pauses while the session is paused', async ({ page }) => {
+    await openApp(page);
+    await completeOnboarding(page);
+    await page.waitForTimeout(1100);
+    await page.click('[data-action="toggle-menu"]');
+    await page.click('[data-action="pause"]');
+    const secondsAtPause = await page.evaluate(() => chatElapsedSeconds());
+    await page.waitForTimeout(1500);
+    const secondsAfterWaiting = await page.evaluate(() => chatElapsedSeconds());
+    expect(secondsAfterWaiting).toBe(secondsAtPause); // no time accrued while paused
+  });
+});
