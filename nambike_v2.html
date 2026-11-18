@@ -769,13 +769,25 @@ function kiranOverlayHtml(){if(!S.kiranActive)return '';
 // Phase 2.1 rule: Kiran (figure + bubble together) must never overlap the bounding box of the element it
 // spotlights. Tries beside (left) the target, then above it, then below it, clamping to the viewport; each
 // candidate is checked against the target's actual rect so the chosen spot is guaranteed overlap-free.
+// Review fix 2: a tip with no formal `target` (so no scrim cutout, just a blanket dim) must still never
+// cover the screen's own primary interactive element, even though that element isn't being spotlit.
+// Keyed on screen/sub-state rather than on the step itself, since several no-target steps on the same
+// screen (e.g. the demo's greet/ack/technique/handoff) all share the same thing to stay clear of.
+function primaryControlEl(){
+ if(S.screen==='demo'){
+  if(S.demoChatPhase==='idle')return document.getElementById('demoInputRow');
+  if(S.demoChatPhase==='done')return document.getElementById('demoReplyBubble');
+ }
+ if(S.screen==='chat'){const box=document.getElementById('chatInputRow');if(box)return box}
+ return null;
+}
 function positionKiranOverlay(){
  const el=document.getElementById('kiranOverlay');if(!el)return;
  const step=S.kiranActive;if(!step)return;
  const vw=window.innerWidth,vh=window.innerHeight,gap=16,pad=6;
  const kw=el.offsetWidth||10,kh=el.offsetHeight||10;
  let x,y;
- const targetEl=step.target?document.querySelector(step.target):null;
+ const targetEl=step.target?document.querySelector(step.target):primaryControlEl();
  if(targetEl){
   const tr=targetEl.getBoundingClientRect();
   // Each candidate must fit the viewport on its own, unclamped, to be accepted -- a candidate that only
@@ -1217,7 +1229,10 @@ function botAvatarSvg(){return `<svg width="28" height="28" viewBox="0 0 26 26" 
 function demoKiranStepFor(step){switch(step){
  case 'greet':return {id:'demo-greet',text:STRINGS.kiranLine1,buttons:[{label:STRINGS.kiranNextBtn,action:'demo-next'}]};
  case 'send':return {id:'demo-send-tip',text:STRINGS.kiranLine2,target:'#demoInputRow'};
- case 'judge':return {id:'demo-judge-tip',text:STRINGS.kiranLine3,target:'#demoJudgeGroup'};
+ // Review fix 2: "Read the reply..." now spotlights the reply itself (lifted above the dim, never
+ // covered), not the judge buttons below it -- the judge buttons stay fully clickable regardless,
+ // since a target step renders no blanket scrim in the first place.
+ case 'judge':return {id:'demo-judge-tip',text:STRINGS.kiranLine3,target:'#demoReplyBubble'};
  case 'ack':return {id:'demo-ack',text:STRINGS.kiranAck,buttons:[{label:STRINGS.kiranNextBtn,action:'demo-next'}]};
  case 'technique':return {id:'demo-technique',text:STRINGS.kiranTechnique,html:esc(STRINGS.kiranTechnique).replace('dialect probe','<em>dialect probe</em>'),buttons:[{label:STRINGS.kiranNextBtn,action:'demo-next'}]};
  case 'handoff':return {id:'demo-handoff',text:STRINGS.kiranHandoff,buttons:[{label:STRINGS.demoNext,action:'demo-finish'}]};
@@ -1247,7 +1262,7 @@ function demoChatMessages(){if(S.demoChatPhase==='idle')return '';
   <div class="row" style="margin-left:33px">${btn('demo-show-full',STRINGS.showFullReply,'ghost smallbtn')}</div>
   <p class="fineprint" style="margin-left:33px">${esc(STRINGS.demoReplyDisclaimer)}</p>`;
  }else if(S.demoChatPhase==='done'){
-  assistant=`<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="${cls('chat-bubble','assistant',assistantNew&&'bubble-enter',replyKn&&'kannada')}"${replyKn?' lang="kn"':''}>${esc(PROXY.demoReply)}</div></div>
+  assistant=`<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div id="demoReplyBubble" class="${cls('chat-bubble','assistant',assistantNew&&'bubble-enter',replyKn&&'kannada')}"${replyKn?' lang="kn"':''}>${esc(PROXY.demoReply)}</div></div>
   <p class="fineprint" style="margin-left:33px">${esc(STRINGS.demoReplyDisclaimer)}</p>`;
  }
  return userMsg+assistant}
