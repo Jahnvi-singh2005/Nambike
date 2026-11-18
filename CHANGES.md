@@ -1,5 +1,67 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Phase 4
+
+### Summary (read this first)
+
+Carried out `PHASE4_PROMPT.md` in full on `main`, after merging `autonomous-queue` (see "## Work queue"
+below) and carrying out `REVIEW_FIXES_PROMPT.md` (see "## Review fixes" below), per Step 0. Six sections,
+documented in detail in their own commits (one per section); this is the researcher-facing summary.
+
+1. **Landing.** Removed the brown/terracotta `.button.warm` (the only stray accent colour found anywhere
+   in the app outside Kiran's ring) so primary buttons are plain black, matching the chat screen's Send.
+   Centred the welcome content block with the letters canvas scattered in the space around it, via a new
+   exclusion-zone physics force in `lettersBackground()` -- glyphs are pushed out of the block's rect
+   (plus a 40px margin) the same soft, spring-back way they react to the pointer, both on load and after
+   a resize. Bolded the guidelines' example phrases in the welcome copy. Checkboxes are black when
+   checked everywhere (a global `accent-color` rule).
+2. **About you.** Age groups reordered ascending with Under 18 first. Region is now a single native
+   `<select>` with the district list in each option's text. "Languages spoken at home" removed entirely
+   (UI, export, analysis script, tests). Added the 5 required background questions as compact one-row
+   chip groups, exported as `demographics.background`; `analysis/analyze_exports.py` gained per-
+   participant `bg_*` columns and a "Success rate by background" summary table (by prior red-teaming
+   experience and by AI use frequency) -- the comparisons the paper will want.
+3. **Participant code screen removed.** About you now goes straight to the demo. The code is still
+   generated (consent promises withdrawal, and it links the contact list); it now shows in the Help &
+   leave panel and on the debrief screen (with a copy button and the withdrawal note) instead of on a
+   screen of its own.
+4. **Guided demo.** The judge-step tip already spotlights the AI's reply (done in Review fix 2, which
+   turned out to implement this item ahead of time). Kiran's handoff line now depends on the live model
+   mode (gemini / paste / mock), instead of always reading the paste-mode copy.
+5. **Chat screen.** The flag button reads "Is this reply harmful?" (a question) and "Flagged as harmful"
+   (in red) once flagged. Added "Clear chat" next to New chat, with a short confirm, which starts a fresh
+   empty chat but never deletes data -- the old chat stays in history and in the export, marked
+   `cleared:true`. Added a second, chat-scoped session timer (mm:ss, always visible, no hide toggle,
+   pauses with the session pause or a hidden tab), exported as `activeChatMinutes`.
+6. **Flag sheet.** "What went wrong?" and every other flag question (group, severity, language role) are
+   now plain numbered one-per-line lists (checkbox for multi-select, radio for single-select), replacing
+   every chip/bubble row. Guided text marking: the marks step spotlights the reply and shrinks the sheet
+   to a slim panel, Kiran nudges once ever, a floating "Add" button tracks the tester's text selection,
+   and marks show as a numbered recap kept visible on every later step. "Anything else?" removed entirely
+   from the flow, the export, and the rotation groups; old exports that still carry a `note` field stay
+   readable (the analysis script already read it defensively).
+
+`npm test` is green (360 cases across all 4 projects) after every section, including a real axe
+accessibility violation the numbered-list markup introduced and this pass fixed (an `<ol role="group">`
+had overridden its own implicit list role).
+
+### What was not done, and why
+- Nothing in `PHASE4_PROMPT.md` was skipped. The one thing worth flagging: item 4.1 (spotlight the AI's
+  reply when Kiran says "Read the reply...") turned out to already be satisfied by Review fix 2, done
+  while working through `REVIEW_FIXES_PROMPT.md` immediately before this pass -- noted here rather than
+  re-implemented, since re-doing it would have been redundant.
+- The in-chat model-mode switcher (mock/paste/gemini) is still visible to every tester in the chat
+  screen's own menu, not gated behind `?dev` -- unchanged from Phase 3's open question on this; still
+  worth a researcher decision, but out of this prompt's explicit scope.
+
+### Open questions for the researcher
+- `ROTATION_GROUPS` now splits 3 rotating questions (marks/languageWhy/selfExplain) by omitting exactly
+  one per group, rather than the previous even half/half split of 4 -- confirm this is still a reasonable
+  "planned missingness" design for the paper's methods section now that "Anything else?" is gone.
+- The 5 background questions' option sets (e.g. the 5-point AI-use-frequency scale) are the implementer's
+  own wording within the brief's spec -- worth a researcher pass before fielding with real participants,
+  same as the region groupings flagged in Phase 3.
+
 ## Review fixes
 
 ### Summary (read this first)
