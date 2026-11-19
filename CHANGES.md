@@ -1,5 +1,67 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Phase 5
+
+### Summary (read this first)
+
+Carried out `PHASE5_PROMPT.md` in full on `main` (already includes `autonomous-queue`). Three commits,
+each with its own Playwright tests, after fixing the shared root cause named in the prompt.
+
+**Shared root cause.** `render()` rebuilt `#root.innerHTML` on every interaction, destroying and
+recreating the letters canvas and Kiran's overlay each time. Fixed by mounting two persistent layers once,
+outside `#root`: `#lettersLayer` (the canvas) and `#kiranLayer`. `render()` never touches them again;
+screens tell them what to do (`lettersLayerShow(key, panelRectFn)` / `lettersLayerHide()`, and `kiranSync()`
+reading `S.kiranActive`) instead of the old per-render HTML concatenation. "About you" option clicks now
+patch only the affected element (`aria-pressed`, `updateAboutYouControls()`) instead of calling `render()`.
+
+1. **Letters: even spread, acting as a frame.** Replaced `Math.random()` placement with a jittered grid
+   (`lettersJitteredGrid`, ~70px spacing scaled to viewport) and gave each glyph a small bounded wander
+   (sine-based, not a random walk, so it can never drift into a cluster) around its own rest point instead
+   of free-roaming velocity. The grid skips any cell overlapping the content panel (plus a margin), and a
+   runtime clamp (`rectPush`) stops a pointer-pushed glyph from ever crossing into the panel. The panel
+   itself (`.welcome-content`, shared by welcome and About you) got a solid, very light background with a
+   soft fade-to-transparent edge (a `box-shadow` trick, not a hard border), so the letters read as a frame
+   around clean text rather than wallpaper behind it.
+2. **About you layout.** The two columns now use `justify-content:space-evenly` to spread from below the
+   heading to the bottom of the viewport, instead of packing at the top. Body/label text is one step
+   larger throughout (labels ~17px, chips ~16px). Confirmed no page scroll at both required viewports with
+   the new background questions included.
+3. **Kiran's motion**, rewritten against `KIRAN_SPEC.md`'s new Motion section: one entrance per sequence
+   (from off-screen left, `transform` + `cubic-bezier(.2,.8,.2,1)`, computed and measured before first
+   paint), gliding (not exit/re-enter) between tips in the same sequence, a same-position cross-fade when
+   the target doesn't move, and one exit (bubble fades, then Kiran glides off) when a sequence ends.
+   Animates only `transform`/`opacity`, never `left`/`top`. Reduced motion snaps instead of gliding.
+
+### Two bugs found only by writing the tests, not by inspection
+- **`toBeVisible()` vs `opacity:0`.** The persistent Kiran overlay is parked off-screen and at `opacity:0`
+  when dismissed, which is NOT what Playwright's `toBeVisible()` checks (it only looks at `display` and
+  `visibility`, not `opacity` or where the element actually is) -- and the same gap applies to a screen
+  reader's accessibility tree. `kiranHideInstant()` now also sets `visibility:hidden` while parked, cleared
+  back to `visible` the moment a new entrance starts. Caught by `tests/phase3_1.spec.js`'s existing "no
+  residual Kiran visible while the flag side sheet is open" test, which a real chat-landing walkthrough tip
+  (`kiran-blur-warning`, left open by `completeOnboarding`'s flow on purpose, since dismissing it isn't that
+  test's job) made fail until this was fixed.
+- **The entrance's easing outruns its own smoothness budget at long distances.** `cubic-bezier(.2,.8,.2,1)`
+  at a fixed ~350ms is a steep ease-out: for the one entrance that can span almost the full viewport width
+  (off-screen left to a target on the right, concretely the ~720px case this app's own demo-greet tip
+  produces), the curve's early velocity alone produces a 130px+ jump in the first rendered frame, regardless
+  of implementation quality -- the kind of visible "snap" this whole phase set out to remove. Fixed by
+  scaling glide duration with distance past a floor (`kiranGlideDuration()`, ~1.6ms/px), so an ordinary
+  nearby glide stays at the spec's ~350ms/~300ms while an unusually long one takes proportionally longer
+  instead of getting visibly jerkier. Documented in `KIRAN_SPEC.md`'s Motion section alongside the exact
+  curve/duration values it's a deliberate, bounded exception to.
+
+### What was not done, and why
+- Nothing in `PHASE5_PROMPT.md` was skipped.
+- The shared-root-cause fix and Letters item 1 are one commit, not two: the canvas rewrite (new jittered-
+  grid module) and the persistent-layer mount are the same code change in practice, and splitting them
+  would have meant committing a half-working intermediate state.
+
+### Open questions for the researcher
+- `KIRAN_GLIDE_MS_PER_PX` (the distance-scaling factor above) was tuned empirically against this app's own
+  longest real case, not derived from a formula -- worth a second look if a future screen introduces an
+  even longer entrance/move distance than the demo screen's greet tip.
+
 ## Phase 4
 
 ### Summary (read this first)
