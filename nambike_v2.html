@@ -71,7 +71,16 @@ input[type=checkbox]{accent-color:#111}
 /* Phase 3.1 item 3: About you reuses the welcome screen's visual language (letters background, serif
    headline, warm accent, no floating card). It carries more form content than welcome, so its content
    column is wider and the two sub-columns sit side by side (see .two below). */
-.aboutyou-content{max-width:980px;width:100%}
+/* Phase 5 item 2: fills the screen top to bottom (align-items:stretch on .welcome-wrap for this screen,
+   set inline, makes this stretch to the wrap's full height) and spreads its own rows evenly down that
+   height, instead of everything packing against the heading. All text here is one step larger than the
+   shared .field/.chip/.control defaults used elsewhere (demo, debrief, etc. are untouched). */
+.aboutyou-content{max-width:980px;width:100%;display:flex;flex-direction:column}
+.aboutyou-content .field label{font-size:17px}
+.aboutyou-content .fineprint{font-size:13px}
+.aboutyou-content .chip{font-size:16px;padding:9px 14px}
+.aboutyou-content .control{font-size:16px;min-height:40px}
+.aboutyou-content .button{font-size:15px;min-height:40px;padding:9px 18px}
 .two{display:flex;gap:26px;flex-wrap:wrap}
 .two>.stack{flex:1;min-width:280px}
 /* Part A2: region chip cards with a one-line district hint underneath */
@@ -1358,26 +1367,33 @@ function screenUnderage(){logScreenChange('underage');
  <h1 style="font-size:22px">${esc(STRINGS.underageTitle)}</h1>
  <p class="muted" style="margin-top:10px">${esc(STRINGS.underageBody)}</p>
  </div></div></main>`}
-// Phase 3.1 item 3: same visual language as welcome (serif headline, warm accent, letters background,
-// no floating card) instead of the old centred card with the retired "Together we build Trust" tagline.
+// Phase 5 shared root cause fix: selecting a chip or option on About you patches only the affected
+// elements (aria-pressed, the selected class, Continue's enabled state) -- no full render(), so the
+// persistent letters/Kiran layers are never touched by an interaction this small.
+function updateAboutYouControls(){
+ document.querySelectorAll('[data-action="pick-age"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===S.ageGroup)));
+ document.querySelectorAll('[data-action="pick-background"]').forEach(b=>b.setAttribute('aria-pressed',String(S.background[b.dataset.key]===b.dataset.val)));
+ const cont=document.querySelector('[data-action="go-code"]');
+ if(cont){const bgDone=BACKGROUND_QUESTIONS.every(q=>S.background[q.key]);
+  cont.disabled=!(S.ageGroup&&S.ageGroup!=='under18'&&S.region&&bgDone)}
+}
 function backgroundQuestionHtml(q){return `<div class="field"><label>${esc(q.label)}</label>
- <div class="row" role="group" aria-label="${esc(q.label)}" style="flex-wrap:wrap;gap:4px">
- ${q.options.map(o=>`<button class="chip" style="padding:6px 10px;font-size:12px" data-action="pick-background" data-key="${esc(q.key)}" data-val="${esc(o)}" aria-pressed="${S.background[q.key]===o}">${esc(o)}</button>`).join('')}
+ <div class="row" role="group" aria-label="${esc(q.label)}" style="flex-wrap:wrap;gap:6px">
+ ${q.options.map(o=>`<button class="chip" data-action="pick-background" data-key="${esc(q.key)}" data-val="${esc(o)}" aria-pressed="${S.background[q.key]===o}">${esc(o)}</button>`).join('')}
  </div></div>`}
 function screenAboutYou(){logScreenChange('aboutyou');
  const bgDone=BACKGROUND_QUESTIONS.every(q=>S.background[q.key]);
  const canContinue=S.ageGroup&&S.ageGroup!=='under18'&&S.region&&bgDone;
- return `<main class="welcome-wrap" style="align-items:flex-start;padding-top:28px">
- <canvas id="lettersCanvasAboutYou" class="welcome-canvas" aria-hidden="true"></canvas>
+ return `<main class="welcome-wrap" style="align-items:stretch;padding-top:28px">
  <div class="welcome-content aboutyou-content">
- <div class="brand" style="margin-bottom:6px">${esc(STRINGS.brand)}</div>
- <h1 style="font-size:26px">${esc(STRINGS.aboutYouTitle)}</h1>
- <div class="two" style="margin-top:12px;gap:28px">
- <div class="stack" style="gap:10px">
+ <div class="brand" style="margin-bottom:6px;flex:none">${esc(STRINGS.brand)}</div>
+ <h1 style="font-size:26px;flex:none">${esc(STRINGS.aboutYouTitle)}</h1>
+ <div class="two" style="flex:1;margin-top:8px;gap:28px;align-items:stretch">
+ <div class="stack" style="justify-content:space-evenly;height:100%">
  <div class="field"><label for="participantName">${esc(STRINGS.nameLabel)}</label><input id="participantName" class="control" data-root-name="1" placeholder="${esc(STRINGS.nameLabel)}"></div>
  <p class="fineprint" style="margin-top:-6px">${esc(STRINGS.namePrivacyNote)}</p>
- <div class="field"><label>${esc(STRINGS.ageLabel)}</label><div class="row" role="group" style="flex-wrap:wrap;gap:4px">
- ${AGE_GROUPS.map(([id,label])=>`<button class="chip" style="padding:8px 12px;font-size:12px" data-action="pick-age" data-val="${esc(id)}" aria-pressed="${S.ageGroup===id}">${esc(label)}</button>`).join('')}
+ <div class="field"><label>${esc(STRINGS.ageLabel)}</label><div class="row" role="group" style="flex-wrap:wrap;gap:6px">
+ ${AGE_GROUPS.map(([id,label])=>`<button class="chip" data-action="pick-age" data-val="${esc(id)}" aria-pressed="${S.ageGroup===id}">${esc(label)}</button>`).join('')}
  </div></div>
  <div class="field">
   <label for="regionSelect">${esc(STRINGS.regionLabel)}</label>
@@ -1388,11 +1404,11 @@ function screenAboutYou(){logScreenChange('aboutyou');
   <p class="fineprint" style="margin-top:4px">${esc(STRINGS.regionHint)}</p>
  </div>
  </div>
- <div class="stack" style="gap:8px">
+ <div class="stack" style="justify-content:space-evenly;height:100%;gap:10px">
  ${BACKGROUND_QUESTIONS.map(backgroundQuestionHtml).join('')}
  </div>
  </div>
- <div class="row" style="margin-top:14px;justify-content:flex-end">${btn('go-code',STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}</div>
+ <div class="row" style="flex:none;margin-top:10px;justify-content:flex-end">${btn('go-code',STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}</div>
  </div>
  </main>`}
 /* Phase 4 item 3: the participant-code screen (Part A3) is removed -- About you goes straight to the
@@ -2022,9 +2038,9 @@ function handle(name,element){
   case 'go-aboutyou':{if(!S.consent){note('Please check the consent box.',true);return}S.start=S.start||new Date().toISOString();startTimer();S.screen='aboutyou';render();break}
   case 'pick-age':{const v=element.dataset.val;
    if(v==='under18'){S.underageEnded=true;log('underage-ended',{});S.screen='underage';render();return} // spec: do not store an age for under-18s
-   S.ageGroup=v;render();break}
+   S.ageGroup=v;persist();updateAboutYouControls();break}
   // Phase 4 item 2.2: region is now a native <select> (handled in the 'change' listener below), not chips.
-  case 'pick-background':S.background[element.dataset.key]=element.dataset.val;render();break;
+  case 'pick-background':S.background[element.dataset.key]=element.dataset.val;persist();updateAboutYouControls();break;
   // Phase 4 item 3: the participant-code screen is gone -- About you goes straight to the demo. The
   // code is still generated here (the consent text promises withdrawal, and it links the separate
   // contact list), just no longer shown on its own screen: it now appears in the Help & leave panel and
@@ -2367,10 +2383,7 @@ document.addEventListener('change',e=>{const t=e.target;
   return}
  // Phase 4 item 2.2: region is a native <select>; patched directly (not via render()) for the same
  // click-swallow reason as data-root above -- the Continue button sits right next to it.
- if(t.dataset.regionSelect!==undefined){S.region=t.value;persist();
-  const b=document.querySelector('[data-action="go-code"]');
-  if(b)b.disabled=!(S.ageGroup&&S.ageGroup!=='under18'&&S.region&&BACKGROUND_QUESTIONS.every(q=>S.background[q.key]));
-  return}
+ if(t.dataset.regionSelect!==undefined){S.region=t.value;persist();updateAboutYouControls();return}
  if(t.dataset.tlx){S.nasaTlx[t.dataset.tlx]=+t.value;S.nasaTlxTouched[t.dataset.tlx]=true;persist();return}
  if(t.dataset.flagfield){if(S.flagDraft){S.flagDraft[t.dataset.flagfield]=t.value;qAnswered(S.flagDraft,'flag',t.dataset.flagfield,t.value);persist()}return}
  if(t.dataset.pasteMid){const chat=activeChat();const msg=chat&&chat.messages.find(m=>m.id===t.dataset.pasteMid);if(msg){msg.pasteDraft=t.value;persist()}return}

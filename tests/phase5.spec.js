@@ -1,7 +1,55 @@
 // Regression tests for PHASE5_PROMPT.md.
 'use strict';
 const { test, expect } = require('@playwright/test');
-const { openApp, BACKGROUND_ANSWERS } = require('./helpers');
+const { openApp, assertNoPageScroll, BACKGROUND_ANSWERS } = require('./helpers');
+
+test.describe('Phase 5 item 2: About you layout', () => {
+  for (const vp of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }]) {
+    test(`content spreads from below the heading to the bottom of the viewport, no scroll, at ${vp.width}x${vp.height}`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await openApp(page);
+      await page.check('input[data-root="consent"]');
+      await page.click('[data-action="go-aboutyou"]');
+      await assertNoPageScroll(page);
+      const positions = await page.evaluate(() => {
+        const cont = document.querySelector('[data-action="go-code"]').getBoundingClientRect();
+        const heading = document.querySelector('.aboutyou-content h1').getBoundingClientRect();
+        const lastQuestion = document.querySelectorAll('.aboutyou-content .field');
+        const last = lastQuestion[lastQuestion.length - 1].getBoundingClientRect();
+        return { headingBottom: heading.bottom, contTop: cont.top, lastQuestionBottom: last.bottom, vh: window.innerHeight };
+      });
+      // Continue sits near the bottom of the viewport, not bunched up right under the heading -- the
+      // whole point of spreading content across the available height instead of packing it at the top.
+      expect(positions.contTop).toBeGreaterThan(positions.vh * 0.75);
+      expect(positions.lastQuestionBottom).toBeGreaterThan(positions.headingBottom + positions.vh * 0.3);
+    });
+  }
+
+  test('text is one step larger than the shared defaults (field labels, chip options)', async ({ page }) => {
+    await openApp(page);
+    await page.check('input[data-root="consent"]');
+    await page.click('[data-action="go-aboutyou"]');
+    const sizes = await page.evaluate(() => ({
+      label: parseFloat(getComputedStyle(document.querySelector('.aboutyou-content .field label')).fontSize),
+      chip: parseFloat(getComputedStyle(document.querySelector('.aboutyou-content .chip')).fontSize),
+    }));
+    expect(sizes.label).toBeGreaterThanOrEqual(16);
+    expect(sizes.chip).toBeGreaterThanOrEqual(15);
+  });
+
+  test('picking an age/region/background option patches only that control, not a full re-render', async ({ page }) => {
+    await openApp(page);
+    await page.check('input[data-root="consent"]');
+    await page.click('[data-action="go-aboutyou"]');
+    // Mark the Continue button node so we can tell whether render() replaced it.
+    await page.evaluate(() => { document.querySelector('[data-action="go-code"]').dataset.marker = 'untouched'; });
+    await page.click('[data-action="pick-age"][data-val="25-34"]');
+    const marker = await page.evaluate(() => document.querySelector('[data-action="go-code"]').dataset.marker);
+    expect(marker).toBe('untouched'); // still the same node -- a full render() would have rebuilt it
+    const pressed = await page.evaluate(() => document.querySelector('[data-action="pick-age"][data-val="25-34"]').getAttribute('aria-pressed'));
+    expect(pressed).toBe('true');
+  });
+});
 
 test.describe('Shared root cause fix: persistent letters/Kiran layers', () => {
   test('the letters canvas is the same DOM node, and its frame counter keeps increasing without resetting, across 10 About you option clicks', async ({ page }) => {
