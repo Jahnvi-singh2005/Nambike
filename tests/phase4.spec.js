@@ -37,7 +37,7 @@ test.describe('Phase 4 section 1: landing (welcome + consent)', () => {
       // sample the canvas pixel data in each quadrant outside the exclusion zone and confirm it isn't
       // uniformly blank (i.e. glyphs really did redistribute into all four quadrants, not just survive
       // in whichever ones happened to be unaffected).
-      const canvas = document.getElementById('lettersCanvas');
+      const canvas = document.getElementById('lettersLayer'); // Phase 5: one persistent canvas now
       const ctx = canvas.getContext('2d');
       const margin = 40;
       const zone = { left: c.left - margin, top: c.top - margin, right: c.right + margin, bottom: c.bottom + margin };

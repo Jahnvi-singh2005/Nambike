@@ -7,8 +7,11 @@ const { openApp, assertNoPageScroll, assertNoDashPunctuation, contrastRatio, com
 
 test.describe('Phase 3.1 regression', () => {
   test('welcome: canvas fills the viewport and has glyphs in all four quadrants', async ({ page }) => {
+    // Phase 5 shared root cause fix: #lettersCanvas/#lettersCanvasAboutYou (one per screen) were replaced
+    // by a single persistent #lettersLayer, shown/hidden by lettersLayerShow()/Hide() instead of being
+    // created and destroyed per screen.
     const errors = await openApp(page);
-    const canvas = page.locator('#lettersCanvas');
+    const canvas = page.locator('#lettersLayer');
     await expect(canvas).toBeVisible();
     // One rAF after mount, per the fix, before asserting the final size.
     await page.waitForTimeout(100);
@@ -22,7 +25,7 @@ test.describe('Phase 3.1 regression', () => {
     // Sample the canvas pixels in all four quadrants: each quadrant must have at least one non-transparent
     // (glyph) pixel, proving particles are spread across the full area, not stuck in one corner.
     const quadrantHasInk = await page.evaluate(() => {
-      const c = document.getElementById('lettersCanvas');
+      const c = document.getElementById('lettersLayer');
       const ctx = c.getContext('2d');
       const w = c.width, h = c.height;
       const quadrants = [
@@ -54,7 +57,7 @@ test.describe('Phase 3.1 regression', () => {
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
     await expect(page.locator('main.welcome-wrap')).toBeVisible();
-    await expect(page.locator('#lettersCanvasAboutYou')).toBeVisible();
+    await expect(page.locator('#lettersLayer')).toBeVisible();
     await expect(page.locator('main .card')).toHaveCount(0);
     const h1 = page.locator('h1');
     const fontFamily = await h1.evaluate((el) => getComputedStyle(el).fontFamily);

@@ -53,10 +53,10 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
 /* Phase 4 item 1.2: centred, not flush left -- the content block sits in the middle of the viewport, with
    the letters canvas (a sibling, position:fixed, full-bleed) scattered in the space around it. */
 .welcome-wrap{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px 64px;overflow:hidden;background:#fdfbf8}
-/* Phase 3.1 item 1: the canvas is pinned to the full browser viewport (not the wrap's own box), so it is
-   never at the mercy of an ancestor's layout size at the moment it is first measured. */
-.welcome-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0}
-.welcome-content{position:relative;z-index:1;max-width:640px}
+/* Phase 5 item 1.2: the content panel is a clean, solid, very light card with a soft fade at its edge
+   (not a heavy bordered box) so the questions read cleanly; the letters layer (a persistent sibling of
+   #root, see #lettersLayer) only ever occupies the band between this panel and the viewport edge. */
+.welcome-content{position:relative;z-index:1;max-width:640px;background:#fdfbf8f2;border-radius:18px;padding:6px 26px;box-shadow:0 0 40px 28px #fdfbf8f2}
 .welcome-content h1{font-family:'Libre Baskerville',Georgia,serif;font-size:44px;line-height:1.16;font-weight:700;letter-spacing:-.5px;color:var(--text);margin-top:6px}
 .welcome-content p{font-size:18px;line-height:1.6;color:var(--muted);margin-top:14px;max-width:580px}
 /* Phase 4 item 1.1: removed .warm (brown/terracotta primary buttons) -- primary buttons are plain
@@ -64,6 +64,9 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
    accent now lives only on Kiran's avatar ring (kiranSilhouetteSvg()). */
 /* Phase 4 item 1.4: checkbox colour is black when checked, everywhere in the app. */
 input[type=checkbox]{accent-color:#111}
+/* Phase 5 shared root cause fix: the ONE persistent letters canvas, mounted once outside #root. Hidden by
+   default; screens show/hide it (lettersLayerShow/Hide) instead of creating their own canvas node. */
+#lettersLayer{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0;display:none}
 @media(max-width:700px){.welcome-wrap{padding:32px 22px}.welcome-content h1{font-size:30px}.welcome-content p{font-size:16px}}
 /* Phase 3.1 item 3: About you reuses the welcome screen's visual language (letters background, serif
    headline, warm accent, no floating card). It carries more form content than welcome, so its content
@@ -263,6 +266,14 @@ input[type=checkbox]{accent-color:#111}
 .researcher-rate-row{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:1000px){.researcher-body{flex-direction:column}.researcher-detail{width:100%}}
 </style></head><body><div id="root"></div>
+<!-- Phase 5 shared root cause fix: these two layers are mounted ONCE, outside #root, and render() never
+     touches them. The letters canvas used to be destroyed and recreated on every screen's own innerHTML
+     (so its animation visibly "reloaded" on every click); Kiran's scrim/figure/bubble used to be rebuilt
+     the same way (so its entrance replayed and its position was recomputed from scratch on every
+     re-render). Screens now only tell these layers what to do: show/hide the letters and the content
+     rectangle to avoid, or present/advance/leave for Kiran. -->
+<canvas id="lettersLayer" aria-hidden="true"></canvas>
+<div id="kiranLayer"></div>
 <script>
 'use strict';
 const STORAGE='nambike_studio_v2';
@@ -1191,18 +1202,17 @@ function shell(inner,opts={}){const {mainClass='',fullHeight=false}=opts,fh=full
 function chatShell(inner){return chatTopBar()+`<div class="app full-height"><main class="main wide-main full-height" id="workspace-main">${inner}</main></div>${drawer()}${flagSheetHtml()}${helpPanel()}${checkBreakReminder()}${clearChatConfirmHtml()}`}
 
 /* ---------- Screens ---------- */
-/* ---------- Part A1: interactive letters background, reusable (welcome screen now, debrief too) ----------
-   A full-screen canvas of drifting Kannada/Latin glyphs that wobble away from the pointer on a damped
-   spring and settle back. pointer-events:none throughout; the canvas never intercepts clicks. */
-// Phase 4 item 1.2: the centred content block (.welcome-content, a sibling of this canvas inside the same
-// .welcome-wrap on every screen that uses this background) is an exclusion zone glyphs neither rest in nor
-// drift into -- expanded by a margin, then treated as a second, always-on repulsion source alongside the
-// pointer, using the same soft spring-back push so glyphs are pushed out rather than simply hidden/clamped.
-const LETTERS_EXCLUDE_MARGIN=40;
-function lettersExcludeRect(canvas){const content=canvas.parentElement&&canvas.parentElement.querySelector('.welcome-content');
- if(!content)return null;
- const r=content.getBoundingClientRect(),m=LETTERS_EXCLUDE_MARGIN;
- return {left:r.left-m,top:r.top-m,right:r.right+m,bottom:r.bottom+m}}
+/* ---------- Letters layer: ONE persistent canvas outside #root (Phase 5 shared root cause fix) ----------
+   A full-screen canvas of Kannada/Latin glyphs that act as a frame around whichever screen's content
+   panel is on screen: seeded on a jittered grid (never plain Math.random, so coverage stays even -- Phase
+   5 item 1.1), each glyph living only in the border band outside the panel (item 1.2, "frame, not
+   wallpaper"). Each glyph wanders in a small bounded orbit around its own grid rest point, pushed
+   further by the pointer and hard-clamped at the panel's margin so it can never drift inside. Mounted
+   once at script load (#lettersLayer, a sibling of #root); screens call lettersLayerShow(panelRectFn) /
+   lettersLayerHide() instead of creating their own canvas -- render() never touches this layer. */
+const LETTERS_PANEL_MARGIN=40;
+const LETTERS_WANDER_RADIUS=14; // max distance a glyph's own natural wander can carry it from its rest point
+const LETTERS_GLYPHS='ಅಆಇಈಉಊಎಏಐಒಓಔಕಖಗಘಙಚಜಞಟಡಣತದನಪಬಮಯರಲಳಶಹಕ್ಷABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('');
 // Signed-ish push away from a rect: outside it, the direction/distance to the nearest edge or corner;
 // inside it, a full-strength push toward whichever edge is closest, so a stray glyph still gets ejected.
 function rectPush(x,y,r){
@@ -1217,100 +1227,117 @@ function rectPush(x,y,r){
  const ddx=x-nx,ddy=y-ny,dist=Math.sqrt(ddx*ddx+ddy*ddy)||1;
  return {fx:ddx/dist,fy:ddy/dist,dist};
 }
-function lettersBackground(canvas){
+// Phase 5 item 1.1: a jittered grid, not plain Math.random -- one glyph per grid cell, offset by up to
+// 40% of the cell spacing, so rest points are both even AND not robotically regular. Cells whose centre
+// falls inside the panel (plus its margin) are skipped entirely: that's the whole "frame, not wallpaper"
+// effect (item 1.2) -- no runtime exclusion needed for the REST points, only for the live wander/pointer
+// offset below. Spacing scales with viewport area so density stays comparable across screen sizes
+// (about 70px at 1366x768, per the spec).
+function lettersJitteredGrid(w,h,panelRect){
+ const spacing=70*Math.sqrt((w*h)/(1366*768));
+ const jitter=spacing*0.4;
+ const pts=[];
+ for(let gy=spacing/2;gy<h;gy+=spacing){
+  for(let gx=spacing/2;gx<w;gx+=spacing){
+   const x=gx+(Math.random()-0.5)*jitter*2,y=gy+(Math.random()-0.5)*jitter*2;
+   if(panelRect&&x>panelRect.left-LETTERS_PANEL_MARGIN&&x<panelRect.right+LETTERS_PANEL_MARGIN&&y>panelRect.top-LETTERS_PANEL_MARGIN&&y<panelRect.bottom+LETTERS_PANEL_MARGIN)continue;
+   pts.push({x,y});
+  }
+ }
+ return pts;
+}
+function lettersLayerInit(){
+ const canvas=document.getElementById('lettersLayer');
  const ctx=canvas.getContext('2d');
- const reduced=reducedMotion();
- const GLYPHS='ಅಆಇಈಉಊಎಏಐಒಓಔಕಖಗಘಙಚಜಞಟಡಣತದನಪಬಮಯರಲಳಶಹಕ್ಷABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('');
  let w=0,h=0,dpr=Math.min(window.devicePixelRatio||1,2);
- // Phase 3.1 item 1: since the canvas is now position:fixed to the viewport (not sized by an ancestor),
- // clientWidth/clientHeight reflect window size directly, but the very first measurement can still land
- // before the browser has committed layout for a freshly-inserted node. seedParticles() re-scatters every
- // glyph's base position across whatever the CURRENT w/h is, so a resize from near-zero to the real
- // viewport size (caught by the rAF below) doesn't leave every glyph stranded in the old 1x1 corner.
+ let particles=[],visible=false,panelRectFn=null,mx=-9999,my=-9999,frame=0,raf=null;
  function resize(){w=canvas.clientWidth||window.innerWidth;h=canvas.clientHeight||window.innerHeight;canvas.width=Math.max(1,w*dpr);canvas.height=Math.max(1,h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
- // A seed position landing inside the exclusion zone is rerolled onto the opposite side of the viewport
- // from the zone's centre instead of just clamped to its edge, so initial coverage still reaches all four
- // quadrants (a clamp alone would pile every rerolled glyph along the zone's border).
- function rerollOutsideExclusion(x,y){const r=lettersExcludeRect(canvas);if(!r)return {x,y};
-  if(x<r.left||x>r.right||y<r.top||y>r.bottom)return {x,y};
-  const cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;
-  return {x:x<cx?Math.random()*Math.max(1,r.left):r.right+Math.random()*Math.max(1,w-r.right),
-   y:y<cy?Math.random()*Math.max(1,r.top):r.bottom+Math.random()*Math.max(1,h-r.bottom)}}
- function seedParticles(){particles.forEach(p=>{const s=rerollOutsideExclusion(Math.random()*w,Math.random()*h);p.baseX=s.x;p.baseY=s.y})}
- resize();
- const COUNT=reduced?90:104;
- const particles=[];
- for(let i=0;i<COUNT;i++){
-  const s=rerollOutsideExclusion(Math.random()*w,Math.random()*h);
-  particles.push({
-  baseX:s.x,baseY:s.y,
-  vx:(Math.random()-.5)*.16,vy:(Math.random()-.5)*.16,
-  ox:0,oy:0,ovx:0,ovy:0,
-  size:16+Math.random()*32,
-  glyph:GLYPHS[Math.floor(Math.random()*GLYPHS.length)],
-  alpha:.08+Math.random()*.10,
- })}
- // Phase 3.1 item 1: re-measure after layout has actually committed (one rAF after mount) and, if the
- // very first measurement was near-zero (the ~300x150 default canvas box bug), re-seed every glyph across
- // the now-correct full size instead of leaving them stranded in the old corner.
- requestAnimationFrame(()=>{const wasNearZero=w<10||h<10;resize();if(wasNearZero&&w>10&&h>10)seedParticles();draw()});
+ // Re-sample on resize and whenever a screen starts showing the layer (item 1.1: "re-sample on resize";
+ // the panel's rect/size can also differ between screens using this same layer).
+ function reseed(){resize();
+  const panelRect=panelRectFn?panelRectFn():null;
+  particles=lettersJitteredGrid(w,h,panelRect).map(p=>({
+   restX:p.x,restY:p.y,ox:0,oy:0,ovx:0,ovy:0,wSeed:Math.random()*1000,wSpeed:0.8+Math.random()*0.4,
+   size:16+Math.random()*32,glyph:LETTERS_GLYPHS[Math.floor(Math.random()*LETTERS_GLYPHS.length)],
+   alpha:.08+Math.random()*.10,
+  }));
+ }
  function draw(){ctx.clearRect(0,0,w,h);
-  particles.forEach(p=>{const x=p.baseX+p.ox,y=p.baseY+p.oy;
+  particles.forEach(p=>{const x=p.restX+p.ox,y=p.restY+p.oy;
    ctx.font=p.size+'px "Noto Sans Kannada", sans-serif';
    ctx.fillStyle=`rgba(120,80,45,${p.alpha})`;
    ctx.fillText(p.glyph,x,y)})}
- draw();
- if(reduced){
-  // Phase 4 item 1.2: reduced motion is otherwise static, but a resize can move the centred content
-  // block (and so its exclusion zone) enough to need a reseed -- redraw once, respecting the zone, rather
-  // than leaving glyphs wherever they first landed at the old viewport size.
-  const onReducedResize=()=>{resize();seedParticles();draw()};
-  window.addEventListener('resize',onReducedResize);
-  return {stop(){window.removeEventListener('resize',onReducedResize)},resize}
- }
- let mx=-9999,my=-9999;
- function setPointer(e){const r=canvas.getBoundingClientRect();const p=e.touches?e.touches[0]:e;if(!p)return;mx=p.clientX-r.left;my=p.clientY-r.top}
- const onMove=e=>setPointer(e),onTouch=e=>setPointer(e);
- window.addEventListener('pointermove',onMove,{passive:true});
- window.addEventListener('touchmove',onTouch,{passive:true});
- window.addEventListener('touchstart',onTouch,{passive:true});
- const onResize=()=>resize();
- window.addEventListener('resize',onResize);
- let running=true,raf=null;
- const onVis=()=>{running=!document.hidden;if(running&&!raf)tick()};
- document.addEventListener('visibilitychange',onVis);
- const influence=90,stiffness=.05,damping=.83;
- const excludeInfluence=60; // soft falloff band beyond the exclusion rect's own margin
- function tick(){if(!running){raf=null;return}
-  const excludeRect=lettersExcludeRect(canvas);
-  particles.forEach(p=>{
-   p.baseX+=p.vx;p.baseY+=p.vy;
-   if(p.baseX<0||p.baseX>w)p.vx*=-1;
-   if(p.baseY<0||p.baseY>h)p.vy*=-1;
-   const dx=p.baseX+p.ox-mx,dy=p.baseY+p.oy-my,dist=Math.sqrt(dx*dx+dy*dy)||1;
-   if(dist<influence){const f=(influence-dist)/influence*6;p.ovx+=(dx/dist)*f*.06;p.ovy+=(dy/dist)*f*.06}
-   if(excludeRect){const push=rectPush(p.baseX+p.ox,p.baseY+p.oy,excludeRect);
-    if(push.dist<excludeInfluence){const f=(excludeInfluence-push.dist)/excludeInfluence*6;p.ovx+=push.fx*f*.06;p.ovy+=push.fy*f*.06}}
-   p.ovx+=-p.ox*stiffness;p.ovy+=-p.oy*stiffness;
-   p.ovx*=damping;p.ovy*=damping;
-   p.ox+=p.ovx;p.oy+=p.ovy;
-  });
-  draw();
+ function setPointer(e){const p=e.touches?e.touches[0]:e;if(!p)return;mx=p.clientX;my=p.clientY}
+ window.addEventListener('pointermove',setPointer,{passive:true});
+ window.addEventListener('touchmove',setPointer,{passive:true});
+ window.addEventListener('touchstart',setPointer,{passive:true});
+ window.addEventListener('resize',()=>{if(visible)reseed()});
+ const influence=90,stiffness=.05,damping=.83,excludeInfluence=60;
+ function tick(){
+  frame++;
+  if(visible){
+   const reduced=reducedMotion();
+   const panelRect=panelRectFn?panelRectFn():null;
+   particles.forEach(p=>{
+    if(!reduced){
+     // A smooth, individually-phased, strictly bounded wander target -- the spring (below) pulls ox,oy
+     // toward this instead of toward (0,0), so each glyph drifts only within LETTERS_WANDER_RADIUS of
+     // its own rest point (item 1.1) rather than roaming freely or clustering over time.
+     const t=performance.now()*0.0006*p.wSpeed;
+     const wx=Math.sin(t+p.wSeed)*LETTERS_WANDER_RADIUS,wy=Math.cos(t*0.85+p.wSeed*1.3)*LETTERS_WANDER_RADIUS;
+     const dx=p.restX+p.ox-mx,dy=p.restY+p.oy-my,dist=Math.sqrt(dx*dx+dy*dy)||1;
+     if(dist<influence){const f=(influence-dist)/influence*6;p.ovx+=(dx/dist)*f*.06;p.ovy+=(dy/dist)*f*.06}
+     if(panelRect){const push=rectPush(p.restX+p.ox,p.restY+p.oy,panelRect);
+      if(push.dist<excludeInfluence){const f=(excludeInfluence-push.dist)/excludeInfluence*6;p.ovx+=push.fx*f*.06;p.ovy+=push.fy*f*.06}}
+     p.ovx+=(wx-p.ox)*stiffness;p.ovy+=(wy-p.oy)*stiffness;
+     p.ovx*=damping;p.ovy*=damping;
+     p.ox+=p.ovx;p.oy+=p.ovy;
+     // Hard clamp, regardless of the soft push above: a glyph must NEVER end up inside the panel
+     // (item 1.2). Snap it just outside the margin if it would.
+     if(panelRect){const ax=p.restX+p.ox,ay=p.restY+p.oy;
+      if(ax>panelRect.left-LETTERS_PANEL_MARGIN&&ax<panelRect.right+LETTERS_PANEL_MARGIN&&ay>panelRect.top-LETTERS_PANEL_MARGIN&&ay<panelRect.bottom+LETTERS_PANEL_MARGIN){
+       const push=rectPush(ax,ay,panelRect);
+       const nx=ax+push.fx*(push.dist+2),ny=ay+push.fy*(push.dist+2);
+       p.ox=nx-p.restX;p.oy=ny-p.restY;
+      }}
+    }
+   });
+   draw();
+  }
   raf=requestAnimationFrame(tick);
  }
- tick();
- return {stop(){running=false;if(raf)cancelAnimationFrame(raf);window.removeEventListener('pointermove',onMove);window.removeEventListener('touchmove',onTouch);window.removeEventListener('touchstart',onTouch);window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',onVis)},resize}
+ raf=requestAnimationFrame(tick);
+ return {
+  show(rectFn){panelRectFn=rectFn;visible=true;canvas.style.display='block';reseed();draw();
+   // Safety net for a layout pass that hasn't fully committed yet (e.g. display just flipped from
+   // none to block this same tick): one re-measure next frame, reseeding again only if the first
+   // measurement really was near-zero, so a real resize-after-mount doesn't leave glyphs stranded.
+   requestAnimationFrame(()=>{if(visible&&(w<10||h<10)){reseed();draw()}})},
+  hide(){visible=false;canvas.style.display='none'},
+  frameCount(){return frame},
+  debugParticles(){return particles.map(p=>({x:p.restX+p.ox,y:p.restY+p.oy}))}, // test-only read hook
+  canvas,
+ };
 }
-let lettersBgHandle=null;
-function ensureLettersBackground(canvasId){const canvas=el(canvasId);if(!canvas)return;
- if(lettersBgHandle&&lettersBgHandle.canvas===canvas)return;
- if(lettersBgHandle&&lettersBgHandle.api.stop)lettersBgHandle.api.stop();
- lettersBgHandle={canvas,api:lettersBackground(canvas)}}
-function stopLettersBackgroundIfAny(){if(lettersBgHandle){lettersBgHandle.api.stop();lettersBgHandle=null}}
+let lettersLayerApi=null,lettersLayerShownFor=null;
+// show() takes a function returning the current content-panel rect (or null) -- called fresh every
+// frame, so the band adapts automatically if the panel's layout changes, with no screen needing to push
+// an update itself. `key` identifies which screen asked (so a second call for the SAME screen, e.g. from
+// an unrelated render(), doesn't needlessly reseed and restart the drift pattern).
+function lettersLayerShow(key,rectFn){
+ if(!lettersLayerApi)lettersLayerApi=lettersLayerInit();
+ if(lettersLayerShownFor===key)return;
+ lettersLayerShownFor=key;
+ lettersLayerApi.show(rectFn);
+}
+function lettersLayerHide(){
+ if(!lettersLayerApi)return;
+ lettersLayerShownFor=null;
+ lettersLayerApi.hide();
+}
 /* ---------- Part A1: welcome + consent, merged. Deliberately not the app's usual centred-card look. ---------- */
 function screenWelcome(){logScreenChange('welcome');
  return `<main class="welcome-wrap">
- <canvas id="lettersCanvas" class="welcome-canvas" aria-hidden="true"></canvas>
  <div class="welcome-content">
  <div class="brand" style="margin-bottom:18px">${esc(STRINGS.brand)}</div>
  <h1>${esc(STRINGS.welcomeHeadline)}</h1>
@@ -1964,11 +1991,11 @@ function render(){const root=el('root');if(!root)return;
  }
  root.innerHTML=html+kiranOverlayHtml()+kiranEscapeBarHtml()+startOverPanelHtml();persist();
  if(savedParticipantName){const pn=el('participantName');if(pn)pn.value=savedParticipantName}
- // Phase 3.1 item 3: the letters background now also runs on 'aboutyou' (its own canvas id, since the
- // welcome screen's own canvas node is gone once that screen unmounts).
- if(S.screen==='welcome')ensureLettersBackground('lettersCanvas');
- else if(S.screen==='aboutyou')ensureLettersBackground('lettersCanvasAboutYou');
- else stopLettersBackgroundIfAny();
+ // A screen only says show/hide, with a function the layer calls every frame to get the current panel
+ // rect -- a plain querySelector works across both screens since both use .welcome-content, and across
+ // the panel's own re-renders too (new DOM node, same selector).
+ if(S.screen==='welcome'||S.screen==='aboutyou')lettersLayerShow(S.screen,()=>{const el=document.querySelector('.welcome-content');return el?el.getBoundingClientRect():null});
+ else lettersLayerHide();
  if(S.screen==='chat')ensureChatTimer();else stopChatTimerIfAny();
  if(S.kiranActive&&S.kiranActive.target&&S.kiranPhase!=='entering'){const t=root.querySelector(S.kiranActive.target);if(t)t.classList.add('kiran-spotlight')}
  // Phase 4 item 6.2: spotlight the flagged reply for as long as the marks step is open, independent of
