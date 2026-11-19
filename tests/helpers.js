@@ -92,7 +92,9 @@ async function dismissKiranIfAny(page) {
   const kiranBtn = bubble.locator('[data-action]');
   if (await kiranBtn.count()) {
     await kiranBtn.first().click();
-    await page.locator('.kiran-scrim').waitFor({ state: 'detached', timeout: 2000 }).catch(() => {});
+    // Phase 5: the scrim is now a persistent node (hidden via the `hidden` attribute, never detached
+    // from the DOM), so "hidden" (not "detached") is the state that actually signals dismissal.
+    await page.locator('.kiran-scrim').waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
     await page.waitForTimeout(350);
   }
 }

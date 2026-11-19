@@ -41,8 +41,10 @@ test.describe('Review fix 1: Help & leave, Finish and Skip stay reachable while 
     await page.click('.kiran-escape-bar [data-action="help-leave"]');
     await page.click('[data-action="close-help"]');
     await dismissKiranIfAny(page); // clears the greet tip's scrim without leaving the demo
-    // the "send" step's tip has a target (#demoInputRow), so no blanket scrim and no escape bar needed
-    await expect(page.locator('.kiran-escape-bar')).toHaveCount(0);
+    // the "send" step's tip has a target (#demoInputRow), so no blanket scrim and no escape bar needed.
+    // Phase 5: the escape bar is now a persistent node (hidden via the `hidden` attribute), so this is a
+    // visibility assertion, not a DOM-count one.
+    await expect(page.locator('.kiran-escape-bar')).not.toBeVisible();
   });
 });
 

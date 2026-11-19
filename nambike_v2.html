@@ -171,22 +171,21 @@ input[type=checkbox]{accent-color:#111}
 .demo-stepline .step.on{color:var(--text);font-weight:650}
 .demo-stepline .dot{width:8px;height:8px;border-radius:50%;background:var(--border)}
 .demo-stepline .step.on .dot{background:var(--accent)}
-/* ---------- Kiran: ONE reusable guide component, used by every stage (KIRAN_SPEC.md) ---------- */
+/* ---------- Kiran: ONE reusable guide component, used by every stage (KIRAN_SPEC.md) ----------
+   Phase 5: the whole overlay is now ONE persistent node (#kiranOverlay, a child of the persistent
+   #kiranLayer, never rebuilt by render()). Its position is driven entirely by a JS-set
+   `transform:translate(x,y)` (never left/top), so the browser can transition it smoothly; see
+   computeKiranTarget()/kiranSync() and friends. It starts parked off-screen (kiranResetHidden()). */
 .kiran-scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200}
-.kiran-overlay{position:fixed;left:24px;top:50%;z-index:220;display:flex;align-items:center;pointer-events:none}
+.kiran-overlay{position:fixed;left:0;top:0;z-index:220;display:flex;align-items:center;pointer-events:none;opacity:0}
 .kiran-overlay>*{pointer-events:auto}
 .kiran-figure{width:104px;height:124px;margin-left:18px;flex:none}
 .kiran-figure svg{display:block}
-.kiran-figure.entering{animation:kiranEnter .28s ease-out both}
-.kiran-figure.leaving{animation:kiranLeave .22s ease-in both}
-@keyframes kiranEnter{from{transform:translateX(-170px);opacity:0}to{transform:translateX(0);opacity:1}}
-@keyframes kiranLeave{from{transform:translateX(0);opacity:1}to{transform:translateX(-170px);opacity:0}}
 /* Phase 3.1 item 6: explicit opaque white background and dark text (not an inherited/transparent value),
    so the bubble never reads grey against the scrim; .kiran-overlay's z-index:220 already sits above both
    the scrim (200) and the spotlight's 9999px box-shadow (210), so the spotlight can never paint over it. */
-.kiran-speechbubble{position:relative;margin-left:18px;max-width:345px;background:#ffffff;color:#1c1917;border:1px solid var(--border);border-radius:14px;padding:15px 17px;box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:18px;line-height:1.5;animation:bubblePop .18s ease both}
+.kiran-speechbubble{position:relative;margin-left:18px;max-width:345px;background:#ffffff;color:#1c1917;border:1px solid var(--border);border-radius:14px;padding:15px 17px;box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:18px;line-height:1.5;opacity:0;transform:scale(.96)}
 .kiran-speechbubble::before{content:'';position:absolute;left:-10px;top:50%;transform:translateY(-50%);width:0;height:0;border:10px solid transparent;border-right-color:#fff}
-@keyframes bubblePop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
 .kiran-speechbubble em{font-style:italic}
 @keyframes spotlightPulse{0%,100%{box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px rgba(37,99,235,.5)}50%{box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 7px rgba(37,99,235,0)}}
 .kiran-spotlight{position:relative;z-index:210;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px rgba(37,99,235,.5);animation:spotlightPulse 1.6s ease-in-out infinite}
@@ -197,6 +196,11 @@ input[type=checkbox]{accent-color:#111}
    elements, siblings of the scrim with a z-index above it, exactly when a blanket scrim (not a target
    spotlight) is covering the page. */
 .kiran-escape-bar{position:fixed;top:7px;right:16px;z-index:230;display:flex;gap:8px}
+/* Phase 5: now a persistent node toggled with the `hidden` attribute (kiranUpdateEscapeBar()) rather than
+   conditionally existing in the HTML -- needs an explicit override since the author display:flex above
+   would otherwise beat the UA stylesheet's [hidden]{display:none} (author rules always win over UA ones,
+   regardless of selector specificity or source order). */
+.kiran-escape-bar[hidden]{display:none}
 .escape-link{background:#1c1917;color:#e9e6e1;border:1px solid #453f3a;border-radius:7px;padding:8px 12px;font-size:13px;font-weight:620;min-height:34px}
 .escape-link:hover{background:#2a2622}
 .escape-link:focus-visible{outline:3px solid #ffcf7a;outline-offset:1px}
@@ -799,63 +803,6 @@ function kiranSilhouetteSvg(){return `<svg width="104" height="124" viewBox="0 0
  </g>
  <circle cx="52" cy="64" r="49" fill="none" stroke="#e3a35c" stroke-width="2"/>
  </svg>`}
-function kiranPresent(step){kiranClearTimers();S.kiranActive=step;log('kiran-tip-shown',{id:step.id});
- if(reducedMotion()){S.kiranPhase='shown';render();kiranFocusButton();return}
- S.kiranPhase='entering';render();
- kiranTimers.push(setTimeout(()=>{S.kiranPhase='shown';render();kiranFocusButton()},290))}
-function kiranFocusButton(){const step=S.kiranActive;if(!step)return;
- if(step.target){const t=document.querySelector(step.target);const f=t&&(t.matches('button,input,textarea,a[href]')?t:t.querySelector('button,input,textarea,a[href]'));if(f){f.focus({preventScroll:true});return}}
- const b=document.querySelector('.kiran-speechbubble [data-action]');if(b)b.focus()}
-function kiranDismissImmediate(){kiranClearTimers();S.kiranActive=null;S.kiranQueue=null;S.kiranQueueIndex=0;S.kiranPhase='idle'}
-// Advances the active queue (if any) to its next tip, or closes Kiran entirely. `withLeave` plays the
-// slide-out-then-back-in transition (used when Kiran should visibly leave while the tester acts, e.g.
-// while a reply streams); otherwise the next tip simply replaces the current one immediately. `isSkip`
-// marks a dismissal that bypassed the tip's intended action (Esc or a scrim click, not the button or the
-// click-to-continue target) -- logged for any "walk-*" guided-walkthrough tip, per Part D4's "log any skip".
-function kiranAdvance(withLeave,isSkip){if(!S.kiranActive)return;
- if(isSkip&&S.kiranActive.id&&S.kiranActive.id.indexOf('walk-')===0)log('kiran-walkthrough-skip',{id:S.kiranActive.id});
- const queue=S.kiranQueue||[],idx=(S.kiranQueueIndex||0)+1,hasNext=idx<queue.length;
- if(reducedMotion()||!withLeave){
-  kiranClearTimers();
-  if(hasNext){S.kiranQueueIndex=idx;kiranPresent(queue[idx])}else{kiranDismissImmediate();render()}
-  return}
- kiranClearTimers();S.kiranPhase='leaving';render();
- kiranTimers.push(setTimeout(()=>{
-  if(hasNext){S.kiranQueueIndex=idx;kiranPresent(queue[idx])}else{kiranDismissImmediate();render()}
- },230))}
-function kiranSay(step){return kiranSequence([step])}
-function kiranSequence(steps){const remaining=steps.filter(s=>!S.kiranSeen[s.id]);
- remaining.forEach(s=>{S.kiranSeen[s.id]=true});
- if(!remaining.length)return false;
- if(S.kiranFewerTips){persist();return false}
- S.kiranQueue=remaining;S.kiranQueueIndex=0;kiranPresent(remaining[0]);return true}
-// Review fix 1: rendered only while a blanket scrim (no target) is actually covering the page -- a
-// target step uses the self-contained spotlight box-shadow trick instead, which never blocks pointer
-// events elsewhere, so the ordinary header buttons already work fine in that case.
-function kiranEscapeBarHtml(){if(!S.kiranActive||S.kiranActive.target)return '';
- return `<div class="kiran-escape-bar" role="group" aria-label="Always reachable">
- ${btn('help-leave',STRINGS.helpLeave,'escape-link')}
- ${S.screen==='demo'?btn('demo-skip-link',STRINGS.demoSkip,'escape-link'):''}
- ${btn('finish',STRINGS.finishBtn,'escape-link')}
- </div>`}
-function kiranOverlayHtml(){if(!S.kiranActive)return '';
- const step=S.kiranActive,kn=looksKannada(step.text),phase=S.kiranPhase;
- const figCls='kiran-figure'+(phase==='entering'?' entering':phase==='leaving'?' leaving':'');
- // A target element is itself the continuation ("click target to continue"), so it gets no redundant
- // bubble button unless the step explicitly asks for one alongside the target.
- const buttons=step.buttons||(step.target?[]:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]);
- const textHtml=step.html?step.html:esc(step.text);
- return `${!step.target?'<div class="kiran-scrim" data-action="kiran-scrim-click"></div>':''}
- <div class="kiran-overlay" id="kiranOverlay" role="presentation">
- <div class="${figCls}">${kiranSilhouetteSvg()}</div>
- ${phase!=='entering'?`<div class="kiran-speechbubble" role="dialog" aria-label="${esc(STRINGS.kiranName)}"${kn?' lang="kn"':''}>
- <p${kn?' class="kannada"':''}>${textHtml}</p>
- ${buttons.length?`<div class="row" style="margin-top:9px;justify-content:flex-end">${buttons.map(b=>btn(b.action,b.label,'smallbtn')).join('')}</div>`:''}
- </div>`:''}
- </div>`}
-// Phase 2.1 rule: Kiran (figure + bubble together) must never overlap the bounding box of the element it
-// spotlights. Tries beside (left) the target, then above it, then below it, clamping to the viewport; each
-// candidate is checked against the target's actual rect so the chosen spot is guaranteed overlap-free.
 // Review fix 2: a tip with no formal `target` (so no scrim cutout, just a blanket dim) must still never
 // cover the screen's own primary interactive element, even though that element isn't being spotlit.
 // Keyed on screen/sub-state rather than on the step itself, since several no-target steps on the same
@@ -868,26 +815,76 @@ function primaryControlEl(){
  if(S.screen==='chat'){const box=document.getElementById('chatInputRow');if(box)return box}
  return null;
 }
-function positionKiranOverlay(){
- const el=document.getElementById('kiranOverlay');if(!el)return;
- const step=S.kiranActive;if(!step)return;
+/* ---------- Phase 5 item 3: Kiran's motion, driven entirely by JS-set `transform`/`opacity` on the ONE
+   persistent #kiranOverlay node (mounted once in #kiranLayer, never rebuilt by render() -- see the shared
+   root cause fix at the top of this file). kiranSync() is called from render() on every render, exactly
+   like before; the difference is it no longer rebuilds any HTML, it just compares the active step against
+   what was last shown and animates the smallest change needed (enter / move / cross-fade / leave), per
+   KIRAN_SPEC.md's Motion section. ---------- */
+const KIRAN_ENTER_MS=350,KIRAN_MOVE_MS=300,KIRAN_LEAVE_MS=250,KIRAN_BUBBLE_FADE_MS=150,KIRAN_BUBBLE_GROW_MS=180;
+const KIRAN_ENTER_EASE='cubic-bezier(.2,.8,.2,1)',KIRAN_MOVE_EASE='ease-in-out',KIRAN_LEAVE_EASE='ease-in';
+const KIRAN_OFFSCREEN_X=-280;
+// KIRAN_ENTER_MS/KIRAN_MOVE_MS above are the duration for a TYPICAL (nearby) glide. The entrance in
+// particular can span almost the full viewport width (off-screen left to a target on the right), and at a
+// fixed ~350ms that specific easing's early velocity produces a frame-to-frame jump well past what looks
+// smooth (Phase 5 item 3.7's 60px/frame budget) -- so actual glide duration scales up with distance past a
+// threshold, keeping per-frame movement roughly constant instead of letting it grow with distance. Short,
+// ordinary glides (most moves, and most targets' entrances) are unaffected since they stay under the floor.
+const KIRAN_GLIDE_MS_PER_PX=1.6;
+function kiranGlideDuration(distancePx,baseMs){return Math.max(baseMs,Math.round(distancePx*KIRAN_GLIDE_MS_PER_PX))}
+function kiranOverlayEl(){return document.getElementById('kiranOverlay')}
+function kiranBubbleEl(){return document.getElementById('kiranBubbleWrap')}
+function kiranBubbleInnerEl(){return document.getElementById('kiranBubbleInner')}
+// Builds the persistent #kiranLayer skeleton ONCE (the figure's SVG is static and never touches again;
+// only the bubble's content, and the overlay's transform/opacity, change after this).
+function kiranLayerInit(){
+ const layer=document.getElementById('kiranLayer');
+ if(!layer)return; // unit tests run this script against a stub DOM with no real elements; see tests/unit/loadApp.js
+ layer.innerHTML=`<div class="kiran-scrim" id="kiranScrim" data-action="kiran-scrim-click" hidden></div>
+ <div class="kiran-overlay" id="kiranOverlay" role="presentation">
+ <div class="kiran-figure" id="kiranFigure">${kiranSilhouetteSvg()}</div>
+ <div class="kiran-speechbubble" id="kiranBubbleWrap" role="dialog" aria-label="${esc(STRINGS.kiranName)}">
+ <div id="kiranBubbleInner"></div>
+ </div>
+ </div>
+ <div class="kiran-escape-bar" id="kiranEscapeBar" role="group" aria-label="Always reachable" hidden></div>`;
+ kiranOverlayEl().style.transform=`translate(${KIRAN_OFFSCREEN_X}px, -9999px)`;
+ kiranOverlayEl().style.visibility='hidden';
+}
+function kiranFocusButton(){const step=S.kiranActive;if(!step)return;
+ if(step.target){const t=document.querySelector(step.target);const f=t&&(t.matches('button,input,textarea,a[href]')?t:t.querySelector('button,input,textarea,a[href]'));if(f){f.focus({preventScroll:true});return}}
+ const b=document.querySelector('#kiranBubbleWrap [data-action]');if(b)b.focus()}
+function kiranRenderBubbleContent(step){
+ const inner=kiranBubbleInnerEl();if(!inner)return;
+ const kn=looksKannada(step.text);
+ // A target element is itself the continuation ("click target to continue"), so it gets no redundant
+ // bubble button unless the step explicitly asks for one alongside the target.
+ const buttons=step.buttons||(step.target?[]:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]);
+ const textHtml=step.html?step.html:esc(step.text);
+ inner.innerHTML=`<p${kn?' class="kannada"':''}>${textHtml}</p>
+ ${buttons.length?`<div class="row" style="margin-top:9px;justify-content:flex-end">${buttons.map(b=>btn(b.action,b.label,'smallbtn')).join('')}</div>`:''}`;
+ const wrap=kiranBubbleEl();if(wrap){if(kn)wrap.setAttribute('lang','kn');else wrap.removeAttribute('lang')}
+}
+// Phase 2.1 rule: Kiran (figure + bubble together) must never overlap the bounding box of the element it
+// spotlights. Tries beside (left) the target, then above it, then below it, clamping to the viewport; each
+// candidate is checked against the target's actual rect so the chosen spot is guaranteed overlap-free.
+// The overlay is always mounted (just parked off-screen/invisible when idle, never display:none), so its
+// real offsetWidth/offsetHeight -- reflecting whatever content kiranRenderBubbleContent() just set -- can
+// be measured at any time, including before the very first paint of a brand new tip (Phase 5 item 3.4).
+function computeKiranTarget(step){
+ const el=kiranOverlayEl();
  const vw=window.innerWidth,vh=window.innerHeight,gap=16,pad=6;
  const kw=el.offsetWidth||10,kh=el.offsetHeight||10;
  let x,y;
  const targetEl=step.target?document.querySelector(step.target):primaryControlEl();
  if(targetEl){
   const tr=targetEl.getBoundingClientRect();
-  // Each candidate must fit the viewport on its own, unclamped, to be accepted -- a candidate that only
-  // "fits" after clamping (e.g. a target near the top edge, clamping "beside" up against the header)
-  // tends to look awkward even though it's technically overlap-free, so we fall through to the next
-  // strategy instead of accepting a heavily-clamped one.
   let bx=tr.left-gap-kw,by=tr.top+tr.height/2-kh/2;
   if(bx>=pad&&by>=pad&&by+kh<=vh-pad){x=bx;y=by}
   else{
    let ax=tr.left+tr.width/2-kw/2,ay=tr.top-gap-kh;
    if(ay>=pad&&ax>=pad&&ax+kw<=vw-pad){x=ax;y=ay}
    else{
-    // below the target: last resort, so this one clamps rather than being rejected outright
     x=tr.left+tr.width/2-kw/2;y=tr.bottom+gap;
     x=Math.max(pad,Math.min(x,vw-kw-pad));y=Math.min(y,vh-kh-pad);
     if(y<pad)y=pad;
@@ -896,8 +893,135 @@ function positionKiranOverlay(){
  }else{
   x=24;y=vh/2-kh/2;
  }
- el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';
+ return {x:Math.round(x),y:Math.round(y)};
 }
+function kiranApplySpotlight(step){
+ document.querySelectorAll('.kiran-spotlight').forEach(e=>e.classList.remove('kiran-spotlight'));
+ if(step&&step.target){const t=document.querySelector(step.target);if(t)t.classList.add('kiran-spotlight')}
+}
+function kiranSetTransformImmediate(x,y){const el=kiranOverlayEl();if(!el)return;
+ el.style.transition='none';el.style.transform=`translate(${x}px, ${y}px)`;el.offsetHeight /* force reflow */}
+function kiranAnimateTransform(x,y,ms,ease){const el=kiranOverlayEl();if(!el)return;
+ el.style.transition=`transform ${ms}ms ${ease}`;el.style.transform=`translate(${x}px, ${y}px)`}
+// Module-level (not persisted in S): purely visual bookkeeping for comparing the PREVIOUS render's
+// Kiran position/content against the current one, so kiranSync() can tell an entrance from a move from a
+// same-position content swap. S itself only needs to know WHICH tip is active, per KIRAN_SPEC.
+let kiranMounted=false,kiranLastId=null,kiranLastPos={x:null,y:null};
+function kiranUpdateEscapeBar(){
+ const bar=document.getElementById('kiranEscapeBar');if(!bar)return;
+ // Review fix 1: rendered only while a blanket scrim (no target) is actually covering the page -- a
+ // target step uses the self-contained spotlight box-shadow trick instead, which never blocks pointer
+ // events elsewhere, so the ordinary header buttons already work fine in that case.
+ const show=!!S.kiranActive&&!S.kiranActive.target;
+ bar.hidden=!show;
+ if(show)bar.innerHTML=`${btn('help-leave',STRINGS.helpLeave,'escape-link')}
+  ${S.screen==='demo'?btn('demo-skip-link',STRINGS.demoSkip,'escape-link'):''}
+  ${btn('finish',STRINGS.finishBtn,'escape-link')}`;
+}
+// Called from render() on every render (same as the old kiranOverlayHtml() concatenation used to be),
+// but now purely to decide/drive the next animation step rather than to rebuild any DOM.
+function kiranSync(){
+ const step=S.kiranActive;
+ const scrim=document.getElementById('kiranScrim');
+ kiranUpdateEscapeBar();
+ if(!step){
+  if(kiranMounted)kiranLeaveAnimation();
+  return;
+ }
+ if(scrim)scrim.hidden=!!step.target;
+ kiranApplySpotlight(step);
+ const contentChanged=kiranLastId!==step.id;
+ if(contentChanged)kiranRenderBubbleContent(step);
+ const target=computeKiranTarget(step);
+ const reduced=reducedMotion();
+ const bubble=kiranBubbleEl(),overlay=kiranOverlayEl();
+ if(!kiranMounted){
+  kiranMounted=true;
+  overlay.style.visibility='visible'; // was hidden while parked off-screen; must be visible before any paint
+  if(reduced){
+   kiranSetTransformImmediate(target.x,target.y);
+   overlay.style.opacity='1';bubble.style.transition='none';bubble.style.opacity='1';bubble.style.transform='scale(1)';
+  }else{
+   kiranSetTransformImmediate(KIRAN_OFFSCREEN_X,target.y);
+   overlay.style.transition='none';overlay.style.opacity='1';
+   bubble.style.transition='none';bubble.style.opacity='0';bubble.style.transform='scale(.96)';
+   overlay.offsetHeight; // commit the "from" frame before animating, so the glide is actually seen
+   const enterMs=kiranGlideDuration(Math.abs(target.x-KIRAN_OFFSCREEN_X),KIRAN_ENTER_MS);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    kiranAnimateTransform(target.x,target.y,enterMs,KIRAN_ENTER_EASE);
+   }));
+   kiranTimers.push(setTimeout(()=>{
+    bubble.style.transition=`opacity ${KIRAN_BUBBLE_GROW_MS}ms,transform ${KIRAN_BUBBLE_GROW_MS}ms`;
+    bubble.style.opacity='1';bubble.style.transform='scale(1)';
+    kiranFocusButton();
+   },enterMs));
+  }
+ }else{
+  const samePos=kiranLastPos.x!==null&&target.x===kiranLastPos.x&&target.y===kiranLastPos.y;
+  if(reduced){
+   kiranSetTransformImmediate(target.x,target.y);
+   if(contentChanged)kiranFocusButton();
+  }else if(samePos){
+   if(contentChanged){
+    bubble.style.transition='opacity '+KIRAN_BUBBLE_FADE_MS+'ms';bubble.style.opacity='0';
+    kiranTimers.push(setTimeout(()=>{bubble.style.opacity='1';kiranFocusButton()},KIRAN_BUBBLE_FADE_MS));
+   }
+  }else{
+   const moveMs=kiranGlideDuration(Math.hypot(target.x-kiranLastPos.x,target.y-kiranLastPos.y),KIRAN_MOVE_MS);
+   kiranAnimateTransform(target.x,target.y,moveMs,KIRAN_MOVE_EASE);
+   if(contentChanged)kiranTimers.push(setTimeout(kiranFocusButton,moveMs));
+  }
+ }
+ kiranLastId=step.id;kiranLastPos=target;
+}
+// Parks the overlay back off-screen/invisible with no animation at all -- used by kiranDismissImmediate()
+// (per its name: several call sites force Kiran away because something else is about to occupy the
+// screen, e.g. opening the history drawer or flag sheet, where an animated glide-off would be pointless
+// visual noise competing with whatever's opening) and as the final step of the real, animated leave below.
+function kiranHideInstant(){
+ const overlay=kiranOverlayEl();if(!overlay)return;
+ kiranMounted=false;kiranLastId=null;kiranLastPos={x:null,y:null};
+ kiranSetTransformImmediate(KIRAN_OFFSCREEN_X,-9999);overlay.style.transition='none';overlay.style.opacity='0';
+ // visibility:hidden (not just opacity/position) so a genuinely-dismissed Kiran is actually undetectable --
+ // to assistive tech and to Playwright's toBeVisible(), neither of which treat opacity:0 or an off-screen
+ // transform alone as "hidden" the way CSS visibility is.
+ overlay.style.visibility='hidden';
+ const bubble=kiranBubbleEl();if(bubble){bubble.style.transition='none';bubble.style.opacity='0';bubble.style.transform='scale(.96)'}
+ const scrim=document.getElementById('kiranScrim');if(scrim)scrim.hidden=true;
+ document.querySelectorAll('.kiran-spotlight').forEach(e=>e.classList.remove('kiran-spotlight'));
+}
+function kiranLeaveAnimation(){
+ const bubble=kiranBubbleEl(),overlay=kiranOverlayEl();
+ if(reducedMotion()){overlay.style.transition='opacity 100ms';overlay.style.opacity='0';
+  kiranTimers.push(setTimeout(kiranHideInstant,100));return}
+ bubble.style.transition=`opacity ${KIRAN_BUBBLE_FADE_MS}ms,transform ${KIRAN_BUBBLE_FADE_MS}ms`;
+ bubble.style.opacity='0';bubble.style.transform='scale(.96)';
+ kiranTimers.push(setTimeout(()=>{
+  kiranAnimateTransform(KIRAN_OFFSCREEN_X,kiranLastPos.y??window.innerHeight/2,KIRAN_LEAVE_MS,KIRAN_LEAVE_EASE);
+  kiranTimers.push(setTimeout(kiranHideInstant,KIRAN_LEAVE_MS));
+ },KIRAN_BUBBLE_FADE_MS));
+}
+function kiranPresent(step){kiranClearTimers();S.kiranActive=step;log('kiran-tip-shown',{id:step.id});render()}
+function kiranDismissImmediate(){kiranClearTimers();S.kiranActive=null;S.kiranQueue=null;S.kiranQueueIndex=0;kiranHideInstant()}
+// Advances the active queue (if any) to its next tip, or closes Kiran entirely. Per Phase 5 item 3.2,
+// moving between tips in the SAME sequence always glides (or cross-fades, if the position doesn't
+// change) -- there is no more "leave, then re-enter" option for that case; a real leave only happens
+// once the queue is actually exhausted, which kiranSync() (driven by the S.kiranActive it reads below)
+// already handles on its own. `isSkip` marks a dismissal that bypassed the tip's intended action (Esc or
+// a scrim click, not the button or the click-to-continue target) -- logged for any "walk-*" guided-
+// walkthrough tip, per Part D4's "log any skip".
+function kiranAdvance(isSkip){if(!S.kiranActive)return;
+ if(isSkip&&S.kiranActive.id&&S.kiranActive.id.indexOf('walk-')===0)log('kiran-walkthrough-skip',{id:S.kiranActive.id});
+ kiranClearTimers();
+ const queue=S.kiranQueue||[],idx=(S.kiranQueueIndex||0)+1,hasNext=idx<queue.length;
+ if(hasNext){S.kiranQueueIndex=idx;S.kiranActive=queue[idx];log('kiran-tip-shown',{id:queue[idx].id});render()}
+ else{kiranDismissImmediate();render()}}
+function kiranSay(step){return kiranSequence([step])}
+function kiranSequence(steps){const remaining=steps.filter(s=>!S.kiranSeen[s.id]);
+ remaining.forEach(s=>{S.kiranSeen[s.id]=true});
+ if(!remaining.length)return false;
+ if(S.kiranFewerTips){persist();return false}
+ S.kiranQueue=remaining;S.kiranQueueIndex=0;kiranPresent(remaining[0]);return true}
 /* ---------- Guided-demo: chat streaming, timers, coach-step logging ---------- */
 function reducedMotion(){try{return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
 let demoTimers=[]; // pending setTimeout ids for the demo's typing/streaming animation; never persisted in S
@@ -1001,7 +1125,7 @@ function blankState(){return {
  // Researcher-only (?dev): force a mock safety rating on the next reply, to test the Phase 2.1 item 1(d) hook.
  devForceSafety:'none',
  // Kiran, the guide (KIRAN_SPEC.md) — one reusable overlay component used by every stage.
- kiranSeen:{},kiranFewerTips:false,kiranActive:null,kiranQueue:null,kiranQueueIndex:0,kiranPhase:'idle',
+ kiranSeen:{},kiranFewerTips:false,kiranActive:null,kiranQueue:null,kiranQueueIndex:0,
  // Part C: chat-based prompt stage.
  chats:[],activeChatId:null,modelMode:'mock',templatesOpen:false,templatesAutoShown:false,
  activeTemplateId:null,templateSlotValues:{},templateUseCount:{},exampleCollapsed:{},
@@ -2005,7 +2129,9 @@ function render(){const root=el('root');if(!root)return;
   case 'researcher':html=isDevMode?screenResearcher():screenWelcome();break;
   default:html=screenWelcome();
  }
- root.innerHTML=html+kiranOverlayHtml()+kiranEscapeBarHtml()+startOverPanelHtml();persist();
+ // Phase 5 shared root cause fix: neither the letters canvas nor Kiran's overlay are part of this HTML
+ // any more -- both are persistent siblings of #root, mounted once and never touched here.
+ root.innerHTML=html+startOverPanelHtml();persist();
  if(savedParticipantName){const pn=el('participantName');if(pn)pn.value=savedParticipantName}
  // A screen only says show/hide, with a function the layer calls every frame to get the current panel
  // rect -- a plain querySelector works across both screens since both use .welcome-content, and across
@@ -2013,7 +2139,10 @@ function render(){const root=el('root');if(!root)return;
  if(S.screen==='welcome'||S.screen==='aboutyou')lettersLayerShow(S.screen,()=>{const el=document.querySelector('.welcome-content');return el?el.getBoundingClientRect():null});
  else lettersLayerHide();
  if(S.screen==='chat')ensureChatTimer();else stopChatTimerIfAny();
- if(S.kiranActive&&S.kiranActive.target&&S.kiranPhase!=='entering'){const t=root.querySelector(S.kiranActive.target);if(t)t.classList.add('kiran-spotlight')}
+ // kiranSync() re-applies the spotlight class to whatever NEW DOM node now matches the active tip's
+ // target (the old one was just destroyed by the innerHTML replace above) and drives Kiran's own
+ // enter/move/leave animation -- it must run after root.innerHTML is set, never before.
+ kiranSync();
  // Phase 4 item 6.2: spotlight the flagged reply for as long as the marks step is open, independent of
  // whether Kiran's own one-time tip is currently showing (that tip, once dismissed, must not take the
  // spotlight with it).
@@ -2023,7 +2152,6 @@ function render(){const root=el('root');if(!root)return;
  // and/or the reply it points at may have just been rebuilt), so hide it unconditionally here; the next
  // real selectionchange event (if still on the marks step) shows it again in the right place.
  if(typeof markAddBtnEl!=='undefined'&&markAddBtnEl)markAddBtnEl.style.display='none';
- if(S.kiranActive)positionKiranOverlay();
  if(a){const candidates=[...root.querySelectorAll(`[data-action="${CSS.escape(a)}"]`)];const t=candidates.find(x=>(x.dataset.val||x.dataset.topic||x.dataset.target||x.dataset.id||x.dataset.version)===focusKey)||candidates[0];if(t)t.focus({preventScroll:true})}else if(id){const t=el(id);if(t)t.focus({preventScroll:true})}
  window.scrollTo(0,scroll);
 }
@@ -2263,9 +2391,9 @@ function handle(name,element){
   case 'toggle-menu':S.menuOpen=!S.menuOpen;if(S.menuOpen&&S.kiranActive)kiranDismissImmediate();render();break;
   case 'toggle-kiran-tips':S.kiranFewerTips=!S.kiranFewerTips;S.menuOpen=false;if(S.kiranFewerTips&&S.kiranActive)kiranDismissImmediate();note(S.kiranFewerTips?'Fewer tips on.':'Tips restored.');render();break;
   case 'toggle-locale':S.locale=S.locale==='kn'?'en':'kn';persist();render();break;
-  case 'kiran-close':kiranAdvance(true);break;
-  case 'kiran-checkin-break':{if(!S.paused){S.paused=true;pauseTimer()}kiranAdvance(true);break}
-  case 'kiran-scrim-click':kiranAdvance(true,true);break;
+  case 'kiran-close':kiranAdvance();break;
+  case 'kiran-checkin-break':{if(!S.paused){S.paused=true;pauseTimer()}kiranAdvance();break}
+  case 'kiran-scrim-click':kiranAdvance(true);break;
   case 'pause':S.paused=!S.paused;if(S.paused)pauseTimer();else startTimer();S.menuOpen=false;S.helpOpen=false;S.breakReminderDismissed=true;note(S.paused?'Session paused.':'Session resumed.');render();break;
   case 'export':exportData();S.menuOpen=false;render();break;
   case 'export-contacts':exportContactList();S.menuOpen=false;render();break;
@@ -2354,15 +2482,15 @@ function exportData(){
 document.addEventListener('click',e=>{
  // KIRAN_SPEC: "When Kiran points at an element the tester must use, clicking that element also continues."
  // Advance Kiran first so its own click-driven render doesn't get clobbered by the target's handle()+render().
- if(S.kiranActive&&S.kiranActive.target&&e.target.closest(S.kiranActive.target))kiranAdvance(true);
+ if(S.kiranActive&&S.kiranActive.target&&e.target.closest(S.kiranActive.target))kiranAdvance();
  const t=e.target.closest('[data-action]');if(t)handle(t.dataset.action,t)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.kiranActive){e.preventDefault();kiranAdvance(true,true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.kiranActive){e.preventDefault();kiranAdvance(true)}});
 // Task 3 (accessibility pass): a minimal, generic focus trap for the flag side sheet and Kiran's dialog
 // bubble, the two overlay-style surfaces in the app. While either is open, Tab/Shift+Tab cycles only
 // within that container instead of letting focus escape to the page behind it.
 function focusTrapContainer(){
  if(S.flagOpen)return document.querySelector('.sidesheet');
- if(S.kiranActive&&S.kiranPhase==='shown')return document.querySelector('.kiran-speechbubble')||document.querySelector('.kiran-overlay');
+ if(S.kiranActive)return document.querySelector('.kiran-speechbubble')||document.querySelector('.kiran-overlay');
  return null}
 function focusableWithin(container){return [...container.querySelectorAll('button,[href],input,select,textarea,[tabindex]')].filter(elx=>!elx.disabled&&elx.tabIndex!==-1&&elx.offsetParent!==null)}
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;
@@ -2425,6 +2553,7 @@ document.addEventListener('selectionchange',()=>{
  btn.style.left=Math.round(rect.left+rect.width/2-20)+'px';
  btn.style.top=Math.round(Math.max(4,rect.top-34))+'px';
 });
+kiranLayerInit();
 render();
 </script>
 </body></html>

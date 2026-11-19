@@ -153,6 +153,7 @@ test.describe('Keyboard-only completion', () => {
     await page.click('[data-action="go-code"]');
     await expect(page.locator('.kiran-speechbubble')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.kiran-speechbubble')).toHaveCount(0);
+    // Phase 5: the bubble is a persistent node now (hidden via opacity/transform, never removed).
+    await expect(page.locator('.kiran-speechbubble')).not.toBeVisible();
   });
 });

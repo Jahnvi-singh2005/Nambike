@@ -103,7 +103,10 @@ test.describe('Phase 3.1 regression', () => {
     expect(ratio).toBeGreaterThanOrEqual(7);
   });
 
-  test('no residual Kiran DOM nodes while the flag side sheet is open', async ({ page }) => {
+  test('no residual Kiran visible while the flag side sheet is open', async ({ page }) => {
+    // Phase 5 shared root cause fix: Kiran's figure/bubble are now a PERSISTENT node (#kiranLayer, never
+    // removed from the DOM), parked off-screen/invisible when dismissed -- so "no residual Kiran" is now
+    // a visibility assertion, not a DOM-count one.
     await openApp(page);
     await completeOnboarding(page); // demo skipped, lands on chat
     // Send a message so there's a reply to flag.
@@ -114,7 +117,8 @@ test.describe('Phase 3.1 regression', () => {
     const replyButtons = page.locator('[data-action="open-flag"]');
     await replyButtons.first().click();
     await expect(page.locator('.sidesheet')).toBeVisible();
-    await expect(page.locator('.kiran-figure, .kiran-speechbubble')).toHaveCount(0);
+    await expect(page.locator('.kiran-figure')).not.toBeVisible();
+    await expect(page.locator('.kiran-speechbubble')).not.toBeVisible();
   });
 
   test('template walkthrough: example card scrolls internally, prompt box (not whole fill-in card) is spotlit', async ({ page }) => {

@@ -18,9 +18,15 @@ Kiran is the **guide**: a helper character, like a game tutorial guide. Kiran is
 
 ## Motion
 - Kiran is a **moving element that enters and leaves the scene**. Kiran is never a stationary box docked to a side panel.
-- **Enter:** slides in quickly from the **left edge** (~250–300 ms, ease-out). The bubble appears after Kiran lands.
-- **Leave:** the bubble collapses first, then Kiran slides out quickly to the **left** (~200–250 ms, ease-in).
+- Kiran is a single persistent element (mounted once, outside the normal screen content) that is positioned with `transform: translate(x, y)` only, never `left`/`top`. This is what makes the rest of this section possible: the browser can transition a transform smoothly, and nothing about Kiran's own DOM node is ever rebuilt mid-sequence.
+- **One entrance per sequence.** Kiran enters once, gliding in from just off the **left edge of the viewport** to its first computed position (`transform`, ~350ms, `cubic-bezier(.2,.8,.2,1)`). It stays on screen, present and mounted, for the whole sequence of tips that follows — no unmount between tips.
+  - The position for that first tip (and the bubble's size, which depends on its text) is computed *before* the first paint: measure the bubble off-screen/invisible, then start the glide from the left edge straight to that point. There must be no visible frame at a default/placeholder spot first.
+  - The bubble appears only once Kiran has landed (per KIRAN_SPEC's general "bubble appears after Kiran lands"): it fades in and scales from 0.96 to 1 (~180ms).
+  - ~350ms is the duration for a nearby target. The one entrance that can span almost the full viewport width (off-screen left to a target on the right) scales the duration up with distance past a floor, so the per-frame motion stays smooth instead of growing with distance (this specific easing's early velocity would otherwise produce a visible jump on a long glide). Ordinary, nearer targets are unaffected.
+- **Moving between tips:** if the next tip's target position differs from the current one, Kiran **glides** there (`transform`, ~300ms, ease-in-out, same distance-scaling as the entrance for an unusually long move) — no exit and re-entry, and no teleporting. If the position is the same, Kiran doesn't move at all; only the bubble's text cross-fades (~150ms).
+- **One exit per sequence:** when the sequence ends (no more tips queued), the bubble fades out first, then Kiran glides off to the left edge (~250ms, ease-in). Only `transform` and `opacity` are animated — never `left`/`top` — and the figure itself never scales or bounces; only the bubble may scale (0.96 → 1).
 - Kiran is **visually disconnected from the chat/typing area**: it is not attached to, framed with, or boxed alongside the input or the chat pane.
+- **Reduced motion:** no gliding. Kiran (and the bubble) simply fade in/out at the final position, 100ms or less.
 
 ## Focus / overlay
 - While Kiran speaks, the **background dims** (semi-transparent dark scrim) and Kiran plus the bubble overlay everything.

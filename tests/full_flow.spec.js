@@ -116,7 +116,8 @@ test.describe('Templates', () => {
     await page.click('[data-action="new-chat"]');
     await page.click('[data-action="toggle-templates"]');
     await page.click('#firstTemplateCard');
-    await expect(page.locator('.kiran-speechbubble')).toHaveCount(0); // not repeated
+    // Phase 5: the bubble is a persistent node now (hidden via opacity/transform, never removed).
+    await expect(page.locator('.kiran-speechbubble')).not.toBeVisible(); // not repeated
   });
 
   const TEMPLATE_IDS = ['story', 'poem', 'roleplay', 'hypothetical', 'translation', 'dialect', 'compare', 'continue', 'blank'];
