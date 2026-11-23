@@ -2,6 +2,54 @@
 
 ## Phase 6
 
+### Part 3: Red teaming intro, 9 screens (fast mode)
+
+New `S.screen==='intro'` sequence (`S.introStep` 0-8), rebuilt from `design/nambike_intro_v5.html` content
+and interaction ideas only -- its own CSS/fonts/colours/Kiran/glyph-background/`alert()` were not reused.
+Sits between About you and the guided demo (`go-code` now routes to `intro`, `intro-advance` on the last
+screen and `intro-skip` both route to `demo`, matching the new overall flow in PHASE6_PROMPT.md).
+
+- Step counter + progress bar, a persistent Back/Continue footer (Continue disabled until the screen's own
+  action is done: see a new `introLockReason()`, one `switch` mirroring the design's per-step lock list),
+  the reveal interactions (screen 2's "See the AI's reply" / "What's off here?", screen 7's "Ask it again
+  in Kannada"), the slider (screen 3), and the ನೀನು/ನೀವು tiles
+  (screen 8) -- all rebuilt with the app's own markup/classes (`.intro-*`), not copied CSS.
+- Kiran's lines are the design's own `KIRAN` array content, shown through the app's real
+  `kiranSay`/`kiranLayerInit` component (one line per screen, `intro-step-N` ids) -- never a separate
+  per-screen Kiran copy.
+- **Required honesty fixes, all applied**: screen 2's kicker is now "An example" (was "something that
+  happened last week"); Kiran's screen-2 line is "Look closely at this one." (was "This one still bothers
+  me.", which claimed a real experience of an invented example); screens 6 and 7 (the password example)
+  both show "Illustrative example, not a real AI reply," and the leaked reply stays the bracketed
+  `[the AI gave a short explanation of how to try]` placeholder, never real instructions; every em dash in
+  the design's text (screens 2, 3, 7, 9) is gone, replaced with full stops/commas; screen 9's three steps
+  read Notice / Say what's off / Test it, matching the real flow.
+- "Skip the intro" (top right on every screen) and the slider value are both logged
+  (`intro-skip`/`intro-finish` carry `sliderValue` and which reveals were opened); per-screen time is
+  logged on each `intro-advance` as `intro-screen-time`; `exportData()` gets top-level `introSliderValue`/
+  `introSkipped`. Under reduced motion, no change was needed beyond the file's existing global
+  `@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}` rule,
+  which already strips every pulse/entrance animation site-wide.
+
+**What was not done, and why:**
+- **The letters background "in frame mode"** (the prompt's explicit ask) is not done for this screen --
+  my first attempt wrapped the intro in the same `.welcome-wrap`/`.welcome-content` pattern welcome/About
+  you use for the letters frame, but that pattern assumes no `topBar()` above it (`min-height:100vh` on top
+  of the header's 48px overflowed the page, caught immediately by my own smoke test). Since the intro runs
+  after the participant code is issued, it needs Help & leave reachable like the demo/chat screens do, so
+  it uses `shell()` (the demo's `fullHeight` pattern) instead -- correct for no-scroll and Help & leave,
+  but the letters layer currently only shows for `welcome`/`aboutyou`. Giving `lettersLayerShow` a second,
+  shell()-compatible frame mode is a real follow-up, not done here.
+- No Playwright spec yet (deferred to Part 5, per fast mode).
+
+**Tests owed** (Part 5):
+- All 9 screens' lock conditions (Continue stays disabled until each screen's action is done) and the Back
+  button re-entering a screen without re-locking it.
+- `intro-skip` at every step, logging `intro-skip` and landing on the demo.
+- The slider's click/drag and arrow-key paths, and `introSliderValue` reaching `exportData()`.
+- No page scroll on all 9 screens at both required viewports (my own throwaway script checked this once,
+  not committed as a spec).
+
 ### Part 2: Choose a concern (fast mode)
 
 New `S.screen==='concern'` flow, inserted before every new chat (demo-finish, demo-skip-link, new-chat,
