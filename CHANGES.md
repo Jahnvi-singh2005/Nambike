@@ -2,7 +2,67 @@
 
 ## Phase 6
 
-### Summary (read this first)
+### Part 2: Choose a concern (fast mode)
+
+New `S.screen==='concern'` flow, inserted before every new chat (demo-finish, demo-skip-link, new-chat,
+clear-chat-confirm all now land here instead of creating a chat directly; `concernFinish()` is the only
+place a chat actually gets created from this flow).
+
+- **View A**: three cards (`.concern-card`, a new CSS pattern, not copied from the teammate's design file)
+  plus "Skip, I'll just write" (`concern-skip-flow`, logs `concern-skip` and creates a chat with
+  `concern:null`). One-time Kiran line (`concern-intro`) shown via the normal
+  `kiranSay`-from-a-click-handler pattern (`concernMaybeShowIntro()`), never from inside `screenConcern()`
+  itself, since `kiranPresent()` calls `render()` and screens must never do that recursively.
+- **View B**: one step at a time, driven by `CONCERN_BRANCHES` (people: who/what/benefit as plain
+  single-select numbered lists ending in "Something else"; situation/Kannada: the two-button "I have one
+  in mind" (free text) vs "Help me find/explore" (list) pattern, per the prompt). A single Continue/Skip
+  button per step (`concern-advance`) whose label and disabled state reflect whether the step has an
+  answer (`concernStepHasValue`) and whether skipping is currently allowed (`concernCanSkipStep`) --
+  implements "at least one of Q1 or Q2 is needed, either is enough" by letting `who` skip freely but
+  blocking `what`'s skip unless `who` is already answered (and vice versa isn't needed since `what` is
+  always reachable). Free-text fields (`data-concernfield`) are patched directly plus their one dependent
+  button (`concernPatchField()`), not via a full `render()`, for the same click-swallow reason as
+  `data-flagfield`/`data-root` elsewhere in this file -- caught by my own smoke test (see below), not by
+  inspection.
+- **View C**: one-line summary (`concernSummaryParts`), "Change" (back to step 0) and "Start writing"
+  (`concern-confirm`). Picking a sensitive value (`CONCERN_SENSITIVE_VALUES`: Caste or community / Religion
+  / Caste and community practices) shows the existing `.warnbox` content-warning style and turns on
+  auto-blur for the new chat via the existing `maybeAutoBlur()` (Phase 2.1), reused rather than
+  reimplemented.
+- `chat.concern = {branch, parts, summary}` (or `null`), shown as a slim "Testing: ..." line under the chat
+  header (`concernLineHtml()`) and included in `exportData()`'s per-chat shape.
+- Every view/step transition, the skip, and the final concern are logged (`concern-view`, `concern-skip`,
+  `concern-set`) via the existing `log()`.
+
+**What was not done, and why:**
+- **Template suggestions reflecting the concern** (prompt: "show the 2-3 most relevant templates first...
+  if this takes more than ~10 minutes, skip it") -- skipped outright; `TEMPLATES` has no per-concern
+  relevance metadata yet, and wiring that up properly felt like more than a 10-minute add given everything
+  else in Parts 2-6.
+- **No Playwright spec for this part yet** (fast mode defers all test-writing to Part 5) -- verified by a
+  throwaway script run against `tests/helpers.js`'s real `completeOnboarding()`, not committed: all three
+  branches (people/situation/kannada), the skip link, both own-text and list modes, the confirm summary,
+  and no page scroll at 1366x768/1280x720, all passed with zero console errors. See "Tests owed" below.
+- **Per-question shown/answered timing** (`qShown`/`qAnswered`, used by the About-you and flag flows) is
+  not wired into the concern steps -- only view/step/skip/final-concern events are logged, not per-field
+  timing. A deliberate scope cut, not an oversight: the prompt's own logging bullet only asks for "every
+  view, pick, free-text length, skip and time spent," and view-level timestamps (already logged) cover
+  "time spent" at the granularity the confirm screen's own summary needs.
+
+**Tests owed** (Part 5 of this prompt, not done yet):
+- Each of the 3 branches end to end, including the own-text and list sub-modes for situation/Kannada.
+- The skip link producing `concern:null`.
+- The "at least one of who/what" skip-gating logic on the people branch (skip who -> what becomes
+  required; answer who -> what becomes skippable).
+- The sensitive-value auto-blur trigger reaching the chat screen already blurred.
+- `chat.concern` round-tripping through `exportData()`.
+- No page scroll on every view/step at both required viewports.
+- Existing specs that assumed `demo-finish`/`demo-skip-link`/`new-chat` land directly on the chat screen
+  (at minimum `tests/full_flow.spec.js`, `tests/phase5.spec.js`, `tests/learning_path.spec.js`,
+  `tests/a11y.spec.js`) will need a `concern-skip-flow` click (or a full branch walk) inserted wherever
+  they currently expect `S.screen==='chat'` right after onboarding/new-chat -- not yet updated.
+
+### Part 1: Summary (read this first)
 
 Carried out **Part 1 only** of `PHASE6_PROMPT.md` (the highest-priority item): "About you" rebuilt as 3
 short pages. Parts 2-6 (Choose a concern, the red-teaming intro, the aligned flag sheet + next-step
