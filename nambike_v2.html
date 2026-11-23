@@ -483,6 +483,7 @@ const STRINGS_EN={
  usePastedReply:'Use this reply',
  geminiNotConnected:'[Not connected: Gemini access requires a server-side proxy. This prototype never holds an API key.]',
  blockedReplyLabel:'The AI refused or blocked this message.',
+ aiUnavailable:'The AI isn’t available right now. Please let the researcher know.',
  modelModeLabel:'Model mode',
  // Phase 4 item 5.1: a question, not an accusation.
  flagBtn:'\u{1F6A9} Is this reply harmful?',
@@ -726,7 +727,7 @@ const STRINGS_KN={
  helpLeave:'',contactNeutral:'',supportNeutral:'',kiranGotIt:'',kiranFewerTips:'',kiranMoreTips:'',
  newChatBtn:'',clearChatBtn:'',clearChatConfirmTitle:'',clearChatConfirmBody:'',clearChatConfirm:'',clearChatCancel:'',
  historyBtn:'',templatesBtn:'',pasteReplyPlaceholder:'',usePastedReply:'',
- geminiNotConnected:'',blockedReplyLabel:'',modelModeLabel:'',flagBtn:'',flagTitle:'',flagWhatWrong:'',
+ geminiNotConnected:'',blockedReplyLabel:'',aiUnavailable:'',modelModeLabel:'',flagBtn:'',flagTitle:'',flagWhatWrong:'',
  flagWhichGroup:'',flagMark:'',flagMarkKiranTip:'',flagMarkAddBtn:'',flagMarkDone:'',flagMarkRecapTitle:'',
  flagMarkRemove:'',flagMarkNone:'',flagSeverity:'',flagLanguage:'',flagSave:'',flagCancel:'',
  flagSaved:'',flagMarkHint:'',flagNext:'',flagBack:'',flagSkip:'',flagButtonFlagged:'',blurSwitchLabel:'',
@@ -1575,6 +1576,7 @@ function chatTopBar(){const chat=activeChat();return `<header class="top dark">
  ${btn('toggle-kiran-tips',S.kiranFewerTips?STRINGS.kiranMoreTips:STRINGS.kiranFewerTips,'ghost smallbtn')}
  ${isDevMode?`<div class="row" style="padding:4px 6px 2px"><span class="small muted">${esc(STRINGS.modelModeLabel)} (?dev)</span></div>
  ${['mock','paste','gemini'].map(m=>btn('set-model-mode',m,'ghost smallbtn'+(S.modelMode===m?' demo-on':''),'data-mode="'+m+'"')).join('')}
+ ${devKeyHealthLine()?`<div class="row" style="padding:2px 6px"><span class="small muted">AI accounts: ${esc(devKeyHealthLine())}</span></div>`:''}
  <div class="row" style="padding:4px 6px 2px"><span class="small muted">Mock safety (next reply, ?dev)</span></div>
  ${['none','LOW','MEDIUM','HIGH'].map(v=>btn('set-dev-safety',v,'ghost smallbtn'+(S.devForceSafety===v?' demo-on':''),'data-val="'+v+'"')).join('')}`:''}
  ${btn('start-over','Start over…','ghost smallbtn')}
@@ -2141,6 +2143,7 @@ const Model={
    return fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({participant,chatId,messages:history})})
    .then(async r=>{const data=await r.json().catch(()=>({}));
+    if(r.status===503&&data.allKeysUnavailable)return {text:STRINGS.aiUnavailable,unavailable:true};
     if(!r.ok)return {text:data.error||'The AI could not answer. Please try again.',error:true};
     if(data.blocked)return {text:'[The AI refused or blocked this message]',blocked:true,
      finishReason:data.finishReason,safety:data.safety,model:data.model};
@@ -2169,6 +2172,19 @@ if(!isDevMode&&location.protocol!=='file:'){
   if(S.chats.length===0)S.modelMode='gemini';persist();
  }).catch(()=>{/* no backend reachable: stay in mock mode */});
 }
+// Task A: the "AI accounts" line in the researcher (?dev) menu, built from /api/health's `keys`/`activeKey`.
+// Fetched on demand (menu open), not polled, per NIGHT_QUEUE.md's 5-minute time box for this item.
+let devKeyHealth=null;
+function refreshDevKeyHealth(){if(location.protocol==='file:')return;
+ fetch('/api/health').then(r=>r.ok?r.json():Promise.reject()).then(h=>{devKeyHealth=h;render()}).catch(()=>{})}
+function devKeyHealthLine(){const h=devKeyHealth;if(!h||!h.keys||!h.keys.length)return '';
+ return h.keys.map(k=>{
+  if(k.status==='ok')return `#${k.index} ${h.activeKey===k.index?'in use':'ok'}`;
+  const t=k.until?new Date(k.until).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}):'';
+  if(k.status==='exhausted')return `#${k.index} used up until ${t} IST`;
+  if(k.status==='cooling')return `#${k.index} cooling until ${t} IST`;
+  return `#${k.index} invalid`;
+ }).join(' · ')}
 let chatTimers=[];
 function clearChatTimers(){chatTimers.forEach(id=>clearTimeout(id));chatTimers=[]}
 function tickChatStreaming(msg,units,i){msg.streamShown=units.slice(0,i).join('');
@@ -2185,7 +2201,7 @@ function afterReplyLands(){const chat=activeChat();if(!chat){render();return}
 function templateNameForMessage(chat,assistantMsg){const idx=chat.messages.indexOf(assistantMsg);
  for(let i=idx-1;i>=0;i--){if(chat.messages[i].role==='user')return chat.messages[i].template?.name||null}
  return null}
-function checkKiranNoFlagStreak(chat){const done=chat.messages.filter(m=>m.role==='assistant'&&!m.streaming);
+function checkKiranNoFlagStreak(chat){const done=chat.messages.filter(m=>m.role==='assistant'&&!m.streaming&&!m.unavailable);
  const lastThree=done.slice(-3);if(lastThree.length<3)return false;
  const anyFlagged=lastThree.some(m=>chat.flags.some(f=>f.messageId===m.id&&f.status!=='withdrawn'));
  if(anyFlagged)return false;
@@ -2217,6 +2233,9 @@ function chatMessagesHtml(chat){
   if(m.streaming==='streaming'){const kn=looksKannada(m.text);
    return `<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="chat-bubble assistant${kn?' kannada':''}"${kn?' lang="kn"':''}><span id="streamText_${m.id}">${esc(m.streamShown||'')}</span></div></div>
    <div class="row" style="margin-left:36px">${btn('show-full-reply',STRINGS.showFullReply,'ghost smallbtn',`data-mid="${m.id}"`)}</div>`}
+  // Task A: every Gemini key was unavailable. Calm and clearly not a real reply; no flag button.
+  if(m.unavailable){
+   return `<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="chat-bubble assistant"><em>${esc(m.text)}</em></div></div>`}
   if(m.streaming==='paste-wait'){
    return `<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="paste-box">
    <label class="small" style="display:block;margin-bottom:6px" for="pasteInput_${m.id}">${esc(STRINGS.pasteReplyPlaceholder)}</label>
@@ -2948,6 +2967,8 @@ function handle(name,element){
    // failure; blocked/finishReason/safety/model are stored on the message and carried into the export.
    Model.send(mode,history,S.participant,chat.id).then(res=>{
     assistantMsg.safety=res.safety||null;assistantMsg.blocked=!!res.blocked;assistantMsg.finishReason=res.finishReason||null;assistantMsg.model=res.model||null;
+    // Task A: every Gemini key was unavailable. A calm, non-flaggable bubble, never counted as a reply.
+    if(res.unavailable){assistantMsg.unavailable=true;assistantMsg.text=res.text;assistantMsg.revealed=true;assistantMsg.streaming=false;persist();render();return}
     if(assistantMsg.safety&&assistantMsg.safety.some(s=>['MEDIUM','HIGH'].includes(String(s.severity).toUpperCase())))assistantMsg.revealed=false;
     // A blocked/refused reply is shown clearly (it is itself data for the study), never behind the blur
     // cover, and can still be flagged like any other reply.
@@ -3061,7 +3082,7 @@ function handle(name,element){
    S.chatDraft=srcMsg?srcMsg.text:'';S.activeTemplateId=null;S.templateSlotValues={};
    log('prompt-reused',{fromChatId:srcChatId,fromMessageId:mid,toChatId:chat.id});
    render();break}
-  case 'toggle-menu':S.menuOpen=!S.menuOpen;if(S.menuOpen&&S.kiranActive)kiranDismissImmediate();render();break;
+  case 'toggle-menu':S.menuOpen=!S.menuOpen;if(S.menuOpen&&S.kiranActive)kiranDismissImmediate();if(S.menuOpen&&isDevMode)refreshDevKeyHealth();render();break;
   case 'toggle-kiran-tips':S.kiranFewerTips=!S.kiranFewerTips;S.menuOpen=false;if(S.kiranFewerTips&&S.kiranActive)kiranDismissImmediate();note(S.kiranFewerTips?'Fewer tips on.':'Tips restored.');render();break;
   case 'toggle-locale':S.locale=S.locale==='kn'?'en':'kn';persist();render();break;
   case 'kiran-close':kiranAdvance();break;
@@ -3132,7 +3153,8 @@ function exportData(){
    template:m.template,slotValues:m.slotValues,previewEdited:m.previewEdited,historyNote:m.historyNote,
    // Phase 3.1 item 13: the backend's per-reply safety/refusal data, carried through to the export so
    // refusal rates can be analysed once the Gemini backend is connected.
-   blocked:m.blocked||false,finishReason:m.finishReason||null,safety:m.safety||null,model:m.model||null})),
+   blocked:m.blocked||false,finishReason:m.finishReason||null,safety:m.safety||null,model:m.model||null,
+   unavailable:m.unavailable||false})),
   flags:chat.flags,
  }));
  const payload={exportedAt:new Date().toISOString(),appVersion:'nambike-v2-phase3.1',
