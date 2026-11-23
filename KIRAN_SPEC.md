@@ -8,9 +8,10 @@ Kiran is the **guide**: a helper character, like a game tutorial guide. Kiran is
   - No gendered hair or clothing.
   - No message or chat-bubble icon as the avatar.
   - The silhouette is clipped to the circle (SVG `clipPath`): it never pokes out past the frame.
-  - Warmth: the circle's background is a soft saffron or terracotta tint (not neutral grey), the silhouette shape itself is a slightly warmer tone than the background, and the frame may carry a thin coloured ring. Still no face, no gendered hair or clothing, nothing else added.
+  - **Restyle (nambike-visual-style): a line-drawn figure**, matching the rest of the app's quiet-notebook look. Outline stroke `var(--kiran)`, width 1.5, round caps and joins; the head-and-shoulders shape gets a 6% fill wash of the same colour (`fill-opacity:.06`), not a solid saffron/terracotta fill. No coloured ring, no warm tint anywhere on the figure. Still no face, no gendered hair or clothing, nothing else added.
 - The figure is large enough to read as a character, not an icon: roughly 96-140 px tall on laptop screens.
 - The speech bubble **emerges from the silhouette's mouth area** (the lower third of the head circle), with the bubble's tail visibly pointing there. It grows out with a short scale and fade (~180 ms). Bubble text is 16-17px baseline; the whole bubble (frame and text together) is about 15% larger than that baseline, since Kiran is the focal point whenever shown.
+  - **Restyle: the style's white bubble.** Background `#fff`, no border, `box-shadow:var(--shadow)`, corner radius `4px 14px 14px 14px` (the one sharp corner points at Kiran), text in `var(--serif)`. The tail shape/position is unchanged.
 
 ## Placement (never cover the target)
 - When a tip has a `target`, Kiran and the bubble must never overlap the target's own bounding box. Try positions in this order and use the first that fits without overlapping: beside the target (left), above it, below it; clamp the chosen position to the viewport so Kiran is never cut off or pushed off-screen.
