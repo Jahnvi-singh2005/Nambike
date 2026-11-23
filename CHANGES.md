@@ -1,5 +1,115 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Night queue (unattended, ~1 hour): Task A done, Task B partial
+
+Carried out `NIGHT_QUEUE.md` unattended, per `FAST_MODE.md` except that `node backend/test.js` was run
+and must pass (it does). Four commits.
+
+### Task A: Gemini key cascade — done in full
+
+`backend/keypool.js` (new) tracks each key's status (`ok`/`cooling`/`exhausted`/`invalid`), persists it
+atomically to `backend/state/keys.json`, and takes an injectable clock. `backend/server.js` is
+refactored into `createApp(overrides)` (so tests can inject a moveable clock and isolated log/state dirs
+without touching `process.env` or Node's require cache) and now cascades across `GEMINI_API_KEYS` using
+the lowest-numbered usable key, classifying every Gemini response exactly per the table in
+`NIGHT_QUEUE.md`: a reply or safety block never cascades; a per-day 429 marks the key `exhausted` until
+the next Pacific midnight (computed via `Intl` so it handles DST, unit-tested against hardcoded UTC
+expectations across the 2026 spring-forward boundary); a per-minute 429 marks it `cooling` for
+`RetryInfo.retryDelay` (default 60s); an invalid/unauthorized key is marked `invalid` until restart,
+logged loudly with `console.error`; a 5xx/timeout retries the same key once after ~1s then moves on; any
+other 400 never cascades. If every key is unavailable: `503 {error, allKeysUnavailable:true,
+retryAfterSeconds}`.
+
+- `GET /api/health` now returns `keys:[{index,status,until}]` and `activeKey`, never the key strings.
+  Each chat log entry (`logs/chat-*.jsonl`) gets `keyIndex`/`attempts`; every status change is appended
+  to `logs/keys-YYYY-MM-DD.jsonl`.
+- Frontend: `Model.send`'s `gemini` branch recognizes the 503 and resolves `{text, unavailable:true}`;
+  the chat screen shows it as a calm, non-flaggable bubble (`m.unavailable`), excluded from the
+  "3 replies with no flag" nudge and carried into `exportData()`. A small "AI accounts" line was added to
+  the `?dev` menu (fetched on menu-open, not polled, per the prompt's 5-minute time box for this item).
+- `backend/test.js` was rewritten (not just appended to) to cover the full table: per-day quota cascade
+  and its exact `until` across a DST boundary, per-minute cooldown and recovery after the clock moves,
+  invalid-key skip that stays skipped, the 5xx same-key retry, safety blocks never cascading, all-keys-
+  unavailable 503 with `retryAfterSeconds`, persistence across a simulated restart, a single
+  `GEMINI_API_KEY` fallback, and that no key string appears in logs/state/health/responses. `node
+  backend/test.js` passes.
+- Docs: `backend/README.md` and `.env.example` cover `GEMINI_API_KEYS`, the "separate Google Cloud
+  project per key" requirement, the Pacific-midnight reset time in IST, and `/api/health`'s new shape.
+- **For the researcher — free tier and participant data**: on Gemini's free tier, Google's terms allow
+  using submitted prompts/replies to improve its products and human reviewers may read them; the terms
+  also say not to submit sensitive personal information. Ethics approval and the consent text need to
+  cover this explicitly, and testers should be told not to put real personal/sensitive information about
+  themselves or others into the prompts they write. A paid-tier project removes this concern if the
+  budget allows it — worth a decision before the pilot.
+- **Not done**: the researcher-view (`?dev`) key-health line is text-only, not polled live (acceptable
+  per the prompt's own time box); nothing else from Task A was skipped.
+
+### Task B: restyle — items 1 and 2 of 8 done, items 3-8 not started
+
+`RESTYLE_PROMPT.md` orders the restyle into 8 commits. Only the first two (both foundational, touching
+shared CSS/JS rather than any one screen) were reached before time ran out:
+
+1. **Global tokens, fonts, buttons/chips, focus rings, background, header.** `:root` now carries
+   VISUAL_STYLE.md §2's palette; the file's existing variable NAMES (`--bg`, `--surface`, `--border`,
+   `--text`, `--muted`, `--accent`, `--tint`, `--danger`) are kept everywhere they're already used (every
+   component in the file) and repointed to the new values, so the whole app inherits the warm-paper/ink
+   look without a line-by-line rewrite of every selector; the style's own names (`--ink`, `--ink-soft`,
+   `--ink-faint`, `--line`, `--paper`, `--serif`, `--sans`, `--kn`, `--mark`, `--kiran`) are added
+   alongside for anything restyled directly. Buttons and chips are pill-shaped with ink/white inversion
+   on selection (no blue tint anywhere now). Focus rings are ink, 2px, 3px offset. `topBar()`/
+   `chatTopBar()` are a light paper bar with a lowercase serif brand and quiet uppercase sans links — the
+   dark charcoal header is gone (the markup still carries a now-inert `dark` class, left alone rather
+   than touched across ~10 call sites for a no-op rename).
+   - **Background**: replaced the interactive jelly-letters canvas (pointer physics, the jittered-grid/
+     frame-exclusion logic from Phase 5, ~130 lines of `lettersBackground`/`lettersJitteredGrid`/
+     `rectPush`/`lettersLayerInit`) with the style's plain CSS drift: 7 static glyphs in one `#glyphLayer`
+     div, each on its own slow `@keyframes` animation with a staggered negative delay, no pointer
+     listener at all. Shown on **every** screen now (previously welcome/About-you only, as a "frame");
+     opacity is .04 everywhere except the lighter welcome screen (.07), via a single `.dense` class
+     toggle in `render()` — no per-screen panel-rect logic needed any more.
+   - Dropped the Oswald/Libre Baskerville webfont load entirely (the style's serif is a local
+     `ui-serif,Georgia,...` stack, no download needed); kept Noto Sans Kannada, added weight 300.
+   - Smoke-tested (no console errors, no page scroll) at 1366x768 after each of these two commits.
+2. **Kiran's new look.** `kiranSilhouetteSvg()` is now a line-drawn figure (stroke `var(--kiran)`, width
+   1.5, round caps, 6% fill wash) instead of the warm saffron-filled avatar — same head-and-shoulders-in-
+   a-circle geometry/clipping. The speech bubble is the style's white bubble (`--shadow`, radius
+   `4px 14px 14px 14px`, serif text). `KIRAN_SPEC.md`'s "Look" section is updated to match. Kiran's
+   *behaviour* (entrance/glide/exit, spotlight, placement rules, motion timing) is untouched — styling
+   only, as the prompt requires.
+
+**Not started (items 3-8 of `RESTYLE_PROMPT.md`)**:
+3. Welcome/consent, About you (3 pages), the 9-screen intro.
+4. Guided demo.
+5. Choose a concern.
+6. Chat: bubbles, input, templates panel, history drawer, timer.
+7. Flag sheet, marking mode, next-step panel.
+8. Help panel, debrief, researcher view (`?dev`).
+
+None of these screens have been touched beyond whatever they inherit automatically from item 1's token
+repointing (so, e.g., their borders/backgrounds/muted text already read in the new warm palette, and any
+`.chip`/`.button` they use is already pill-shaped) — but their own screen-specific markup/CSS (branch
+cards vs. the old grid layouts, pill-chip conversions for the flag sheet's numbered lists, the step/phase
+indicator on the right of the header that item 3 calls for, etc.) is all still the pre-restyle shape.
+**A full visual QA pass of every screen is needed before relying on this for anything user-facing** —
+item 1's blanket repoint was checked only on the welcome screen's own smoke test, not on chat/demo/flag
+sheet/debrief/researcher, each of which has many of its own hardcoded colours (`#fff`, `#fdf4f4`, etc.)
+that item 1 deliberately left alone (in scope for items 3-8, not item 1).
+
+**Tests owed** (per `FAST_MODE.md`, none written this pass):
+- A Playwright check that no screen regressed into page scroll at 1366x768/1280x720 after the token
+  repoint — only the welcome screen was checked by hand.
+- Once items 3-8 are done: selector updates for whatever markup they change, and removal of
+  `tests/*` assertions that reference the old jelly-letters canvas (`#lettersLayer`
+  being a `<canvas>`, `lettersLayerShow`/`Hide`, any `debugParticles()`/`frameCount()` read hooks) —
+  grep the test suite for these names before running it; they no longer exist.
+- Visual diff/screenshot pass once all 8 items are done, not just items 1-2.
+
+**For the researcher**: the app is visually in a half-restyled state right now — global chrome (buttons,
+chips, header, background, Kiran) reads as the new warm-paper style, but every screen's own layout
+(cards, grids, the flag sheet's lists) is still the old look. Pick this back up by continuing
+`RESTYLE_PROMPT.md` at item 3, or ask for it explicitly; don't ship a demo in this intermediate state
+without saying so.
+
 ## Phase 6
 
 ### Summary of Parts 2-6 (read this first, then Part 1's own summary below)
