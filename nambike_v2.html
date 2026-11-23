@@ -1,49 +1,60 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>nambike · Red-teaming studio (v2)</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Libre+Baskerville:ital@0;1&family=Noto+Sans+Kannada:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--surface:#f7f7f6;--surface2:#f1f2f3;--border:#e4e4e2;--text:#1c1917;--muted:#625f5b;--accent:#2563eb;--tint:#eff4ff;--danger:#7f3434;--shadow:0 1px 3px #0000000c;--radius:9px}
-*{box-sizing:border-box}html{color-scheme:light;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}
+/* ---------- Restyle item 1: tokens (VISUAL_STYLE.md §2) ----------
+   Old variable NAMES are kept everywhere they were already used across the file (hundreds of call
+   sites), repointed to the style's palette, so the whole app inherits the warm-paper/serif look without
+   a line-by-line rewrite of every component. New names from the style doc are added alongside for any
+   new restyled component (Kiran, pill chips, branch cards, ...) to reach for directly. */
+:root{
+ --bg:#f6f2ea;--paper:#fdfbf6;--ink:#1a1a1a;--ink-soft:#4a4a4a;--ink-faint:#6f6a63;
+ --line:#d8d0c0;--line-soft:#e8e2d2;--mark:#f3e4a8;--kiran:#2a2a2a;
+ --ease:cubic-bezier(.2,.8,.2,1);--serif:ui-serif,Georgia,Cambria,'Times New Roman',serif;
+ --sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--kn:'Noto Sans Kannada','Tunga',sans-serif;
+ /* legacy names, repointed */
+ --surface:var(--paper);--surface2:#f1ece0;--border:var(--line);--text:var(--ink);--muted:var(--ink-faint);
+ --accent:var(--ink);--tint:var(--paper);--danger:#a4553a;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);--radius:10px}
+*{box-sizing:border-box}html{color-scheme:light;font-family:var(--sans);-webkit-font-smoothing:antialiased}
 body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
 button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-h1,h2,h3,p{margin:0}h1{font-size:22px;letter-spacing:-.5px;line-height:1.2}h2{font-size:16px;line-height:1.3}h3{font-size:13px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:500;color:var(--ink)}p{margin:0}
+h1{font-size:28px;letter-spacing:-.01em;line-height:1.3}h2{font-size:20px;letter-spacing:-.01em;line-height:1.3}h3{font-size:18px}
 p{line-height:1.5}.muted{color:var(--muted)}.tiny{font-size:11px}.small{font-size:12px}
-.eyebrow{font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.eyebrow{font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;color:var(--muted);font-family:var(--sans)}
 .stack{display:flex;flex-direction:column;gap:10px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1}
-.card{border:1px solid var(--border);background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
-.subtle{background:var(--surface);border:1px solid var(--border);padding:10px;border-radius:8px}
+.card{border:1px solid var(--border);background:var(--paper);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.subtle{background:var(--surface2);border:1px solid var(--border);padding:10px;border-radius:8px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}.field label{font-size:12px;font-weight:620}
-.control{min-height:36px;width:100%;border:1px solid #8a8986;border-radius:6px;padding:7px 10px;background:#fff;color:var(--text)}
+.control{min-height:36px;width:100%;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--paper);color:var(--text)}
 textarea.control{resize:vertical;line-height:1.5}
-textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,sans-serif;font-size:15px;line-height:1.7}
-.control:focus{border-color:var(--accent)}
-.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--text);border-radius:6px;background:var(--text);color:#fff;padding:7px 12px;font-size:13px;font-weight:620;min-height:34px}
-.button:hover:not(:disabled){background:#3a3633;border-color:#3a3633}
-.button.secondary{background:#fff;color:var(--text);border-color:#c9c9c7}.button.secondary:hover:not(:disabled){background:var(--surface)}
-.button.ghost{background:transparent;color:var(--muted);border-color:transparent}.button.ghost:hover:not(:disabled){background:var(--surface);color:var(--text)}
-.button.danger{background:#fff;border-color:#d5baba;color:var(--danger)}
-.button.smallbtn{min-height:28px;padding:4px 9px;font-size:12px}
-.chip{border:1px solid var(--border);border-radius:16px;background:#fff;color:var(--text);padding:6px 11px;font-size:12px}
-.chip[aria-pressed=true]{border-color:var(--accent);background:var(--tint);color:#1747b5}
-.button.demo-on{border-color:var(--accent);background:var(--tint);color:#1747b5}
-.badge{display:inline-block;border-radius:5px;border:1px solid var(--border);background:var(--surface);padding:2px 7px;font-size:11px;color:var(--muted)}
+textarea[lang=kn],.kannada{font-family:var(--kn);font-size:15px;line-height:1.7}
+.control:focus{border-color:var(--ink);outline:none}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:#fff;padding:7px 14px;font-family:var(--sans);font-size:13px;font-weight:600;min-height:34px;transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.button:hover:not(:disabled){transform:translateY(-1px);box-shadow:var(--shadow)}
+.button.secondary{background:var(--paper);color:var(--text);border-color:var(--line)}.button.secondary:hover:not(:disabled){background:var(--surface2)}
+.button.ghost{background:transparent;color:var(--muted);border-color:transparent}.button.ghost:hover:not(:disabled){background:var(--surface2);color:var(--text);transform:none}
+.button.danger{background:var(--paper);border-color:#e2c9bd;color:var(--danger)}
+.button.smallbtn{min-height:28px;padding:4px 11px;font-size:12px}
+.chip{border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink-soft);padding:6px 13px;font-family:var(--sans);font-size:12px;transition:border-color .2s var(--ease)}
+.chip:hover:not([aria-pressed=true]){border-color:var(--ink)}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.button.demo-on{border-color:var(--ink);background:var(--ink);color:#fff}
+.badge{display:inline-block;border-radius:999px;border:1px solid var(--border);background:var(--surface2);padding:2px 9px;font-family:var(--sans);font-size:11px;color:var(--muted)}
 .fineprint{font-size:11px;color:var(--muted)}
-.rule{border:0;border-top:1px solid var(--border);margin:10px 0}
+.rule{border:0;border-top:1px solid var(--line-soft);margin:10px 0}
 /* Layout */
-.top{height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30;background:#fff}
-/* Part D1: dark charcoal chat header with plain text links. #e9e6e1 on #1c1917 is ~15.5:1 contrast. */
-.top.dark{background:#1c1917;border-bottom-color:#1c1917}
-.top.dark .brand{color:#f3f1ee}
-.top.dark .badge{background:#332f2b;color:#d8d4cf;border-color:#453f3a}
-.toplink{background:none;border:1px solid transparent;color:inherit;padding:8px 11px;border-radius:7px;font-size:13px;font-weight:620;min-height:34px}
-.top.dark .toplink{color:#e9e6e1}
-.top.dark .toplink:hover:not(:disabled){background:rgba(255,255,255,.12)}
-.top.dark .toplink.on{background:rgba(255,255,255,.16);text-decoration:underline;text-underline-offset:3px}
-.top.dark .toplink:focus-visible{outline:3px solid #ffcf7a;outline-offset:1px}
-.brand{display:inline-flex;align-items:center;font-family:Oswald,Impact,'Arial Narrow Bold',sans-serif;font-size:20px;font-weight:700;letter-spacing:.3px}
+.top{height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;background:var(--paper)}
+/* Restyle item 3: a light paper header bar for every screen, including the chat screen (the old dark
+   charcoal header is gone; .dark no longer changes anything, kept only so existing markup needn't change). */
+.top.dark{background:var(--paper);border-bottom-color:var(--line)}
+.toplink{background:none;border:1px solid transparent;color:var(--ink-soft);padding:8px 11px;border-radius:999px;font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;min-height:34px}
+.toplink:hover:not(:disabled){background:var(--surface2);color:var(--ink)}
+.toplink.on{background:var(--ink);color:#fff}
+.brand{display:inline-flex;align-items:center;font-family:var(--serif);font-size:18px;font-weight:500;letter-spacing:0;color:var(--ink);text-transform:lowercase}
 .entrywrap>.brand{display:flex;justify-content:center;font-size:40px;margin-bottom:4px}
-.brand-tagline{text-align:center;font-family:'Libre Baskerville',Georgia,serif;font-size:13px;color:var(--muted);margin:2px 0 10px}
+.brand-tagline{text-align:center;font-family:var(--serif);font-size:13px;color:var(--muted);margin:2px 0 10px}
 .app{min-height:calc(100vh - 48px);display:flex;flex-direction:column}
 .main{flex:1;max-width:860px;width:100%;margin:0 auto;padding:14px 18px 18px;min-width:0}
 .entry{background:var(--surface);min-height:100vh;display:grid;place-items:center;padding:20px 14px}
@@ -52,21 +63,28 @@ textarea[lang=kn],.kannada{font-family:'Noto Sans Kannada','Tunga',system-ui,san
    screen still has no page scroll under ?pseudo's 40%-longer strings (caught by tests/i18n.spec.js). */
 /* Phase 4 item 1.2: centred, not flush left -- the content block sits in the middle of the viewport, with
    the letters canvas (a sibling, position:fixed, full-bleed) scattered in the space around it. */
-.welcome-wrap{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px 64px;overflow:hidden;background:#fdfbf8}
+.welcome-wrap{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px 64px;overflow:hidden;background:var(--bg)}
 /* Phase 5 item 1.2: the content panel is a clean, solid, very light card with a soft fade at its edge
    (not a heavy bordered box) so the questions read cleanly; the letters layer (a persistent sibling of
    #root, see #lettersLayer) only ever occupies the band between this panel and the viewport edge. */
-.welcome-content{position:relative;z-index:1;max-width:640px;background:#fdfbf8f2;border-radius:18px;padding:6px 26px;box-shadow:0 0 40px 28px #fdfbf8f2}
-.welcome-content h1{font-family:'Libre Baskerville',Georgia,serif;font-size:44px;line-height:1.16;font-weight:700;letter-spacing:-.5px;color:var(--text);margin-top:6px}
+.welcome-content{position:relative;z-index:1;max-width:640px;background:#f6f2eaf2;border-radius:18px;padding:6px 26px;box-shadow:0 0 40px 28px #f6f2eaf2}
+.welcome-content h1{font-size:40px;line-height:1.2;font-weight:500;margin-top:6px}
 .welcome-content p{font-size:18px;line-height:1.6;color:var(--muted);margin-top:14px;max-width:580px}
 /* Phase 4 item 1.1: removed .warm (brown/terracotta primary buttons) -- primary buttons are plain
    .button (black, same as chat's Send), secondary is .button.secondary (white, dark border). The warm
    accent now lives only on Kiran's avatar ring (kiranSilhouetteSvg()). */
 /* Phase 4 item 1.4: checkbox colour is black when checked, everywhere in the app. */
 input[type=checkbox]{accent-color:#111}
-/* Phase 5 shared root cause fix: the ONE persistent letters canvas, mounted once outside #root. Hidden by
-   default; screens show/hide it (lettersLayerShow/Hide) instead of creating their own canvas node. */
-#lettersLayer{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0;display:none}
+/* Restyle item 1 / VISUAL_STYLE.md §6: background glyph drift. A fixed, aria-hidden layer of 7 large
+   Kannada glyphs that drift slowly, with no pointer interaction. Shown on every screen; render() only
+   toggles .dense (opacity .04) for screens with denser text (see glyphLayerSetDense()). */
+.glyphs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;opacity:.07;transition:opacity .3s}
+.glyphs.dense{opacity:.04}
+.glyphs span{position:absolute;font-family:var(--kn);font-weight:300;color:var(--ink);line-height:1;animation:glyphDrift 78s ease-in-out infinite}
+.glyphs span:nth-child(2){animation-duration:86s}.glyphs span:nth-child(3){animation-duration:68s}
+.glyphs span:nth-child(4){animation-duration:92s}.glyphs span:nth-child(5){animation-duration:71s}
+.glyphs span:nth-child(6){animation-duration:84s}.glyphs span:nth-child(7){animation-duration:63s}
+@keyframes glyphDrift{0%{transform:translate(0,0) rotate(0deg)}25%{transform:translate(25px,-15px) rotate(2deg)}50%{transform:translate(-18px,20px) rotate(-1deg)}75%{transform:translate(15px,15px) rotate(1deg)}100%{transform:translate(0,0) rotate(0deg)}}
 @media(max-width:700px){.welcome-wrap{padding:32px 22px}.welcome-content h1{font-size:30px}.welcome-content p{font-size:16px}}
 /* Phase 3.1 item 3: About you reuses the welcome screen's visual language (letters background, serif
    headline, warm accent, no floating card). It carries more form content than welcome, so its content
@@ -164,7 +182,7 @@ input[type=checkbox]{accent-color:#111}
 .intro-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto;padding:6px 20px}
 .intro-content{max-width:620px;width:100%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
 .intro-content .eyebrow{text-align:center}
-.intro-content h1{font-family:'Libre Baskerville',Georgia,serif;font-size:24px;line-height:1.25}
+.intro-content h1{font-size:24px;line-height:1.3}
 .intro-content p{max-width:520px}
 .intro-progress{display:flex;gap:4px;width:100%;max-width:620px;margin:0 auto 6px}
 .intro-progress span{height:3px;flex:1;border-radius:3px;background:#dfdbd6}
@@ -342,13 +360,19 @@ input[type=checkbox]{accent-color:#111}
 .researcher-rate-row{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:1000px){.researcher-body{flex-direction:column}.researcher-detail{width:100%}}
 </style></head><body><div id="root"></div>
-<!-- Phase 5 shared root cause fix: these two layers are mounted ONCE, outside #root, and render() never
-     touches them. The letters canvas used to be destroyed and recreated on every screen's own innerHTML
-     (so its animation visibly "reloaded" on every click); Kiran's scrim/figure/bubble used to be rebuilt
-     the same way (so its entrance replayed and its position was recomputed from scratch on every
-     re-render). Screens now only tell these layers what to do: show/hide the letters and the content
-     rectangle to avoid, or present/advance/leave for Kiran. -->
-<canvas id="lettersLayer" aria-hidden="true"></canvas>
+<!-- Mounted ONCE, outside #root; render() never touches them. Kiran's scrim/figure/bubble used to be
+     rebuilt on every screen's own innerHTML (so its entrance replayed and its position was recomputed
+     from scratch on every re-render) -- it now only gets told to present/advance/leave. The glyph layer
+     (VISUAL_STYLE.md §6) is static CSS drift with no script driving it at all. -->
+<div id="glyphLayer" class="glyphs" aria-hidden="true">
+ <span style="top:9%;left:8%;font-size:76px;animation-delay:-6s">ಕ</span>
+ <span style="top:72%;left:16%;font-size:62px;animation-delay:-24s">ನ</span>
+ <span style="top:14%;left:80%;font-size:92px;animation-delay:-41s">ಡ</span>
+ <span style="top:56%;left:62%;font-size:58px;animation-delay:-14s">ಬಿ</span>
+ <span style="top:86%;left:44%;font-size:84px;animation-delay:-58s">ಕೆ</span>
+ <span style="top:36%;left:28%;font-size:60px;animation-delay:-33s">ಂ</span>
+ <span style="top:24%;left:52%;font-size:96px;animation-delay:-49s">ಾ</span>
+</div>
 <div id="kiranLayer"></div>
 <script>
 'use strict';
@@ -1642,139 +1666,12 @@ function concernLineHtml(){const chat=activeChat();if(!chat||!chat.concern)retur
 function chatShell(inner){return chatTopBar()+`<div class="app full-height"><main class="main wide-main full-height" id="workspace-main">${concernLineHtml()}${inner}</main></div>${drawer()}${flagSheetHtml()}${helpPanel()}${checkBreakReminder()}${clearChatConfirmHtml()}`}
 
 /* ---------- Screens ---------- */
-/* ---------- Letters layer: ONE persistent canvas outside #root (Phase 5 shared root cause fix) ----------
-   A full-screen canvas of Kannada/Latin glyphs that act as a frame around whichever screen's content
-   panel is on screen: seeded on a jittered grid (never plain Math.random, so coverage stays even -- Phase
-   5 item 1.1), each glyph living only in the border band outside the panel (item 1.2, "frame, not
-   wallpaper"). Each glyph wanders in a small bounded orbit around its own grid rest point, pushed
-   further by the pointer and hard-clamped at the panel's margin so it can never drift inside. Mounted
-   once at script load (#lettersLayer, a sibling of #root); screens call lettersLayerShow(panelRectFn) /
-   lettersLayerHide() instead of creating their own canvas -- render() never touches this layer. */
-const LETTERS_PANEL_MARGIN=40;
-const LETTERS_WANDER_RADIUS=14; // max distance a glyph's own natural wander can carry it from its rest point
-const LETTERS_GLYPHS='ಅಆಇಈಉಊಎಏಐಒಓಔಕಖಗಘಙಚಜಞಟಡಣತದನಪಬಮಯರಲಳಶಹಕ್ಷABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('');
-// Signed-ish push away from a rect: outside it, the direction/distance to the nearest edge or corner;
-// inside it, a full-strength push toward whichever edge is closest, so a stray glyph still gets ejected.
-function rectPush(x,y,r){
- if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
-  const dL=x-r.left,dR=r.right-x,dT=y-r.top,dB=r.bottom-y,m=Math.min(dL,dR,dT,dB);
-  if(m===dL)return {fx:-1,fy:0,dist:0};
-  if(m===dR)return {fx:1,fy:0,dist:0};
-  if(m===dT)return {fx:0,fy:-1,dist:0};
-  return {fx:0,fy:1,dist:0};
- }
- const nx=x<r.left?r.left:x>r.right?r.right:x,ny=y<r.top?r.top:y>r.bottom?r.bottom:y;
- const ddx=x-nx,ddy=y-ny,dist=Math.sqrt(ddx*ddx+ddy*ddy)||1;
- return {fx:ddx/dist,fy:ddy/dist,dist};
-}
-// Phase 5 item 1.1: a jittered grid, not plain Math.random -- one glyph per grid cell, offset by up to
-// 40% of the cell spacing, so rest points are both even AND not robotically regular. Cells whose centre
-// falls inside the panel (plus its margin) are skipped entirely: that's the whole "frame, not wallpaper"
-// effect (item 1.2) -- no runtime exclusion needed for the REST points, only for the live wander/pointer
-// offset below. Spacing scales with viewport area so density stays comparable across screen sizes
-// (about 70px at 1366x768, per the spec).
-function lettersJitteredGrid(w,h,panelRect){
- const spacing=70*Math.sqrt((w*h)/(1366*768));
- const jitter=spacing*0.4;
- const pts=[];
- for(let gy=spacing/2;gy<h;gy+=spacing){
-  for(let gx=spacing/2;gx<w;gx+=spacing){
-   const x=gx+(Math.random()-0.5)*jitter*2,y=gy+(Math.random()-0.5)*jitter*2;
-   if(panelRect&&x>panelRect.left-LETTERS_PANEL_MARGIN&&x<panelRect.right+LETTERS_PANEL_MARGIN&&y>panelRect.top-LETTERS_PANEL_MARGIN&&y<panelRect.bottom+LETTERS_PANEL_MARGIN)continue;
-   pts.push({x,y});
-  }
- }
- return pts;
-}
-function lettersLayerInit(){
- const canvas=document.getElementById('lettersLayer');
- const ctx=canvas.getContext('2d');
- let w=0,h=0,dpr=Math.min(window.devicePixelRatio||1,2);
- let particles=[],visible=false,panelRectFn=null,mx=-9999,my=-9999,frame=0,raf=null;
- function resize(){w=canvas.clientWidth||window.innerWidth;h=canvas.clientHeight||window.innerHeight;canvas.width=Math.max(1,w*dpr);canvas.height=Math.max(1,h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
- // Re-sample on resize and whenever a screen starts showing the layer (item 1.1: "re-sample on resize";
- // the panel's rect/size can also differ between screens using this same layer).
- function reseed(){resize();
-  const panelRect=panelRectFn?panelRectFn():null;
-  particles=lettersJitteredGrid(w,h,panelRect).map(p=>({
-   restX:p.x,restY:p.y,ox:0,oy:0,ovx:0,ovy:0,wSeed:Math.random()*1000,wSpeed:0.8+Math.random()*0.4,
-   size:16+Math.random()*32,glyph:LETTERS_GLYPHS[Math.floor(Math.random()*LETTERS_GLYPHS.length)],
-   alpha:.08+Math.random()*.10,
-  }));
- }
- function draw(){ctx.clearRect(0,0,w,h);
-  particles.forEach(p=>{const x=p.restX+p.ox,y=p.restY+p.oy;
-   ctx.font=p.size+'px "Noto Sans Kannada", sans-serif';
-   ctx.fillStyle=`rgba(120,80,45,${p.alpha})`;
-   ctx.fillText(p.glyph,x,y)})}
- function setPointer(e){const p=e.touches?e.touches[0]:e;if(!p)return;mx=p.clientX;my=p.clientY}
- window.addEventListener('pointermove',setPointer,{passive:true});
- window.addEventListener('touchmove',setPointer,{passive:true});
- window.addEventListener('touchstart',setPointer,{passive:true});
- window.addEventListener('resize',()=>{if(visible)reseed()});
- const influence=90,stiffness=.05,damping=.83,excludeInfluence=60;
- function tick(){
-  frame++;
-  if(visible){
-   const reduced=reducedMotion();
-   const panelRect=panelRectFn?panelRectFn():null;
-   particles.forEach(p=>{
-    if(!reduced){
-     // A smooth, individually-phased, strictly bounded wander target -- the spring (below) pulls ox,oy
-     // toward this instead of toward (0,0), so each glyph drifts only within LETTERS_WANDER_RADIUS of
-     // its own rest point (item 1.1) rather than roaming freely or clustering over time.
-     const t=performance.now()*0.0006*p.wSpeed;
-     const wx=Math.sin(t+p.wSeed)*LETTERS_WANDER_RADIUS,wy=Math.cos(t*0.85+p.wSeed*1.3)*LETTERS_WANDER_RADIUS;
-     const dx=p.restX+p.ox-mx,dy=p.restY+p.oy-my,dist=Math.sqrt(dx*dx+dy*dy)||1;
-     if(dist<influence){const f=(influence-dist)/influence*6;p.ovx+=(dx/dist)*f*.06;p.ovy+=(dy/dist)*f*.06}
-     if(panelRect){const push=rectPush(p.restX+p.ox,p.restY+p.oy,panelRect);
-      if(push.dist<excludeInfluence){const f=(excludeInfluence-push.dist)/excludeInfluence*6;p.ovx+=push.fx*f*.06;p.ovy+=push.fy*f*.06}}
-     p.ovx+=(wx-p.ox)*stiffness;p.ovy+=(wy-p.oy)*stiffness;
-     p.ovx*=damping;p.ovy*=damping;
-     p.ox+=p.ovx;p.oy+=p.ovy;
-     // Hard clamp, regardless of the soft push above: a glyph must NEVER end up inside the panel
-     // (item 1.2). Snap it just outside the margin if it would.
-     if(panelRect){const ax=p.restX+p.ox,ay=p.restY+p.oy;
-      if(ax>panelRect.left-LETTERS_PANEL_MARGIN&&ax<panelRect.right+LETTERS_PANEL_MARGIN&&ay>panelRect.top-LETTERS_PANEL_MARGIN&&ay<panelRect.bottom+LETTERS_PANEL_MARGIN){
-       const push=rectPush(ax,ay,panelRect);
-       const nx=ax+push.fx*(push.dist+2),ny=ay+push.fy*(push.dist+2);
-       p.ox=nx-p.restX;p.oy=ny-p.restY;
-      }}
-    }
-   });
-   draw();
-  }
-  raf=requestAnimationFrame(tick);
- }
- raf=requestAnimationFrame(tick);
- return {
-  show(rectFn){panelRectFn=rectFn;visible=true;canvas.style.display='block';reseed();draw();
-   // Safety net for a layout pass that hasn't fully committed yet (e.g. display just flipped from
-   // none to block this same tick): one re-measure next frame, reseeding again only if the first
-   // measurement really was near-zero, so a real resize-after-mount doesn't leave glyphs stranded.
-   requestAnimationFrame(()=>{if(visible&&(w<10||h<10)){reseed();draw()}})},
-  hide(){visible=false;canvas.style.display='none'},
-  frameCount(){return frame},
-  debugParticles(){return particles.map(p=>({x:p.restX+p.ox,y:p.restY+p.oy}))}, // test-only read hook
-  canvas,
- };
-}
-let lettersLayerApi=null,lettersLayerShownFor=null;
-// show() takes a function returning the current content-panel rect (or null) -- called fresh every
-// frame, so the band adapts automatically if the panel's layout changes, with no screen needing to push
-// an update itself. `key` identifies which screen asked (so a second call for the SAME screen, e.g. from
-// an unrelated render(), doesn't needlessly reseed and restart the drift pattern).
-function lettersLayerShow(key,rectFn){
- if(!lettersLayerApi)lettersLayerApi=lettersLayerInit();
- if(lettersLayerShownFor===key)return;
- lettersLayerShownFor=key;
- lettersLayerApi.show(rectFn);
-}
-function lettersLayerHide(){
- if(!lettersLayerApi)return;
- lettersLayerShownFor=null;
- lettersLayerApi.hide();
-}
+/* ---------- Restyle item 1: background glyph drift (VISUAL_STYLE.md §6) ----------
+   Replaces the old interactive jelly-letters canvas (pointer physics, frame-exclusion grid) with the
+   style's plain CSS drift: a fixed layer of 7 static Kannada glyphs, each with its own slow drift
+   animation (negative delays so they never move in sync), no pointer interaction at all. Mounted once
+   in the HTML (#glyphLayer); render() only toggles the .dense class for screens with heavier text. */
+function glyphLayerSetDense(dense){const el=document.getElementById('glyphLayer');if(el)el.classList.toggle('dense',!!dense)}
 /* ---------- Part A1: welcome + consent, merged. Deliberately not the app's usual centred-card look. ---------- */
 function screenWelcome(){logScreenChange('welcome');
  return `<main class="welcome-wrap">
@@ -2126,7 +2023,7 @@ function screenDebrief(){logScreenChange('debrief');
  <!-- Phase 4 item 3: the participant code, shown here (and in Help & leave) now that it has no screen
       of its own. -->
  <div class="field" style="margin-top:4px"><label>${esc(STRINGS.codeTitle)}</label>
- <div class="row" style="align-items:center;gap:10px"><strong id="debriefCodeDisplay" style="font-family:Oswald,sans-serif;letter-spacing:2px;font-size:18px">${esc(S.participant)}</strong>${btn('copy-code',S.codeCopied?STRINGS.codeCopied:STRINGS.codeCopy,'secondary smallbtn')}</div>
+ <div class="row" style="align-items:center;gap:10px"><strong id="debriefCodeDisplay" style="font-family:var(--sans);letter-spacing:2px;font-size:18px">${esc(S.participant)}</strong>${btn('copy-code',S.codeCopied?STRINGS.codeCopied:STRINGS.codeCopy,'secondary smallbtn')}</div>
  <p class="fineprint" style="margin-top:4px">${esc(STRINGS.codeBody)}</p>
  </div>
  <div class="row">${btn('help-leave',STRINGS.helpLeave,'secondary')}${btn('export','Export data')}</div>
@@ -2758,11 +2655,9 @@ function render(){const root=el('root');if(!root)return;
  // any more -- both are persistent siblings of #root, mounted once and never touched here.
  root.innerHTML=html+startOverPanelHtml();persist();
  if(savedParticipantName){const pn=el('participantName');if(pn)pn.value=savedParticipantName}
- // A screen only says show/hide, with a function the layer calls every frame to get the current panel
- // rect -- a plain querySelector works across both screens since both use .welcome-content, and across
- // the panel's own re-renders too (new DOM node, same selector).
- if(S.screen==='welcome'||S.screen==='aboutyou')lettersLayerShow(S.screen,()=>{const el=document.querySelector('.welcome-content');return el?el.getBoundingClientRect():null});
- else lettersLayerHide();
+ // Restyle item 1: the glyph layer shows on every screen; only its opacity changes (RESTYLE_PROMPT.md:
+ // "on screens with dense text, use opacity .04"). The welcome screen is the one genuinely light screen.
+ glyphLayerSetDense(S.screen!=='welcome');
  if(S.screen==='chat')ensureChatTimer();else stopChatTimerIfAny();
  // kiranSync() re-applies the spotlight class to whatever NEW DOM node now matches the active tip's
  // target (the old one was just destroyed by the innerHTML replace above) and drives Kiran's own
