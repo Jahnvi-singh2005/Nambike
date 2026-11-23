@@ -93,7 +93,10 @@ test.describe('Phase 4 section 2: About you', () => {
     await expect(page.locator('text=Languages spoken at home')).toHaveCount(0);
   });
 
-  test('all 5 background questions are required to enable Continue, and fit without page scroll', async ({ page }) => {
+  // Phase 6 Part 1: the old single-page "5 background questions" became page 1 of 3 (gender, education,
+  // Kannada speak/read/write replace them as the required gate on this page); see tests/phase6.spec.js
+  // for the other two pages.
+  test('page 1 requires age, gender, region, education and Kannada speak/read/write, and fits without page scroll', async ({ page }) => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
@@ -101,14 +104,15 @@ test.describe('Phase 4 section 2: About you', () => {
     await page.selectOption('#regionSelect', 'bengaluru');
     await assertNoPageScroll(page);
     for (let i = 0; i < BACKGROUND_ANSWERS.length; i++) {
-      expect(await page.evaluate(() => document.querySelector('[data-action="go-code"]').disabled)).toBe(true);
-      const [key, val] = BACKGROUND_ANSWERS[i];
-      await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
+      expect(await page.evaluate(() => document.querySelector('[data-action="aboutyou-next"]').disabled)).toBe(true);
+      const [path, val] = BACKGROUND_ANSWERS[i];
+      await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
     }
-    expect(await page.evaluate(() => document.querySelector('[data-action="go-code"]').disabled)).toBe(false);
-    await page.click('[data-action="go-code"]');
-    const bg = await page.evaluate(() => S.background);
-    for (const [key, val] of BACKGROUND_ANSWERS) expect(bg[key]).toBe(val);
+    expect(await page.evaluate(() => document.querySelector('[data-action="aboutyou-next"]').disabled)).toBe(false);
+    await page.click('[data-action="aboutyou-next"]');
+    const [gender, kannada] = await page.evaluate(() => [S.gender, S.kannada]);
+    expect(gender).toBe('Woman');
+    expect(kannada).toEqual({ speak: 'Fluent', read: 'Fluent', write: 'Conversational' });
   });
 });
 

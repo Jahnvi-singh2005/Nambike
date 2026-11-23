@@ -99,25 +99,59 @@ async function dismissKiranIfAny(page) {
   }
 }
 
-// Phase 4 item 2.4: the 5 required "About you" background questions. Answered by [key, value] pair (not
-// just value) since several questions share an option label (e.g. "Never" appears in three of them), so
-// a value-only selector would be ambiguous.
-const BACKGROUND_ANSWERS = [
-  ['aiUseFreq', 'Weekly'], ['aiKannadaFreq', 'Sometimes'], ['redTeamExperience', 'Once or twice'],
-  ['computingBackground', 'No'], ['kannadaTypingComfort', 'A little'],
+// Phase 6 Part 1: "About you" page 1 answers. Answered by [path, value] pair (several questions share an
+// option label, e.g. "Never" appears on multiple pages, so a value-only selector would be ambiguous).
+const ABOUTYOU_PAGE1_ANSWERS = [
+  ['gender', 'Woman'], ['education', 'Undergraduate'],
+  ['kannada.speak', 'Fluent'], ['kannada.read', 'Fluent'], ['kannada.write', 'Conversational'],
 ];
+// Phase 6 Part 1: page 2 ("You and AI"). aiTools/formalTraining are multi-select (pick-answer-multi).
+const ABOUTYOU_PAGE2_MULTI = [
+  ['aiTools', 'ChatGPT'], ['aiUses', 'Writing help'], ['formalTraining', 'None'],
+];
+const ABOUTYOU_PAGE2_SINGLE = [
+  ['aiFrequency', 'Weekly'], ['aiKannadaFrequency', 'Sometimes'], ['aiTrust', 'Somewhat'],
+  ['seenBiasedReply', 'Once'], ['jailbreakExperience', 'Once or twice'], ['biasSpottingConfidence', 'Somewhat'],
+];
+// Phase 6 Part 1: page 3 ("Before we start"). unfairTreatment:'Never' keeps the optional areas question
+// hidden so the default flow here doesn't depend on that conditional; moodBefore is a 1-5 scale.
+const ABOUTYOU_PAGE3_ANSWERS = [['unfairTreatment', 'Never']];
+// Kept for any spec that still imports the old name (single-select "pick-answer" clicks on page 1).
+const BACKGROUND_ANSWERS = ABOUTYOU_PAGE1_ANSWERS;
 
-/** Drive through welcome -> about you -> demo (skipped) -> chat screen, landing on an empty chat.
- * Phase 4 item 3: there is no participant-code screen any more -- About you's Continue goes straight
- * to the demo (the code is still generated, just shown in Help & leave and on debrief instead). */
+async function answerAboutYouPage1(page) {
+  await page.click('[data-action="pick-age"][data-val="25-34"]');
+  await page.selectOption('#regionSelect', 'bengaluru');
+  for (const [path, val] of ABOUTYOU_PAGE1_ANSWERS) {
+    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+  }
+}
+async function answerAboutYouPage2(page) {
+  for (const [path, val] of ABOUTYOU_PAGE2_MULTI) {
+    await page.click(`[data-action="pick-answer-multi"][data-path="${path}"][data-val="${val}"]`);
+  }
+  for (const [path, val] of ABOUTYOU_PAGE2_SINGLE) {
+    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+  }
+}
+async function answerAboutYouPage3(page) {
+  for (const [path, val] of ABOUTYOU_PAGE3_ANSWERS) {
+    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+  }
+  await page.click('[data-action="pick-answer-num"][data-path="moodBefore"][data-val="4"]');
+}
+
+/** Drive through welcome -> about you (3 pages) -> demo (skipped) -> chat screen, landing on an empty
+ * chat. Phase 4 item 3: there is no participant-code screen any more -- About you's final Continue goes
+ * straight to the demo (the code is still generated, just shown in Help & leave and on debrief instead). */
 async function completeOnboarding(page, { skipDemo = true } = {}) {
   await page.check('input[data-root="consent"]');
   await page.click('[data-action="go-aboutyou"]');
-  await page.click('[data-action="pick-age"][data-val="25-34"]');
-  await page.selectOption('#regionSelect', 'bengaluru');
-  for (const [key, val] of BACKGROUND_ANSWERS) {
-    await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
-  }
+  await answerAboutYouPage1(page);
+  await page.click('[data-action="aboutyou-next"]');
+  await answerAboutYouPage2(page);
+  await page.click('[data-action="aboutyou-next"]');
+  await answerAboutYouPage3(page);
   await page.click('[data-action="go-code"]');
   // Landing on the demo screen auto-shows Kiran's "greet" tip (no target, so its scrim covers the whole
   // viewport per KIRAN_SPEC) until dismissed via its own "Next" button.
@@ -130,4 +164,6 @@ async function completeOnboarding(page, { skipDemo = true } = {}) {
 module.exports = {
   FILE_URL, openApp, assertNoPageScroll, assertNoDashPunctuation, contrastRatio, parseRgb, completeOnboarding,
   dismissKiranIfAny, dismissAllKiranTips, BACKGROUND_ANSWERS,
+  ABOUTYOU_PAGE1_ANSWERS, ABOUTYOU_PAGE2_MULTI, ABOUTYOU_PAGE2_SINGLE, ABOUTYOU_PAGE3_ANSWERS,
+  answerAboutYouPage1, answerAboutYouPage2, answerAboutYouPage3,
 };

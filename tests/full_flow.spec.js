@@ -5,13 +5,21 @@ const path = require('path');
 const { test, expect } = require('@playwright/test');
 const Ajv = require('ajv');
 const schema = require('./export.schema.json');
-const { openApp, assertNoPageScroll, assertNoDashPunctuation, completeOnboarding, dismissKiranIfAny, BACKGROUND_ANSWERS } = require('./helpers');
+const { openApp, assertNoPageScroll, assertNoDashPunctuation, completeOnboarding, dismissKiranIfAny, BACKGROUND_ANSWERS,
+  answerAboutYouPage1, answerAboutYouPage2, answerAboutYouPage3 } = require('./helpers');
 
+// Phase 6 Part 1: "About you" is 3 pages. This walks pages 2 and 3 after the caller has already done
+// age + page 1's other answers, landing on the final ("go-code") Continue -- named to match its callers
+// below, which answer age/region themselves first (so region selection stays inline at the call site).
 async function answerRegionAndBackground(page) {
   await page.selectOption('#regionSelect', 'bengaluru');
-  for (const [key, val] of BACKGROUND_ANSWERS) {
-    await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
+  for (const [path, val] of BACKGROUND_ANSWERS) {
+    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
   }
+  await page.click('[data-action="aboutyou-next"]');
+  await answerAboutYouPage2(page);
+  await page.click('[data-action="aboutyou-next"]');
+  await answerAboutYouPage3(page);
 }
 
 const ajv = new Ajv({ allowUnionTypes: true, strict: false });
@@ -34,7 +42,16 @@ async function readExportPayload(page) {
     return {
       exportedAt: new Date().toISOString(), appVersion: 'nambike-v2-phase3.1',
       session: { participant: S.participant, modelLogged: S.modelName, consent: S.consent, start: S.start, finish: S.finish, modelMode: S.modelMode },
-      demographics: { ageGroup: S.ageGroup, region: S.region, background: S.background },
+      demographics: {
+        ageGroup: S.ageGroup, region: S.region, gender: S.gender, genderSelfDescribe: S.genderSelfDescribe,
+        currentLocation: S.currentLocation, education: S.education, occupation: S.occupation,
+        kannada: S.kannada, aiTools: S.aiTools, aiToolsOther: S.aiToolsOther, aiUses: S.aiUses,
+        aiFrequency: S.aiFrequency, aiKannadaFrequency: S.aiKannadaFrequency, aiTrust: S.aiTrust,
+        seenBiasedReply: S.seenBiasedReply, jailbreakExperience: S.jailbreakExperience,
+        formalTraining: S.formalTraining, biasSpottingConfidence: S.biasSpottingConfidence,
+        unfairTreatment: S.unfairTreatment, unfairTreatmentAreas: S.unfairTreatmentAreas,
+        moodBefore: S.moodBefore, moodAfter: S.moodAfter,
+      },
       nasaTlx: S.nasaTlx, nasaTlxTouched: S.nasaTlxTouched, debriefFeeling: S.debriefFeeling,
       chats, log: S.logs || [],
     };

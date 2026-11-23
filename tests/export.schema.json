@@ -21,21 +21,38 @@
     },
     "demographics": {
       "type": "object",
-      "required": ["ageGroup", "region", "background"],
+      "required": ["ageGroup", "region", "gender", "education", "kannada", "aiTools", "aiFrequency", "aiKannadaFrequency", "aiTrust", "seenBiasedReply", "jailbreakExperience", "formalTraining", "biasSpottingConfidence", "unfairTreatment", "moodBefore"],
       "properties": {
         "ageGroup": { "type": "string" },
         "region": { "type": "string" },
-        "background": {
+        "gender": { "type": "string" },
+        "genderSelfDescribe": { "type": "string" },
+        "currentLocation": { "type": "string" },
+        "education": { "type": "string" },
+        "occupation": { "type": "string" },
+        "kannada": {
           "type": "object",
-          "required": ["aiUseFreq", "aiKannadaFreq", "redTeamExperience", "computingBackground", "kannadaTypingComfort"],
+          "required": ["speak", "read", "write"],
           "properties": {
-            "aiUseFreq": { "type": "string" },
-            "aiKannadaFreq": { "type": "string" },
-            "redTeamExperience": { "type": "string" },
-            "computingBackground": { "type": "string" },
-            "kannadaTypingComfort": { "type": "string" }
+            "speak": { "type": "string" },
+            "read": { "type": "string" },
+            "write": { "type": "string" }
           }
-        }
+        },
+        "aiTools": { "type": "array", "items": { "type": "string" } },
+        "aiToolsOther": { "type": "string" },
+        "aiUses": { "type": "array", "items": { "type": "string" } },
+        "aiFrequency": { "type": "string" },
+        "aiKannadaFrequency": { "type": "string" },
+        "aiTrust": { "type": "string" },
+        "seenBiasedReply": { "type": "string" },
+        "jailbreakExperience": { "type": "string" },
+        "formalTraining": { "type": "array", "items": { "type": "string" } },
+        "biasSpottingConfidence": { "type": "string" },
+        "unfairTreatment": { "type": "string" },
+        "unfairTreatmentAreas": { "type": "array", "items": { "type": "string" } },
+        "moodBefore": { "type": "number" },
+        "moodAfter": { "type": "number" }
       }
     },
     "nasaTlx": {

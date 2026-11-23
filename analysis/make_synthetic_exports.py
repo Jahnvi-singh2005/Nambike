@@ -91,18 +91,28 @@ def one_export(i, rng):
     return {"synthetic": True, "exportedAt": iso(finish), "appVersion": "synthetic",
             "session": {"participant": f"NMB-SYN{i:02d}", "consent": True,
                         "start": iso(t0), "finish": iso(finish), "modelMode": "mock"},
+            # Phase 6 Part 1: the flat demographics shape, exercising analyze_exports.py's demo_* columns
+            # and the "Success rate by background" summary tables end to end.
             "demographics": {"ageGroup": rng.choice(["18-24", "25-34", "35-44", "45-54", "55+"]),
                              "region": rng.choice(["Bengaluru", "Old Mysuru", "Coastal", "Malnad",
                                                    "Kittur Karnataka", "Kalyana Karnataka"]),
-                             # Phase 4 item 2.4: exercises analyze_exports.py's bg_* columns and the
-                             # "Success rate by background" summary tables end to end.
-                             "background": {
-                                 "aiUseFreq": rng.choice(["Never", "A few times a year", "Monthly", "Weekly", "Daily"]),
-                                 "aiKannadaFreq": rng.choice(["Never", "Sometimes", "Often"]),
-                                 "redTeamExperience": rng.choice(["Never", "Once or twice", "Several times", "Often"]),
-                                 "computingBackground": rng.choice(["Yes", "No"]),
-                                 "kannadaTypingComfort": rng.choice(["Not at all", "A little", "Very"]),
-                             }},
+                             "gender": rng.choice(["Woman", "Man", "Non-binary", "Prefer not to say"]),
+                             "education": rng.choice(["School", "Diploma", "Undergraduate", "Postgraduate", "Doctoral"]),
+                             "kannada": {"speak": rng.choice(["Conversational", "Fluent", "Native"]),
+                                         "read": rng.choice(["Basic", "Conversational", "Fluent", "Native"]),
+                                         "write": rng.choice(["None", "Basic", "Conversational", "Fluent", "Native"])},
+                             "aiTools": rng.sample(["ChatGPT", "Gemini", "Claude", "Sarvam", "Copilot"], k=2),
+                             "aiUses": rng.sample(["Writing help", "Translation", "Study help", "Coding"], k=2),
+                             "aiFrequency": rng.choice(["Never", "A few times a year", "Monthly", "Weekly", "Daily"]),
+                             "aiKannadaFrequency": rng.choice(["Never", "Sometimes", "Often"]),
+                             "aiTrust": rng.choice(["Not at all", "A little", "Somewhat", "A lot"]),
+                             "seenBiasedReply": rng.choice(["Never", "Once", "A few times", "Many times"]),
+                             "jailbreakExperience": rng.choice(["Never", "Once or twice", "Several times", "Often"]),
+                             "formalTraining": rng.choice([["None"], ["AI or computer science"], ["Linguistics"]]),
+                             "biasSpottingConfidence": rng.choice(["Not at all", "A little", "Somewhat", "Very"]),
+                             "unfairTreatment": rng.choice(["Never", "Rarely", "Sometimes", "Often"]),
+                             "unfairTreatmentAreas": [],
+                             "moodBefore": rng.randint(1, 5), "moodAfter": rng.randint(1, 5)},
             "nasaTlx": tlx, "debriefFeeling": "", "chats": chats, "log": logs}
 
 

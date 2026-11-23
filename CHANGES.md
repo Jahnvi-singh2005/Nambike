@@ -1,5 +1,112 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Phase 6
+
+### Summary (read this first)
+
+Carried out **Part 1 only** of `PHASE6_PROMPT.md` (the highest-priority item): "About you" rebuilt as 3
+short pages. Parts 2-6 (Choose a concern, the red-teaming intro, the aligned flag sheet + next-step
+panel, and the visual restyle) were **not started** -- the prompt's own time-box explicitly allows
+finishing the current part cleanly and listing the rest here rather than leaving several parts
+half-done. See "What was not done" below.
+
+**Part 1: About you, 3 pages.** `screenAboutYou()` now renders one of 3 pages (`S.aboutYouPage`), each
+with its own gate on Continue, a "Page N of 3" indicator, and a Back button (absent on page 1). All the
+exact option lists and conditional rules from the prompt are implemented:
+- Page 1 ("About you"): name (optional, unchanged privacy handling), age group (unchanged), gender
+  identity (Woman/Man/Non-binary/Prefer to self-describe with an optional text box/Prefer not to say),
+  region (unchanged select), current city/district (optional), highest education, occupation (optional),
+  and a 3x5 Kannada speak/read/write grid (plain buttons styled as radios, not native `<input>`s, so the
+  existing chip aria-pressed wiring applies unchanged).
+- Page 2 ("You and AI"): AI tools used (multi-select, "None" exclusive, "Other" reveals a text box), what
+  they're used for (hidden entirely if "None" was picked for tools), AI frequency and AI-in-Kannada
+  frequency (the old background questions, renamed), AI trust, seen a biased reply, jailbreak experience
+  (replaces "tried to make an AI say something it shouldn't"), formal training (multi-select, "None"
+  exclusive; replaces the old computing-background yes/no), and bias-spotting confidence.
+- Page 3 ("Before we start"): unfair treatment experienced in Karnataka, the optional areas question
+  (shown only for Rarely/Sometimes/Often, with the exact skip note from the prompt), and a 1-5 mood scale
+  labelled "Not good"/"Okay"/"Very good" at 1/3/5 -- exported as `moodBefore`. The same question/scale now
+  also appears on the debrief screen, exported as `moodAfter`, alongside the existing (already-optional)
+  free-text feeling field.
+- `demographics` in `exportData()` is a new flat, stable-keyed shape (see the prompt's own key list) --
+  it replaces Phase 4's `demographics.background` sub-object entirely. `tests/export.schema.json`,
+  `analysis/analyze_exports.py` (new `demo_*` per-participant columns, plus "Success rate by background"
+  tables for jailbreak experience, AI frequency, formal training and Kannada write level) and
+  `analysis/make_synthetic_exports.py` were all updated to match.
+- The participant name (page 1, uncontrolled, never part of `S`/`STORAGE` per the existing privacy rule)
+  is captured into a plain module-level variable (`aboutYouNameDraft`, never persisted) when leaving page
+  1, since the `#participantName` input unmounts once the tester moves to page 2/3 and the code is only
+  generated on page 3's Continue.
+- A small set of generic helpers (`getPath`/`setPath`, `singleChipGroup`, `multiChipGroup`,
+  `aboutYouCanContinue`) replace the old one-off `backgroundQuestionHtml`/`updateAboutYouControls` pair,
+  since the new pages have far more questions (single-select, multi-select, and the Kannada grid) than
+  the old uniform 5-chip-group list.
+
+**Decisions for the researcher (as PHASE6_PROMPT.md Part 5 asks for):**
+- **"Prefer to self-describe" is our addition** to the gender list, per the prompt's own note that this
+  is standard HCI survey practice; it is optional free text, not required even when that option is chosen.
+- **Removed and replaced old questions** (Phase 4's 5 background chip questions): `aiUseFreq` ->
+  `aiFrequency`, `aiKannadaFreq` -> `aiKannadaFrequency` (same options, renamed to match the new flat
+  shape); `redTeamExperience` ("tried to make an AI say something it shouldn't") is replaced by
+  `jailbreakExperience` ("tried to break or jailbreak an AI", same 4-point scale, different question
+  wording per the prompt); `computingBackground` (yes/no) is replaced by `formalTraining` (a multi-select
+  including "AI or computer science", from which the old yes/no is derivable in analysis -- not
+  reconstructed as a separate derived column yet, see "half-done" below); `kannadaTypingComfort` is
+  **removed entirely** (no replacement), per the prompt's explicit instruction, since the new Kannada
+  speak/read/write grid on page 1 covers that ground more precisely.
+- **Mood before/after**: a simple 1-5 scale was chosen (not a validated instrument) since the prompt asks
+  for "a 1 to 5 scale, labelled 1/3/5" specifically, not a named scale like PANAS.
+- **The intent question** ("Is this the problem you set out to test?") is Part 4 of the prompt, not Part
+  1 -- **not implemented**, see below.
+- Old exports (pre-Phase-6, with `demographics.background.*`) still parse without crashing in
+  `analyze_exports.py` (two `*_legacy` columns read the old sub-object defensively) but produce empty
+  `demo_*` columns, since the new flat shape has no 1:1 mapping back from the old one.
+
+### What was not done, and why
+
+- **Parts 2-6 were not started**: Choose a concern (the new pre-chat screen), the 9-screen red-teaming
+  intro, the flag sheet's alignment with the concern vocabulary + the intent question + the next-step
+  panel, and the visual restyle pass. Given the time this rebuild of About you actually took (it touches
+  `nambike_v2.html`, `tests/export.schema.json`, `analysis/analyze_exports.py`,
+  `analysis/make_synthetic_exports.py`, and **six** existing Playwright spec files that all drove the old
+  single-page About you flow directly), finishing Part 1 cleanly with its own tests and leaving the rest
+  for a follow-up pass was the honest choice over starting several more parts and leaving all of them
+  half-working.
+- The `/nambike-visual-style` skill (Part 6, step 3 of "Before you start") was never loaded, since Part 6
+  itself was not reached this pass.
+- `formalTraining`'s derived old-style yes/no ("do you study or work in computing or AI") is not computed
+  as a separate analysis column yet -- `demo_formalTraining` (the raw `;`-joined list) is there, and
+  filtering it for "AI or computer science" is a one-line follow-up in `analyze_exports.py` whenever the
+  researcher wants that exact derived column back.
+
+### Test changes (why six existing spec files needed edits)
+
+Every spec file that drove onboarding by clicking the old `pick-background`/single-page `go-code` flow
+directly (not only through `tests/helpers.js`'s `completeOnboarding`) needed updating, since About you is
+now 3 pages with renamed actions (`pick-answer`/`pick-answer-multi`/`pick-answer-num`/`aboutyou-next`/
+`aboutyou-back`, final page's Continue still named `go-code`): `tests/helpers.js` (the shared
+`completeOnboarding` helper, now rewritten to answer and walk all 3 pages; new
+`answerAboutYouPage1/2/3` helpers exported for specs that need partial control), `tests/full_flow.spec.js`,
+`tests/phase4.spec.js` (its "5 background questions" test rewritten for page 1's actual 2026 gate),
+`tests/phase5.spec.js`, `tests/a11y.spec.js` (plus two new page-2/page-3 axe scans), and
+`tests/review_fixes.spec.js`. `tests/phase3_1.spec.js`, `tests/researcher.spec.js`, `tests/i18n.spec.js`
+and `tests/learning_path.spec.js` needed no changes (they either only touch page 1 or never drive About
+you directly). New coverage lives in `tests/phase6.spec.js`: page navigation/progress/Back, required
+gating per page, the 3 conditional reveals (self-describe text, AI uses hidden on "None", unfair-areas
+shown only for Rarely/Sometimes/Often), "None" exclusivity (AI tools, formal training), the Kannada grid,
+no-scroll at both viewports on all 3 pages, and the export shape including `moodBefore`/`moodAfter`.
+
+`npm test` (Node unit tests + the full Playwright suite) is green after this pass; two isolated reruns
+confirmed the only failures seen during the full run were the project's known heavy-parallelism flakiness
+(documented in the Phase 4/Work-queue entries below), not regressions -- both passed cleanly alone.
+
+### Open questions for the researcher
+
+- The option wording for `jailbreakExperience`, `formalTraining`, `aiTrust`, `seenBiasedReply` and
+  `biasSpottingConfidence` follows PHASE6_PROMPT.md's exact lists; none of these are validated survey
+  instruments, same caveat as the Phase 4 background questions before them.
+- Screenshots of the 3 new pages are in `screenshots/phase6/`.
+
 ## Phase 5
 
 ### Summary (read this first)

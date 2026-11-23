@@ -1,7 +1,8 @@
 // Regression tests for PHASE5_PROMPT.md.
 'use strict';
 const { test, expect } = require('@playwright/test');
-const { openApp, completeOnboarding, assertNoPageScroll, dismissAllKiranTips, BACKGROUND_ANSWERS } = require('./helpers');
+const { openApp, completeOnboarding, assertNoPageScroll, dismissAllKiranTips, BACKGROUND_ANSWERS,
+  answerAboutYouPage1, answerAboutYouPage2, answerAboutYouPage3 } = require('./helpers');
 
 test.describe('Phase 5 item 2: About you layout', () => {
   for (const vp of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }]) {
@@ -12,7 +13,7 @@ test.describe('Phase 5 item 2: About you layout', () => {
       await page.click('[data-action="go-aboutyou"]');
       await assertNoPageScroll(page);
       const positions = await page.evaluate(() => {
-        const cont = document.querySelector('[data-action="go-code"]').getBoundingClientRect();
+        const cont = document.querySelector('[data-action="aboutyou-next"]').getBoundingClientRect();
         const heading = document.querySelector('.aboutyou-content h1').getBoundingClientRect();
         const lastQuestion = document.querySelectorAll('.aboutyou-content .field');
         const last = lastQuestion[lastQuestion.length - 1].getBoundingClientRect();
@@ -49,10 +50,10 @@ test.describe('Shared root cause fix: persistent letters/Kiran layers', () => {
       return { count: document.querySelectorAll('#lettersLayer').length, frame: lettersLayerApi.frameCount() };
     });
     expect(identityBefore.count).toBe(1);
-    const answers = [...BACKGROUND_ANSWERS, ['aiUseFreq', 'Never'], ['aiUseFreq', 'Daily'], ['aiUseFreq', 'Weekly'],
-      ['aiUseFreq', 'Monthly'], ['aiUseFreq', 'A few times a year']];
-    for (const [key, val] of answers.slice(0, 10)) {
-      await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
+    const answers = [...BACKGROUND_ANSWERS, ['gender', 'Man'], ['gender', 'Non-binary'],
+      ['gender', 'Prefer not to say'], ['gender', 'Woman'], ['gender', 'Man']];
+    for (const [path, val] of answers.slice(0, 10)) {
+      await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
       await page.waitForTimeout(30);
     }
     const identityAfter = await page.evaluate(() => ({
@@ -70,9 +71,9 @@ test.describe('Shared root cause fix: persistent letters/Kiran layers', () => {
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
     // Mark the Continue button node so we can tell whether render() replaced it.
-    await page.evaluate(() => { document.querySelector('[data-action="go-code"]').dataset.marker = 'untouched'; });
+    await page.evaluate(() => { document.querySelector('[data-action="aboutyou-next"]').dataset.marker = 'untouched'; });
     await page.click('[data-action="pick-age"][data-val="25-34"]');
-    const marker = await page.evaluate(() => document.querySelector('[data-action="go-code"]').dataset.marker);
+    const marker = await page.evaluate(() => document.querySelector('[data-action="aboutyou-next"]').dataset.marker);
     expect(marker).toBe('untouched'); // still the same node -- a full render() would have rebuilt it
     const pressed = await page.evaluate(() => document.querySelector('[data-action="pick-age"][data-val="25-34"]').getAttribute('aria-pressed'));
     expect(pressed).toBe('true');
@@ -202,11 +203,11 @@ test.describe('Phase 5 item 3: Kiran motion', () => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
-    await page.click('[data-action="pick-age"][data-val="25-34"]');
-    await page.selectOption('#regionSelect', 'bengaluru');
-    for (const [key, val] of BACKGROUND_ANSWERS) {
-      await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
-    }
+    await answerAboutYouPage1(page);
+    await page.click('[data-action="aboutyou-next"]');
+    await answerAboutYouPage2(page);
+    await page.click('[data-action="aboutyou-next"]');
+    await answerAboutYouPage3(page);
     // Start sampling BEFORE triggering the entrance, so its very first frames (starting off-screen left)
     // are caught rather than missed in the round-trip to click "Continue".
     await startKiranSampling(page, 500);

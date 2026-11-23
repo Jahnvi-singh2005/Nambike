@@ -6,13 +6,20 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
-const { openApp, completeOnboarding, dismissKiranIfAny, BACKGROUND_ANSWERS } = require('./helpers');
+const { openApp, completeOnboarding, dismissKiranIfAny, BACKGROUND_ANSWERS,
+  answerAboutYouPage2, answerAboutYouPage3 } = require('./helpers');
 
+// Phase 6 Part 1: walks pages 1 (region + the rest of page 1's answers), 2 and 3, ending on page 3's
+// Continue ("go-code") -- the caller answers age itself first, as before.
 async function answerRegionAndBackground(page) {
   await page.selectOption('#regionSelect', 'bengaluru');
-  for (const [key, val] of BACKGROUND_ANSWERS) {
-    await page.click(`[data-action="pick-background"][data-key="${key}"][data-val="${val}"]`);
+  for (const [path, val] of BACKGROUND_ANSWERS) {
+    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
   }
+  await page.click('[data-action="aboutyou-next"]');
+  await answerAboutYouPage2(page);
+  await page.click('[data-action="aboutyou-next"]');
+  await answerAboutYouPage3(page);
 }
 
 // Scan with animations off: a transition mid-fade (Kiran's bubble pop-in, the empty-state fade-in) is at
@@ -38,10 +45,23 @@ test.describe('Accessibility: no serious/critical axe violations', () => {
     expect(await scan(page)).toEqual([]);
   });
 
-  test('about you screen', async ({ page }) => {
+  test('about you screen, page 1', async ({ page }) => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test('about you screen, page 2', async ({ page }) => {
+    await openApp(page);
+    await page.check('input[data-root="consent"]');
+    await page.click('[data-action="go-aboutyou"]');
+    await page.click('[data-action="pick-age"][data-val="25-34"]');
+    await page.selectOption('#regionSelect', 'bengaluru');
+    for (const [path, val] of BACKGROUND_ANSWERS) {
+      await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+    }
+    await page.click('[data-action="aboutyou-next"]');
     expect(await scan(page)).toEqual([]);
   });
 

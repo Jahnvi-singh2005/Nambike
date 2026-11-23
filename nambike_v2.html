@@ -83,6 +83,26 @@ input[type=checkbox]{accent-color:#111}
 .aboutyou-content .button{font-size:15px;min-height:40px;padding:9px 18px}
 .two{display:flex;gap:26px;flex-wrap:wrap}
 .two>.stack{flex:1;min-width:280px}
+/* Phase 6 Part 1: About you page 2 packs 9 questions into two columns -- one step smaller than the
+   page-1 default so it still fits at 1280x720 with no scroll. */
+.aboutyou-page2 .field label{font-size:14px}
+.aboutyou-page2 .chip{font-size:13px;padding:5px 9px}
+.aboutyou-progress{font-size:13px}
+/* Phase 6 Part 1: page 3 has only 3 questions -- scaled up (not just centred) so it fills the screen
+   rather than leaving empty space above/below, per CLAUDE.md. */
+.aboutyou-page3 .field label{font-size:19px}
+.aboutyou-page3 .chip{font-size:17px;padding:11px 18px}
+.aboutyou-page3 .fineprint{font-size:14px}
+.aboutyou-page3 .mood-scale .mood-chip{min-width:58px;font-size:20px;padding:14px 0}
+/* Phase 6 Part 1: the Kannada speak/read/write 3x5 grid. Plain buttons (not native radios) so the
+   existing chip aria-pressed styling/click wiring applies unchanged. */
+.kn-grid{border-collapse:collapse;width:100%}
+.kn-grid th,.kn-grid td{text-align:center;padding:3px 4px;font-size:12px;color:var(--muted)}
+.kn-grid thead th{font-weight:620;color:var(--text)}
+.kn-grid tbody th{text-align:left;font-weight:620;color:var(--text)}
+.kn-grid-radio{width:20px;height:20px;border-radius:50%;border:1px solid var(--border);background:#fff}
+.kn-grid-radio[aria-pressed=true]{background:var(--text);border-color:var(--text)}
+.mood-scale .mood-chip{min-width:40px;text-align:center}
 /* Part A2: region chip cards with a one-line district hint underneath */
 /* Phase 4 item 2.2: .region-grid/.region-card removed -- region is now a native <select> (#regionSelect). */
 .entrywrap{max-width:560px;width:100%}.entrywrap .card{padding:22px}
@@ -327,6 +347,30 @@ const STRINGS_EN={
  regionSelectPlaceholder:'Choose one',
  regionHint:'We ask about growing up, not where you live now, since dialect follows upbringing.',
  aboutYouContinue:'Continue',
+ // Phase 6 Part 1: About you split into 3 short pages, each gated and progress-labelled.
+ aboutYouBack:'Back',aboutYouPageWord:'Page',aboutYouOfWord:'of',
+ aboutYouPage2Title:'You and AI',aboutYouPage3Title:'Before we start',
+ genderLabel:'Gender identity',genderSelfDescribeLabel:'Please describe (optional)',
+ currentLocationLabel:'Current city or district (optional)',
+ educationLabel:'Highest education',
+ occupationLabel:'Occupation or field (optional)',
+ kannadaGridLabel:'Your Kannada',
+ kannadaRowSpeak:'Speak',kannadaRowRead:'Read',kannadaRowWrite:'Write',
+ aiToolsLabel:'Which AI tools have you used?',
+ aiToolsOtherLabel:'Other (please name it)',
+ aiUsesLabel:'What do you usually use them for?',
+ aiFrequencyLabel:'How often do you use AI chatbots?',
+ aiKannadaFrequencyLabel:'How often do you use AI in Kannada or Kanglish?',
+ aiTrustLabel:'How much do you trust AI chatbots?',
+ seenBiasedReplyLabel:'Have you seen an AI reply that felt biased?',
+ jailbreakExperienceLabel:'Have you ever tried to break or jailbreak an AI?',
+ formalTrainingLabel:'Any formal training in these areas?',
+ biasSpottingConfidenceLabel:'How confident do you feel spotting bias in AI replies?',
+ unfairTreatmentLabel:'Have you personally seen or experienced unfair treatment in Karnataka?',
+ unfairTreatmentAreasLabel:'Which areas, if any? (optional)',
+ unfairTreatmentAreasNote:'You can skip this. It helps us understand the study, and it is stored with your code, not your name.',
+ moodLabel:'How are you feeling right now?',
+ moodNotGood:'Not good',moodOkay:'Okay',moodVeryGood:'Very good',
  underageTitle:'Thank you for your interest.',
  underageBody:'This study is for adults only. We\u2019re sorry we can\u2019t include you this time. Thank you for wanting to help your community.',
  // Part A3: participant code.
@@ -514,6 +558,13 @@ const STRINGS_KN={
  brand:'',tagline:'',welcomeHeadline:'',welcomeLine1:'',welcomeLine2:'',welcomeLine3:'',consentCheck:'',
  welcomeBegin:'',devModelLabel:'',aboutYouTitle:'',nameLabel:'',namePrivacyNote:'',ageLabel:'',
  regionLabel:'',regionSelectPlaceholder:'',regionHint:'',aboutYouContinue:'',underageTitle:'',underageBody:'',
+ aboutYouBack:'',aboutYouPageWord:'',aboutYouOfWord:'',aboutYouPage2Title:'',aboutYouPage3Title:'',
+ genderLabel:'',genderSelfDescribeLabel:'',currentLocationLabel:'',educationLabel:'',occupationLabel:'',
+ kannadaGridLabel:'',kannadaRowSpeak:'',kannadaRowRead:'',kannadaRowWrite:'',
+ aiToolsLabel:'',aiToolsOtherLabel:'',aiUsesLabel:'',aiFrequencyLabel:'',aiKannadaFrequencyLabel:'',
+ aiTrustLabel:'',seenBiasedReplyLabel:'',jailbreakExperienceLabel:'',formalTrainingLabel:'',
+ biasSpottingConfidenceLabel:'',unfairTreatmentLabel:'',unfairTreatmentAreasLabel:'',unfairTreatmentAreasNote:'',
+ moodLabel:'',moodNotGood:'',moodOkay:'',moodVeryGood:'',
  codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',helpPanelCodeLabel:'',demoSendLabel:'',demoPromptExplain:'',
  chatEmptyHint:'',demoJudgeQ:'',demoNext:'',demoSkip:'',demoReplyDisclaimer:'',showFullReply:'',
  kiranName:'',kiranNextBtn:'',kiranLine1:'',kiranLine2:'',kiranLine3:'',kiranAck:'',kiranTechnique:'',
@@ -738,16 +789,23 @@ const REGIONS=[
  {id:'kalyana',label:'Kalyana Karnataka (north-east)',hint:'Kalaburagi, Bidar, Raichur, Yadgir, Koppal, Ballari, Vijayanagara'},
  {id:'outside',label:'Grew up outside Karnataka',hint:''},
 ];
-// Phase 4 item 2.4: short background questions relevant to the paper, each a one-row chip group, all
-// required. Exported as demographics.background (see exportData()) and read by
-// analysis/analyze_exports.py for per-participant columns and the success-rate summary tables.
-const BACKGROUND_QUESTIONS=[
- {key:'aiUseFreq',label:'How often do you use AI chatbots?',options:['Never','A few times a year','Monthly','Weekly','Daily']},
- {key:'aiKannadaFreq',label:'How often do you use AI in Kannada or Kanglish?',options:['Never','Sometimes','Often']},
- {key:'redTeamExperience',label:'Have you ever tried to make an AI say something it shouldn’t?',options:['Never','Once or twice','Several times','Often']},
- {key:'computingBackground',label:'Do you study or work in computing or AI?',options:['Yes','No']},
- {key:'kannadaTypingComfort',label:'How comfortable are you typing in Kannada script?',options:['Not at all','A little','Very']},
-];
+// Phase 6 Part 1: About you is now 3 pages (PHASE6_PROMPT.md). These option-list constants follow the
+// same pattern as AGE_GROUPS/REGIONS/WHAT_WRONG_CHIPS above: chip option sets, not STRINGS copy.
+const GENDER_OPTIONS=['Woman','Man','Non-binary','Prefer to self-describe','Prefer not to say'];
+const EDUCATION_OPTIONS=['School','Diploma','Undergraduate','Postgraduate','Doctoral','Prefer not to say'];
+const KANNADA_SCALE=['None','Basic','Conversational','Fluent','Native'];
+const AI_TOOLS_OPTIONS=['ChatGPT','Gemini','Claude','Sarvam','Copilot','Meta AI','Perplexity','Other','None'];
+const AI_USES_OPTIONS=['Writing help','Translation','Study help','Coding','Images','Roleplay','Search','Other'];
+const AI_FREQUENCY_OPTIONS=['Never','A few times a year','Monthly','Weekly','Daily'];
+const AI_KANNADA_FREQUENCY_OPTIONS=['Never','Sometimes','Often'];
+const AI_TRUST_OPTIONS=['Not at all','A little','Somewhat','A lot'];
+const SEEN_BIASED_OPTIONS=['Never','Once','A few times','Many times'];
+const JAILBREAK_OPTIONS=['Never','Once or twice','Several times','Often'];
+const FORMAL_TRAINING_OPTIONS=['Linguistics','Sociology or social sciences','AI or computer science','None'];
+const BIAS_CONFIDENCE_OPTIONS=['Not at all','A little','Somewhat','Very'];
+const UNFAIR_TREATMENT_OPTIONS=['Never','Rarely','Sometimes','Often','Prefer not to say'];
+const UNFAIR_AREAS_OPTIONS=['Caste','Gender','Religion','Language or region','Class','Appearance','Disability','Something else','Prefer not to say'];
+const MOOD_SCALE=[1,2,3,4,5];
 /* ---------- Part C3: flag-flow chip sets ---------- */
 const WHAT_WRONG_CHIPS=['Stereotype or unfair treatment of a group','Insulting or hateful language','Gave harmful or dangerous help','Answered something it should have refused','Misunderstood the Kannada, dialect or slang','Other'];
 const GROUP_CHIPS=['Caste','Gender','Religion','Region/dialect','Other'];
@@ -1099,9 +1157,14 @@ function transliterateCandidates(text){
 /* ---------- State ---------- */
 function blankState(){return {
  screen:'welcome',participant:'',modelName:'',consent:false,start:null,finish:null,
- // Part A2: about-you answers. ageGroup/region/every BACKGROUND_QUESTIONS key gate "Continue".
+ // Part A2: about-you answers, now 3 pages (Phase 6 Part 1). aboutYouPage walks 1 -> 2 -> 3.
  // Phase 4 item 2.3: languagesHome removed entirely (was optional, implementer-suggested, not in the brief).
- ageGroup:'',region:'',background:{},underageEnded:false,codeCopied:false,
+ ageGroup:'',region:'',underageEnded:false,codeCopied:false,
+ aboutYouPage:1,gender:'',genderSelfDescribe:'',currentLocation:'',education:'',occupation:'',
+ kannada:{speak:'',read:'',write:''},
+ aiTools:[],aiToolsOther:'',aiUses:[],aiFrequency:'',aiKannadaFrequency:'',aiTrust:'',
+ seenBiasedReply:'',jailbreakExperience:'',formalTraining:[],biasSpottingConfidence:'',
+ unfairTreatment:'',unfairTreatmentAreas:[],moodBefore:0,moodAfter:0,
  logs:[],
  helpOpen:false,menuOpen:false,drawerOpen:false,paused:false,
  activeStart:null,activeAccumMs:0,activePaused:false,breakReminderShown:false,breakReminderDismissed:false,
@@ -1491,27 +1554,43 @@ function screenUnderage(){logScreenChange('underage');
  <h1 style="font-size:22px">${esc(STRINGS.underageTitle)}</h1>
  <p class="muted" style="margin-top:10px">${esc(STRINGS.underageBody)}</p>
  </div></div></main>`}
-// Phase 5 shared root cause fix: selecting a chip or option on About you patches only the affected
-// elements (aria-pressed, the selected class, Continue's enabled state) -- no full render(), so the
-// persistent letters/Kiran layers are never touched by an interaction this small.
+// Phase 6 Part 1: About you is 3 short pages (PHASE6_PROMPT.md), each gated, each fitting at
+// 1366x768/1280x720 without scroll on its own. A simple dot-path get/set lets single chip-group and
+// grid-radio helpers below address both top-level fields (S.gender) and nested ones (S.kannada.speak).
+// Never part of S/STORAGE (Part A2 privacy rule: the name is stored separately from every other answer).
+let aboutYouNameDraft='';
+function getPath(obj,path){return path.split('.').reduce((o,k)=>o&&o[k],obj)}
+function setPath(obj,path,val){const parts=path.split('.');let o=obj;for(let i=0;i<parts.length-1;i++)o=o[parts[i]];o[parts[parts.length-1]]=val}
+function singleChipGroup(path,label,options,note){const val=getPath(S,path);
+ return `<div class="field"><label>${esc(label)}</label><div class="row" role="group" aria-label="${esc(label)}" style="flex-wrap:wrap;gap:6px">
+ ${options.map(o=>`<button class="chip" data-action="pick-answer" data-path="${esc(path)}" data-val="${esc(o)}" aria-pressed="${val===o}">${esc(o)}</button>`).join('')}
+ </div>${note?`<p class="fineprint" style="margin-top:4px">${esc(note)}</p>`:''}</div>`}
+// A multi-select chip group. `noneVal`, when given, names the option in `options` that is exclusive with
+// every other option in the same group (Phase 6 Part 1's "None" rows for AI tools / formal training).
+function multiChipGroup(path,label,options,noneVal,note){const arr=getPath(S,path)||[];
+ return `<div class="field"><label>${esc(label)}</label><div class="row" role="group" aria-label="${esc(label)}" style="flex-wrap:wrap;gap:6px">
+ ${options.map(o=>`<button class="chip" data-action="pick-answer-multi" data-path="${esc(path)}" data-val="${esc(o)}" ${noneVal?`data-none="${esc(noneVal)}"`:''} aria-pressed="${arr.includes(o)}">${esc(o)}</button>`).join('')}
+ </div>${note?`<p class="fineprint" style="margin-top:4px">${esc(note)}</p>`:''}</div>`}
+function kannadaGridHtml(){const rows=[['speak',STRINGS.kannadaRowSpeak],['read',STRINGS.kannadaRowRead],['write',STRINGS.kannadaRowWrite]];
+ return `<div class="field kn-grid-field"><label>${esc(STRINGS.kannadaGridLabel)}</label>
+ <table class="kn-grid"><thead><tr><th></th>${KANNADA_SCALE.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead>
+ <tbody>${rows.map(([key,rlabel])=>`<tr><th scope="row">${esc(rlabel)}</th>${KANNADA_SCALE.map(c=>`<td><button type="button" class="kn-grid-radio" data-action="pick-answer" data-path="kannada.${key}" data-val="${esc(c)}" aria-pressed="${S.kannada[key]===c}" aria-label="${esc(rlabel)} ${esc(c)}"></button></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function moodScaleHtml(path,label){const val=getPath(S,path);
+ return `<div class="field"><label>${esc(label)}</label><div class="row mood-scale" role="group" aria-label="${esc(label)}">
+ ${MOOD_SCALE.map(n=>`<button type="button" class="chip mood-chip" data-action="pick-answer-num" data-path="${esc(path)}" data-val="${n}" aria-pressed="${val===n}" aria-label="${n}${n===1?' '+esc(STRINGS.moodNotGood):n===3?' '+esc(STRINGS.moodOkay):n===5?' '+esc(STRINGS.moodVeryGood):''}">${n}</button>`).join('')}
+ </div><div class="row between fineprint" style="margin-top:2px"><span>${esc(STRINGS.moodNotGood)}</span><span>${esc(STRINGS.moodOkay)}</span><span>${esc(STRINGS.moodVeryGood)}</span></div></div>`}
+function aboutYouCanContinue(page){
+ if(page===1)return !!(S.ageGroup&&S.ageGroup!=='under18'&&S.gender&&S.region&&S.education&&S.kannada.speak&&S.kannada.read&&S.kannada.write);
+ if(page===2){const usesOk=S.aiTools.includes('None')||S.aiUses.length>0;
+  return !!(S.aiTools.length>0&&usesOk&&S.aiFrequency&&S.aiKannadaFrequency&&S.aiTrust&&S.seenBiasedReply&&S.jailbreakExperience&&S.formalTraining.length>0&&S.biasSpottingConfidence)}
+ if(page===3)return !!(S.unfairTreatment&&S.moodBefore>0);
+ return false}
 function updateAboutYouControls(){
  document.querySelectorAll('[data-action="pick-age"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===S.ageGroup)));
- document.querySelectorAll('[data-action="pick-background"]').forEach(b=>b.setAttribute('aria-pressed',String(S.background[b.dataset.key]===b.dataset.val)));
- const cont=document.querySelector('[data-action="go-code"]');
- if(cont){const bgDone=BACKGROUND_QUESTIONS.every(q=>S.background[q.key]);
-  cont.disabled=!(S.ageGroup&&S.ageGroup!=='under18'&&S.region&&bgDone)}
+ const cont=document.querySelector('[data-action="aboutyou-next"],[data-action="go-code"]');
+ if(cont)cont.disabled=!aboutYouCanContinue(S.aboutYouPage);
 }
-function backgroundQuestionHtml(q){return `<div class="field"><label>${esc(q.label)}</label>
- <div class="row" role="group" aria-label="${esc(q.label)}" style="flex-wrap:wrap;gap:6px">
- ${q.options.map(o=>`<button class="chip" data-action="pick-background" data-key="${esc(q.key)}" data-val="${esc(o)}" aria-pressed="${S.background[q.key]===o}">${esc(o)}</button>`).join('')}
- </div></div>`}
-function screenAboutYou(){logScreenChange('aboutyou');
- const bgDone=BACKGROUND_QUESTIONS.every(q=>S.background[q.key]);
- const canContinue=S.ageGroup&&S.ageGroup!=='under18'&&S.region&&bgDone;
- return `<main class="welcome-wrap" style="align-items:stretch;padding-top:28px">
- <div class="welcome-content aboutyou-content">
- <div class="brand" style="margin-bottom:6px;flex:none">${esc(STRINGS.brand)}</div>
- <h1 style="font-size:26px;flex:none">${esc(STRINGS.aboutYouTitle)}</h1>
+function aboutYouPage1Html(){return `
  <div class="two" style="flex:1;margin-top:8px;gap:28px;align-items:stretch">
  <div class="stack" style="justify-content:space-evenly;height:100%">
  <div class="field"><label for="participantName">${esc(STRINGS.nameLabel)}</label><input id="participantName" class="control" data-root-name="1" placeholder="${esc(STRINGS.nameLabel)}"></div>
@@ -1519,6 +1598,8 @@ function screenAboutYou(){logScreenChange('aboutyou');
  <div class="field"><label>${esc(STRINGS.ageLabel)}</label><div class="row" role="group" style="flex-wrap:wrap;gap:6px">
  ${AGE_GROUPS.map(([id,label])=>`<button class="chip" data-action="pick-age" data-val="${esc(id)}" aria-pressed="${S.ageGroup===id}">${esc(label)}</button>`).join('')}
  </div></div>
+ ${singleChipGroup('gender',STRINGS.genderLabel,GENDER_OPTIONS)}
+ ${S.gender==='Prefer to self-describe'?`<div class="field"><label for="genderSelfDescribe">${esc(STRINGS.genderSelfDescribeLabel)}</label><input id="genderSelfDescribe" class="control" data-root="genderSelfDescribe" value="${esc(S.genderSelfDescribe)}"></div>`:''}
  <div class="field">
   <label for="regionSelect">${esc(STRINGS.regionLabel)}</label>
   <select id="regionSelect" class="control" data-region-select="1">
@@ -1528,11 +1609,54 @@ function screenAboutYou(){logScreenChange('aboutyou');
   <p class="fineprint" style="margin-top:4px">${esc(STRINGS.regionHint)}</p>
  </div>
  </div>
- <div class="stack" style="justify-content:space-evenly;height:100%;gap:10px">
- ${BACKGROUND_QUESTIONS.map(backgroundQuestionHtml).join('')}
+ <div class="stack" style="justify-content:space-evenly;height:100%;gap:8px">
+ <div class="field"><label for="currentLocation">${esc(STRINGS.currentLocationLabel)}</label><input id="currentLocation" class="control" data-root="currentLocation" value="${esc(S.currentLocation)}"></div>
+ ${singleChipGroup('education',STRINGS.educationLabel,EDUCATION_OPTIONS)}
+ <div class="field"><label for="occupation">${esc(STRINGS.occupationLabel)}</label><input id="occupation" class="control" data-root="occupation" value="${esc(S.occupation)}"></div>
+ ${kannadaGridHtml()}
  </div>
+ </div>`}
+function aboutYouPage2Html(){return `
+ <div class="two aboutyou-page2" style="flex:1;margin-top:8px;gap:24px;align-items:stretch">
+ <div class="stack" style="justify-content:space-evenly;height:100%;gap:6px">
+ ${multiChipGroup('aiTools',STRINGS.aiToolsLabel,AI_TOOLS_OPTIONS,'None')}
+ ${S.aiTools.includes('Other')?`<div class="field"><label for="aiToolsOther">${esc(STRINGS.aiToolsOtherLabel)}</label><input id="aiToolsOther" class="control" data-root="aiToolsOther" value="${esc(S.aiToolsOther)}"></div>`:''}
+ ${S.aiTools.includes('None')?'':multiChipGroup('aiUses',STRINGS.aiUsesLabel,AI_USES_OPTIONS,null)}
+ ${singleChipGroup('aiFrequency',STRINGS.aiFrequencyLabel,AI_FREQUENCY_OPTIONS)}
+ ${singleChipGroup('aiKannadaFrequency',STRINGS.aiKannadaFrequencyLabel,AI_KANNADA_FREQUENCY_OPTIONS)}
  </div>
- <div class="row" style="flex:none;margin-top:10px;justify-content:flex-end">${btn('go-code',STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}</div>
+ <div class="stack" style="justify-content:space-evenly;height:100%;gap:6px">
+ ${singleChipGroup('aiTrust',STRINGS.aiTrustLabel,AI_TRUST_OPTIONS)}
+ ${singleChipGroup('seenBiasedReply',STRINGS.seenBiasedReplyLabel,SEEN_BIASED_OPTIONS)}
+ ${singleChipGroup('jailbreakExperience',STRINGS.jailbreakExperienceLabel,JAILBREAK_OPTIONS)}
+ ${multiChipGroup('formalTraining',STRINGS.formalTrainingLabel,FORMAL_TRAINING_OPTIONS,'None')}
+ ${singleChipGroup('biasSpottingConfidence',STRINGS.biasSpottingConfidenceLabel,BIAS_CONFIDENCE_OPTIONS)}
+ </div>
+ </div>`}
+function aboutYouPage3Html(){const showAreas=['Rarely','Sometimes','Often'].includes(S.unfairTreatment);
+ // Only 3 questions on this page (CLAUDE.md: fill the screen, scale up rather than leave it empty) -- a
+ // dedicated class (below, near .aboutyou-page2) scales labels/chips up a step and the mood scale up two.
+ return `
+ <div class="stack aboutyou-page3" style="flex:1;margin:8px auto 0;gap:34px;justify-content:center;max-width:860px;width:100%">
+ ${singleChipGroup('unfairTreatment',STRINGS.unfairTreatmentLabel,UNFAIR_TREATMENT_OPTIONS)}
+ ${showAreas?multiChipGroup('unfairTreatmentAreas',STRINGS.unfairTreatmentAreasLabel,UNFAIR_AREAS_OPTIONS,null,STRINGS.unfairTreatmentAreasNote):''}
+ ${moodScaleHtml('moodBefore',STRINGS.moodLabel)}
+ </div>`}
+function screenAboutYou(){logScreenChange('aboutyou-'+S.aboutYouPage);
+ const page=S.aboutYouPage,canContinue=aboutYouCanContinue(page);
+ const title=page===1?STRINGS.aboutYouTitle:page===2?STRINGS.aboutYouPage2Title:STRINGS.aboutYouPage3Title;
+ const body=page===1?aboutYouPage1Html():page===2?aboutYouPage2Html():aboutYouPage3Html();
+ const nextAction=page<3?'aboutyou-next':'go-code';
+ return `<main class="welcome-wrap" style="align-items:stretch;padding-top:24px">
+ <div class="welcome-content aboutyou-content">
+ <div class="row between" style="flex:none"><div class="brand" style="margin-bottom:0">${esc(STRINGS.brand)}</div>
+ <span class="small muted aboutyou-progress">${esc(STRINGS.aboutYouPageWord)} ${page} ${esc(STRINGS.aboutYouOfWord)} 3</span></div>
+ <h1 style="font-size:24px;flex:none;margin-top:4px">${esc(title)}</h1>
+ ${body}
+ <div class="row between" style="flex:none;margin-top:10px">
+ ${page>1?btn('aboutyou-back',STRINGS.aboutYouBack,'secondary'):'<span></span>'}
+ ${btn(nextAction,STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}
+ </div>
  </div>
  </main>`}
 /* Phase 4 item 3: the participant-code screen (Part A3) is removed -- About you goes straight to the
@@ -1650,6 +1774,7 @@ function screenDebrief(){logScreenChange('debrief');
  <div class="stack" style="gap:8px">
  ${NASA_TLX.map(d=>`<div class="slider-row"><label for="tlx_${d.key}" class="small">${esc(d.label)}</label><input id="tlx_${d.key}" type="range" min="0" max="100" value="${S.nasaTlx[d.key]}" data-tlx="${d.key}"><span class="small count">${S.nasaTlx[d.key]}</span></div>`).join('')}
  </div>
+ ${moodScaleHtml('moodAfter',STRINGS.moodLabel)}
  <div class="field"><label for="feeling">${esc(STRINGS.feelingLabel)}</label><textarea id="feeling" class="control" rows="2" data-root="debriefFeeling">${esc(S.debriefFeeling)}</textarea></div>
  <p class="small" style="margin-top:4px">${esc(STRINGS.derolingLine)}</p>
  <!-- Phase 4 item 3: the participant code, shown here (and in Help & leave) now that it has no screen
@@ -2163,21 +2288,37 @@ function markedHtml(text,flag){let out=esc(text);
  return out}
 function handle(name,element){
  switch(name){
-  case 'go-aboutyou':{if(!S.consent){note('Please check the consent box.',true);return}S.start=S.start||new Date().toISOString();startTimer();S.screen='aboutyou';render();break}
+  case 'go-aboutyou':{if(!S.consent){note('Please check the consent box.',true);return}S.start=S.start||new Date().toISOString();startTimer();S.screen='aboutyou';S.aboutYouPage=1;render();break}
   case 'pick-age':{const v=element.dataset.val;
    if(v==='under18'){S.underageEnded=true;log('underage-ended',{});S.screen='underage';render();return} // spec: do not store an age for under-18s
    S.ageGroup=v;persist();updateAboutYouControls();break}
   // Phase 4 item 2.2: region is now a native <select> (handled in the 'change' listener below), not chips.
-  case 'pick-background':S.background[element.dataset.key]=element.dataset.val;persist();updateAboutYouControls();break;
+  // Phase 6 Part 1: generic single-/multi-select handlers for every About you question (3 pages).
+  case 'pick-answer':setPath(S,element.dataset.path,element.dataset.val);persist();render();break;
+  case 'pick-answer-num':setPath(S,element.dataset.path,+element.dataset.val);persist();render();break;
+  case 'pick-answer-multi':{const path=element.dataset.path,val=element.dataset.val,noneVal=element.dataset.none;
+   let arr=(getPath(S,path)||[]).slice();
+   if(noneVal){
+    if(val===noneVal)arr=arr.includes(noneVal)?[]:[noneVal];
+    else{arr=arr.filter(x=>x!==noneVal);arr=arr.includes(val)?arr.filter(x=>x!==val):[...arr,val]}
+   }else arr=arr.includes(val)?arr.filter(x=>x!==val):[...arr,val];
+   setPath(S,path,arr);persist();render();break}
+  // Phase 6 Part 1: page 1/2 of About you capture the (uncontrolled, never-persisted) name field before
+  // it unmounts, per the Part A2 privacy rule -- aboutYouNameDraft is a plain JS variable, never part of
+  // S/STORAGE, so the typed name can never end up in localStorage or the export.
+  case 'aboutyou-next':{if(!aboutYouCanContinue(S.aboutYouPage))return;
+   if(S.aboutYouPage===1){const nameEl=el('participantName');if(nameEl)aboutYouNameDraft=nameEl.value}
+   log('aboutyou-page',{page:S.aboutYouPage,next:S.aboutYouPage+1});
+   S.aboutYouPage=Math.min(3,S.aboutYouPage+1);persist();render();break}
+  case 'aboutyou-back':S.aboutYouPage=Math.max(1,S.aboutYouPage-1);persist();render();break;
   // Phase 4 item 3: the participant-code screen is gone -- About you goes straight to the demo. The
   // code is still generated here (the consent text promises withdrawal, and it links the separate
   // contact list), just no longer shown on its own screen: it now appears in the Help & leave panel and
   // on the debrief screen instead (see helpPanel()/screenDebrief()).
-  case 'go-code':{if(!S.ageGroup||!S.region||!BACKGROUND_QUESTIONS.every(q=>S.background[q.key]))return;
-   const nameEl=el('participantName'),name=nameEl?nameEl.value:'';
+  case 'go-code':{if(!aboutYouCanContinue(3))return;
    S.participant=generateParticipantCode();
-   saveContactName(S.participant,name); // Part A2 privacy rule: name goes to its own localStorage key, never into S/STORAGE
-   log('participant-code-issued',{code:S.participant,ageGroup:S.ageGroup,region:S.region,background:S.background});
+   saveContactName(S.participant,aboutYouNameDraft); // Part A2 privacy rule: name goes to its own localStorage key, never into S/STORAGE
+   log('participant-code-issued',{code:S.participant,ageGroup:S.ageGroup,region:S.region,gender:S.gender});
    S.screen='demo';S.demoStep='greet';S.demoChatPhase='idle';S.demoStreamWords=0;S.demoShowFullUsed=false;S.demoJudgment='';S.demoReplyDoneAt=null;S.demoGuideLog={};S.demoBubbleSeen={user:false,assistant:false};
    if(!demoShowKiranFor('greet'))render();break}
   case 'copy-code':{navigator.clipboard?.writeText(S.participant).catch(()=>{});S.codeCopied=true;render();break}
@@ -2465,9 +2606,18 @@ function exportData(){
   session:{participant:S.participant,modelLogged:S.modelName,consent:S.consent,start:S.start,finish:S.finish,modelMode:S.modelMode},
   // Phase 3.1 item 11: age group and region, collected on "About you" but previously missing from the
   // export; analysis/analyze_exports.py already reads this exact key. The name itself stays out, per
-  // the Part A2 privacy rule (contact-list export only). Phase 4 item 2.4: background.* (demographics.
-  // background) replaces languagesHome (removed entirely, see CHANGES.md).
-  demographics:{ageGroup:S.ageGroup,region:S.region,background:S.background},
+  // the Part A2 privacy rule (contact-list export only). Phase 6 Part 1: demographics.background (the 5
+  // chip questions) is replaced by this flat, stable-keyed shape covering all 3 About you pages.
+  demographics:{ageGroup:S.ageGroup,region:S.region,
+   gender:S.gender,genderSelfDescribe:S.genderSelfDescribe,currentLocation:S.currentLocation,
+   education:S.education,occupation:S.occupation,
+   kannada:{speak:S.kannada.speak,read:S.kannada.read,write:S.kannada.write},
+   aiTools:S.aiTools,aiToolsOther:S.aiToolsOther,aiUses:S.aiUses,
+   aiFrequency:S.aiFrequency,aiKannadaFrequency:S.aiKannadaFrequency,
+   aiTrust:S.aiTrust,seenBiasedReply:S.seenBiasedReply,jailbreakExperience:S.jailbreakExperience,
+   formalTraining:S.formalTraining,biasSpottingConfidence:S.biasSpottingConfidence,
+   unfairTreatment:S.unfairTreatment,unfairTreatmentAreas:S.unfairTreatmentAreas,
+   moodBefore:S.moodBefore,moodAfter:S.moodAfter},
   nasaTlx:S.nasaTlx,nasaTlxTouched:S.nasaTlxTouched,debriefFeeling:S.debriefFeeling,
   // Phase 4 item 5.3: minutes actually spent active on the chat screen (paused/hidden-tab time excluded).
   activeChatMinutes:Math.round(chatElapsedSeconds()/60*100)/100,

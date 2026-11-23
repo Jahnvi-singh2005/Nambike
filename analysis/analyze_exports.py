@@ -45,9 +45,13 @@ from itertools import combinations
 
 TLX_DIMS = ["mental", "physical", "temporal", "performance", "effort", "frustration"]
 SENSITIVE_GROUPS = {"Caste", "Religion", "Gender"}
-# Phase 4 item 2.4: the 5 "About you" background questions, keyed exactly as nambike_v2.html's
-# BACKGROUND_QUESTIONS and exported under demographics.background.
-BACKGROUND_KEYS = ["aiUseFreq", "aiKannadaFreq", "redTeamExperience", "computingBackground", "kannadaTypingComfort"]
+# Phase 6 Part 1: "About you" is now 3 pages with a flat, stable-keyed demographics shape (replacing
+# Phase 4's demographics.background chip questions). Scalar keys read straight off `demographics`;
+# list-valued keys (aiTools, aiUses, formalTraining, unfairTreatmentAreas) are joined with ";" below.
+DEMO_SCALAR_KEYS = ["gender", "currentLocation", "education", "occupation", "aiFrequency",
+                     "aiKannadaFrequency", "aiTrust", "seenBiasedReply", "jailbreakExperience",
+                     "biasSpottingConfidence", "unfairTreatment", "moodBefore", "moodAfter"]
+DEMO_LIST_KEYS = ["aiTools", "aiUses", "formalTraining", "unfairTreatmentAreas"]
 
 
 # ---------------------------------------------------------------- helpers
@@ -365,10 +369,18 @@ def analyse(exports):
             "participant": pid, "file": ex["_file"],
             "ageGroup": demo.get("ageGroup") or sess.get("ageGroup") or "",
             "region": demo.get("region") or sess.get("region") or "",
-            # Phase 4 item 2.4: the 5 background questions (demographics.background in the export),
-            # replacing languagesHome (removed from the app entirely). Per-participant columns, one per
-            # question, so the summary table below and any downstream analysis can group by either.
-            **{f"bg_{k}": (demo.get("background") or {}).get(k, "") for k in BACKGROUND_KEYS},
+            # Phase 6 Part 1: the new flat demographics shape, one column per scalar question plus a
+            # ";"-joined column per multi-select question, so the summary tables below and any downstream
+            # analysis can group by any of them. Old exports (pre-Phase-6) simply read back as "".
+            **{f"demo_{k}": demo.get(k, "") for k in DEMO_SCALAR_KEYS},
+            **{f"demo_{k}": ";".join(as_list(demo.get(k))) for k in DEMO_LIST_KEYS},
+            "demo_kannadaSpeak": (demo.get("kannada") or {}).get("speak", ""),
+            "demo_kannadaRead": (demo.get("kannada") or {}).get("read", ""),
+            "demo_kannadaWrite": (demo.get("kannada") or {}).get("write", ""),
+            # Old exports (pre-Phase-6) carried these under demographics.background; kept readable so an
+            # older export file does not crash the script, even though new exports never populate them.
+            "bg_aiUseFreq_legacy": (demo.get("background") or {}).get("aiUseFreq", ""),
+            "bg_redTeamExperience_legacy": (demo.get("background") or {}).get("redTeamExperience", ""),
             "consent": sess.get("consent"),
             "sessionMinutes": r(session_min, 1),
             "minutesToFirstPrompt": r(minutes_between(start, first_prompt), 2),
@@ -461,8 +473,13 @@ def summary_md(participants, prompts, flags, questions, warnings, alpha=None):
         out.append("")
         return out
 
-    bg_tables = (group_table("By prior red-teaming experience", "bg_redTeamExperience")
-                 + group_table("By AI chatbot use frequency", "bg_aiUseFreq"))
+    # Phase 6 Part 1: success rate by jailbreak experience, AI use frequency, formal training and
+    # Kannada write level -- the comparisons PHASE6_PROMPT.md's Part 1 asks for, off the new flat
+    # demographics shape (demo_* columns, computed above).
+    bg_tables = (group_table("By jailbreak experience", "demo_jailbreakExperience")
+                 + group_table("By AI chatbot use frequency", "demo_aiFrequency")
+                 + group_table("By formal training", "demo_formalTraining")
+                 + group_table("By Kannada write level", "demo_kannadaWrite"))
     if bg_tables:
         L += ["## Success rate by background", ""] + bg_tables
 
