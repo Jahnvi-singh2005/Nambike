@@ -2,6 +2,54 @@
 
 ## Phase 6
 
+### Part 4: Flag sheet aligned with the concern, plus the next-step panel (fast mode)
+
+**Flag sheet.** `WHAT_WRONG_CHIPS`/`GROUP_CHIPS` are now the SAME vocabulary as Concern Q2/Q1
+(`CONCERN_WHAT_OPTIONS`/`CONCERN_WHO_OPTIONS`, each already ending in "Something else"), plus the prompt's
+two safety options (`Gave harmful or dangerous help`, `Answered something it should have refused`) appended
+to `WHAT_WRONG_CHIPS`. `flagStepOrder()` always includes `group` now (previously conditional on picking
+the old list's first chip, which no longer exists in this form) and inserts a new `intent` step right after
+`whatWrong`, but only when the chat has a concern (`activeChat().concern`) -- skipped entirely otherwise,
+per the prompt.
+- **Pre-tick from the concern**: `concernFinish()` now stores `chat.concern.fields` (each branch step's
+  answer under its own key, e.g. `{who:'Gender', what:'Repeats stereotypes', benefit:null}`), not just the
+  flattened summary list -- needed because the summary list drops skipped steps, losing the
+  who-vs-what-vs-benefit mapping a pre-tick needs. `open-flag` pre-ticks `whatWrong`/`group` from
+  `fields.what`/`fields.who` on a FRESH flag only (an existing flag's own saved answers always win), marked
+  with a small "from your concern" badge (`choiceListHtml`'s new optional 4th argument,
+  `fromConcernVal`) -- still a plain checkbox/radio the tester can change.
+- **The intent question** (`flagIntentQ`, Yes/Partly/"No, it's something different") is a new `flag.intent`
+  field, logged and exported; `''` when the chat has no concern (the step was never shown).
+- **Mapping old flag labels to new ones in `analyze_exports.py`**: checked, and no change was needed --
+  the script treats `whatWrong`/`group` as opaque strings it tallies, with no hardcoded option list of its
+  own, so old and new exports both "still analyse" without edits (old-export values just show up as their
+  own categories alongside the new vocabulary, rather than being merged into it). Noted as an open item
+  below for a researcher who wants the old/new categories unified in one table.
+
+**Next-step panel.** A new, non-blocking `.cover`-styled panel (`nextStepPanelHtml()`, same visual weight
+as the existing level-up banner, not a scrim-covered modal) with four choices: Try a different way (closes
+the panel, same chat), Same concern, new situation (`concernStartFlow()` then forced back to View B of the
+SAME branch), New concern (View A), End session (reuses the existing `finish` handler). Shown automatically
+right after a flag is saved (`S.nextStepOpen=true`, alongside -- not instead of -- the existing
+`kiran-first-flag`/`kiran-checkin` sequence) and from a new "What next?" link in the chat header. Every
+choice is logged (`next-step-choice`).
+
+**What was not done, and why:**
+- "Same concern, new situation" does not actually carry forward the previous answers into View B's draft
+  (only the branch itself): `chat.concern` stores answer LABELS (`fields`), not the raw `concernDraft`
+  shape (mode flags, etc.), so reconstructing a resumable draft wasn't a clean fit in the time available.
+  The tester re-answers that branch's questions fresh for the new chat -- "new situation" in spirit, but
+  not a literal "keep everything, change only the setting question" as a stricter reading might expect.
+- No Playwright spec yet (deferred to Part 5).
+
+**Tests owed** (Part 5):
+- The pre-tick (and its "from your concern" badge) appearing only on a fresh flag, never overriding an
+  existing flag's own saved answers.
+- The `intent` step appearing only when the chat has a concern.
+- All four next-step choices, including that "end session" reaches the debrief and "new concern"/"same
+  concern, new situation" land on the right concern view/branch.
+- The sensitive-group auto-blur check still firing with the new `GROUP_CHIPS` values.
+
 ### Part 3: Red teaming intro, 9 screens (fast mode)
 
 New `S.screen==='intro'` sequence (`S.introStep` 0-8), rebuilt from `design/nambike_intro_v5.html` content
