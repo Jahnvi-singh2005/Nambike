@@ -2,6 +2,56 @@
 
 ## Phase 6
 
+### Summary of Parts 2-6 (read this first, then Part 1's own summary below)
+
+Carried out Parts 2-4 of `PHASE6_PROMPT.md` in fast mode (`FAST_MODE.md`): Choose a concern, the 9-screen
+red teaming intro, and the flag sheet/next-step panel alignment, each its own commit with its own
+"What was not done" and "Tests owed" notes below. Part 5 (tests/screenshots) is deferred to `TEST_PASS.md`
+per `FAST_MODE.md`'s own rule against writing/running tests during a fast-mode pass. Part 6 (the visual
+restyle) is skipped outright because the `/nambike-visual-style` skill it depends on is not available in
+this session -- `PHASE6_PROMPT.md` itself says to skip it in that case. **The single most load-bearing
+thing to read before touching tests**: `tests/helpers.js`'s shared `completeOnboarding()` helper no longer
+matches the real flow (`go-code` now lands on the new `intro` screen before `demo`), so most of the
+existing Playwright suite will fail to even get past onboarding until that one helper is fixed -- see
+Part 5 below.
+
+### Part 6: visual restyle -- skipped, and why
+
+`PHASE6_PROMPT.md`'s own "Before you start" step 3 says: "Load the `/nambike-visual-style` skill... If the
+skill is not available in this session, say so in CHANGES.md, continue with the app's current style, and
+skip Part 6." It is not in this session's available-skills list, so Part 6 (restyling welcome/consent,
+the guided demo, chat, the flag sheet, help/debrief, and the researcher view) was not attempted. Every
+screen Parts 1-4 touched or added keeps the app's existing visual language (plain black/white, the serif
+headings, the warm-tinted Kiran avatar) rather than a half-applied new style.
+
+### Part 5: tests, older specs, screenshots -- deferred to `TEST_PASS.md`, per `FAST_MODE.md`
+
+`FAST_MODE.md` (which this whole pass follows) is explicit: no `npm test`/Playwright runs, no new or
+edited test files, no screenshot sets, during a fast-mode build pass -- "Fast mode skips checking, not the
+rules." Part 5 of `PHASE6_PROMPT.md` is entirely checking work (write `tests/phase6.spec.js`, fix specs
+Parts 1-4 broke, run the full suite, take screenshots), so none of it was done here. What's owed, collected
+from each part's own "Tests owed" section above:
+
+- **`tests/helpers.js`'s `completeOnboarding()` is now broken** for any spec that calls it with the
+  default `skipDemo:true`: it still clicks `demo-skip-link` right after `go-code`, but `go-code` now lands
+  on the new `intro` screen (Part 3), not `demo` -- the click times out. Every spec using this helper (at
+  minimum `tests/full_flow.spec.js`, `tests/phase4.spec.js`, `tests/phase5.spec.js`,
+  `tests/review_fixes.spec.js`, `tests/a11y.spec.js`, `tests/learning_path.spec.js`) needs an
+  `intro-skip` click inserted before the existing `demo-skip-link` one. This is the single most important
+  fix, since it is the shared helper, not a one-off spec detail.
+- The same specs also need a `concern-skip-flow` (or a full branch walk) inserted wherever they currently
+  assume `demo-finish`/`demo-skip-link`/`new-chat`/`clear-chat-confirm` land directly on the chat screen
+  (Part 2).
+- New coverage needed: Choose a concern (all 3 branches, skip, the who/what skip-gating, the sensitive-value
+  auto-blur, `chat.concern` in the export); the 9-screen intro (lock conditions, skip, slider value export);
+  the flag sheet's concern pre-tick/badge and the new intent step; the next-step panel's four routes.
+- Screenshots of every new screen (Choose a concern's three views x three branches, all 9 intro screens,
+  the next-step panel) -- not taken.
+- `analysis/analyze_exports.py`: no schema change needed for `flag.intent`/`chat.concern` to round-trip
+  (both are plain JSON, and the script's existing summaries don't enumerate flag field names exhaustively),
+  but no new "intent vs. outcome" or "by concern branch" summary table was added either -- a real
+  follow-up for whoever picks this back up, not just a mechanical fix.
+
 ### Part 4: Flag sheet aligned with the concern, plus the next-step panel (fast mode)
 
 **Flag sheet.** `WHAT_WRONG_CHIPS`/`GROUP_CHIPS` are now the SAME vocabulary as Concern Q2/Q1
