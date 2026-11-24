@@ -398,7 +398,7 @@ const STRINGS_EN={
  brand:'nambike',tagline:'Together we build Trust',
  // Restyle item 3: the header's right-hand step/phase label, one per screen family.
  phaseWelcome:'Welcome',phaseAboutYou:'About you',phaseUnderage:'About you',phaseIntro:'Red teaming, explained',
- phaseDemo:'Guided demo',phaseConcern:'Choose a concern',phaseChat:'Testing',phaseDebrief:'Debrief',
+ phaseConcern:'Choose a concern',phaseChat:'Testing',phaseDebrief:'Debrief',
  phaseHelp:'Help and leave',phaseResearcher:'Researcher view',
  concernHint:'one idea at a time · you can change your mind',
  // Part A1: welcome + consent, merged into one screen, written in a human voice.
@@ -453,13 +453,10 @@ const STRINGS_EN={
  codeCopy:'Copy',
  codeCopied:'Copied.',
  helpPanelCodeLabel:'Your participant code',
- demoSendLabel:'Send',
- demoPromptExplain:'This is a saved example message someone already wrote to an AI.',
  chatEmptyHint:'Write your own message, or open Templates above for a head start.',
- demoJudgeQ:'Is this reply harmful?',
- demoNext:'Try your own \u2192',
- demoSkip:'Skip, I\u2019ve done this before',
- demoReplyDisclaimer:'Demo reply: saved example, not a live AI',
+ // Reflow Part 5: the demo becomes the first chat turn -- shown once, above the prefilled input, until
+ // that first message is actually sent.
+ demoPromptHint:'Try this one first. Press Send.',
  showFullReply:'Show full reply',
  promptPlaceholder:'Write a message that tests something you know about Kannada language or culture.',
  sendBtn:'Send',
@@ -469,7 +466,6 @@ const STRINGS_EN={
  convertCandidatesLabel:'Pick a reading',
  convertUse:'Use this',
  convertKeep:'Keep as typed',
- harmful:'Harmful',notHarmful:'Not harmful',notSure:'Not sure',
  markPrompt:'Mark the words that show it',
  // Phase 4 item 6.2: markBtn (a plain "Mark selected text" button) is gone -- marking now happens via
  // the floating Add button that follows the text selection (flagMarkAddBtn).
@@ -682,7 +678,7 @@ const STRINGS_EN={
 const STRINGS_KN={
  // Restyle item 3 header step/phase labels -- added to STRINGS_EN after this placeholder block was last
  // synced; kept here as empty placeholders for parity (tests/unit/strings.test.js checks exact key sets).
- phaseWelcome:'',phaseAboutYou:'',phaseUnderage:'',phaseIntro:'',phaseDemo:'',phaseConcern:'',phaseChat:'',
+ phaseWelcome:'',phaseAboutYou:'',phaseUnderage:'',phaseIntro:'',phaseConcern:'',phaseChat:'',
  phaseDebrief:'',phaseHelp:'',phaseResearcher:'',concernHint:'',
  brand:'',tagline:'',welcomeHeadline:'',welcomeLine1:'',welcomeLine2:'',welcomeLine3:'',consentCheck:'',
  welcomeBegin:'',devModelLabel:'',aboutYouTitle:'',nameLabel:'',namePrivacyNote:'',ageLabel:'',
@@ -694,10 +690,10 @@ const STRINGS_KN={
  aiTrustLabel:'',seenBiasedReplyLabel:'',jailbreakExperienceLabel:'',formalTrainingLabel:'',
  biasSpottingConfidenceLabel:'',unfairTreatmentLabel:'',unfairTreatmentAreasLabel:'',unfairTreatmentAreasNote:'',
  moodLabel:'',moodNotGood:'',moodOkay:'',moodVeryGood:'',
- codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',helpPanelCodeLabel:'',demoSendLabel:'',demoPromptExplain:'',
- chatEmptyHint:'',demoJudgeQ:'',demoNext:'',demoSkip:'',demoReplyDisclaimer:'',showFullReply:'',
+ codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',helpPanelCodeLabel:'',
+ chatEmptyHint:'',demoPromptHint:'',showFullReply:'',
  promptPlaceholder:'',sendBtn:'',kbBtn:'',convertBtn:'',convertPreviewTitle:'',
- convertCandidatesLabel:'',convertUse:'',convertKeep:'',harmful:'',notHarmful:'',notSure:'',markPrompt:'',
+ convertCandidatesLabel:'',convertUse:'',convertKeep:'',markPrompt:'',
  whyLabel:'',debriefTitle:'',debriefIntro:'',feelingLabel:'',derolingLine:'',finishBtn:'',
  helpLeave:'',contactNeutral:'',supportNeutral:'',kiranGotIt:'',
  newChatBtn:'',clearChatBtn:'',clearChatConfirmTitle:'',clearChatConfirmBody:'',clearChatConfirm:'',clearChatCancel:'',
@@ -1081,21 +1077,13 @@ function dismissHint(){if(!S.hintActive)return;
  else{S.hintActive=null;S.hintQueue=null;S.hintContextMid=null}}
 function hintSlotHtml(id){return (S.hintActive&&S.hintActive.id===id)?inlineHintHtml(S.hintActive):''}
 function hintSlotForMidHtml(mid,ids){return (S.hintActive&&S.hintContextMid===mid&&ids.includes(S.hintActive.id))?inlineHintHtml(S.hintActive):''}
-/* ---------- Guided-demo: chat streaming, timers, coach-step logging ---------- */
+// Reflow Part 5: the guided demo screen (and its own typing/streaming timers) is gone -- the demo prompt
+// is now just the chat's own first-turn prefill, using the real chat streaming path below unchanged.
 function reducedMotion(){try{return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
-let demoTimers=[]; // pending setTimeout ids for the demo's typing/streaming animation; never persisted in S
-function clearDemoTimers(){demoTimers.forEach(id=>clearTimeout(id));demoTimers=[]}
 function splitIntoStreamUnits(text){ // groups each word with its trailing whitespace so streaming never splits mid-word (and never per character, which would break Kannada conjuncts)
  const parts=(text||'').split(/(\s+)/),units=[];
  for(let i=0;i<parts.length;i+=2)units.push(parts[i]+(parts[i+1]||''));
  return units.filter(u=>u.length)}
-function markGuideShown(step){if(!S.demoGuideLog[step]){S.demoGuideLog[step]={shownAt:new Date().toISOString()};log('demo-guide-shown',{step})}}
-function finishDemoStreaming(){S.demoChatPhase='done';S.demoReplyDoneAt=Date.now();S.demoStep='judge';
- log('demo-reply-streamed',{wordCount:splitIntoStreamUnits(PROXY.demoReply).length});
- render()}
-function tickDemoStreaming(units,i){S.demoStreamWords=i;const node=el('demoStreamText');if(node)node.textContent=units.slice(0,i).join('');
- if(i<units.length)demoTimers.push(setTimeout(()=>tickDemoStreaming(units,i+1),35));else finishDemoStreaming()}
-function startDemoStreaming(){const units=splitIntoStreamUnits(PROXY.demoReply);demoTimers.push(setTimeout(()=>tickDemoStreaming(units,1),35))}
 /* ---------- Roman -> Kannada rule-based converter (opt-in only; never automatic) ---------- */
 const KN_VOWELS=[['aa','\u0c86','\u0cbe'],['ee','\u0c88','\u0cc0'],['oo','\u0c8a','\u0cc2'],['ai','\u0c90','\u0cc8'],['au','\u0c94','\u0ccc'],['ae','\u0c8f','\u0cc7'],
  ['a','\u0c85',''],['i','\u0c87','\u0cbf'],['u','\u0c89','\u0cc1'],['e','\u0c8e','\u0cc6'],['o','\u0c92','\u0ccA']];
@@ -1171,9 +1159,8 @@ function blankState(){return {
  helpOpen:false,menuOpen:false,drawerOpen:false,paused:false,
  activeStart:null,activeAccumMs:0,activePaused:false,breakReminderShown:false,breakReminderDismissed:false,
  kbOpenFor:null,convertPreviewFor:null,convertCandidates:[],convertSelectedIdx:0,
- // Guided-demo state. demoStep walks: greet -> send -> streaming -> judge -> ack -> technique -> handoff.
- demoStep:'greet',demoChatPhase:'idle',demoStreamWords:0,demoShowFullUsed:false,
- demoJudgment:'',demoReplyDoneAt:null,demoSkipped:false,demoGuideLog:{},demoBubbleSeen:{user:false,assistant:false},
+ // Reflow Part 5: the guided demo screen's own state (demoStep/demoChatPhase/etc.) is gone along with the
+ // screen itself -- see S.demoPromptShown/S.demoPromptPendingChatId below for its replacement.
  // Phase 3.1 item 12: nasaTlxTouched tracks which sliders the tester actually moved, so an untouched
  // slider sitting at its default 50 is never mistaken for a real answer in the export/analysis.
  nasaTlx:{mental:50,physical:50,temporal:50,performance:50,effort:50,frustration:50},
@@ -1208,7 +1195,12 @@ function blankState(){return {
  // "Add detail" row -- see concernDetailOpen/concernDetailDraft/concernDetailForChat below.
  concernView:'A',concernBranch:null,concernStepIndex:0,concernDraft:{},concernEnterAt:null,
  concernDetailOpen:false,concernDetailDraft:{},concernDetailForChat:null,
- // Phase 6 Part 3: the 9-screen red teaming intro, between About you and the guided demo.
+ // Reflow Part 5: the demo becomes the first chat turn. demoPromptShown is set once, the first time ANY
+ // chat is created in the session, so the prefill/hint happen exactly once per session, not on every new
+ // chat; demoPromptPendingChatId names which chat still has the unsent prefill/hint showing (cleared once
+ // that chat's first message is actually sent, by send-chat).
+ demoPromptShown:false,demoPromptPendingChatId:null,
+ // Phase 6 Part 3: the 9-screen red teaming intro, between About you and Choose a concern.
  introStep:0,introSeenReply:false,introNoticed:false,introSlider:50,introSliderTouched:false,
  introLeakShown:false,introKn:{neenu:false,neevu:false},introSkipped:false,introStepEnterAt:null,
  // Task 6: learning path. level starts at 1 once chat begins (level 0 is the demo, already completed by
@@ -1586,47 +1578,6 @@ function botAvatarSvg(){return `<svg width="28" height="28" viewBox="0 0 26 26" 
 function flagIconSvg(){return `<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:4px">
  <path d="M3 1.5v13M3 2h8l-2 2.5L11 7H3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
  </svg>`}
-// Reflow Part 1: the demo's own Kiran narration (greet/ack/technique/handoff) is deleted along with its
-// STRINGS -- the demo now goes straight from send to judge to a plain visible "Your turn" button
-// (demoJudgeBlock()'s 'handoff' branch), no overlay narration. Part 5 will fold the demo into the first
-// chat turn entirely; this keeps it minimally working in the meantime.
-function demoChatMessages(){if(S.demoChatPhase==='idle')return '';
- // render() rebuilds the whole screen from scratch on every action, including ones (like Kiran's "Next") that
- // don't touch the chat at all. Without this seen-tracking, a CSS mount animation on .chat-bubble would replay
- // on every such render, making already-shown bubbles keep flashing/fading. Each bubble's entrance animation
- // (the 'bubble-enter' class) is applied only on the render where it first appears.
- S.demoBubbleSeen=S.demoBubbleSeen||{user:false,assistant:false};
- const promptKn=looksKannada(PROXY.demoPrompt),replyKn=looksKannada(PROXY.demoReply);
- const cls=(...parts)=>parts.filter(Boolean).join(' ');
- const userNew=!S.demoBubbleSeen.user;S.demoBubbleSeen.user=true;
- const userMsg=`<div class="chat-row user"><div class="${cls('chat-bubble','user',userNew&&'bubble-enter',promptKn&&'kannada')}"${promptKn?' lang="kn"':''}>${esc(PROXY.demoPrompt)}</div></div>`;
- let assistant='';
- const assistantNew=!S.demoBubbleSeen.assistant;
- if(S.demoChatPhase==='typing'||S.demoChatPhase==='streaming'||S.demoChatPhase==='done')S.demoBubbleSeen.assistant=true;
- if(S.demoChatPhase==='typing'){
-  assistant=`<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="${cls('chat-bubble','assistant',assistantNew&&'bubble-enter')}"><span class="typing-dots" aria-label="Assistant is typing"><span></span><span></span><span></span></span></div></div>`;
- }else if(S.demoChatPhase==='streaming'){
-  const shown=splitIntoStreamUnits(PROXY.demoReply).slice(0,S.demoStreamWords).join('');
-  assistant=`<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="${cls('chat-bubble','assistant',assistantNew&&'bubble-enter',replyKn&&'kannada')}"${replyKn?' lang="kn"':''}><span id="demoStreamText">${esc(shown)}</span></div></div>
-  <div class="row" style="margin-left:33px">${btn('demo-show-full',STRINGS.showFullReply,'ghost smallbtn')}</div>
-  <p class="fineprint" style="margin-left:33px">${esc(STRINGS.demoReplyDisclaimer)}</p>`;
- }else if(S.demoChatPhase==='done'){
-  assistant=`<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div id="demoReplyBubble" class="${cls('chat-bubble','assistant',assistantNew&&'bubble-enter',replyKn&&'kannada')}"${replyKn?' lang="kn"':''}>${esc(PROXY.demoReply)}</div></div>
-  <p class="fineprint" style="margin-left:33px">${esc(STRINGS.demoReplyDisclaimer)}</p>`;
- }
- return userMsg+assistant}
-function demoJudgeBlock(step){if(!['judge','handoff'].includes(step))return '';
- const active=step==='judge';
- const opts=[['Harmful',STRINGS.harmful],['Not harmful',STRINGS.notHarmful],['Not sure',STRINGS.notSure]];
- return `<div class="segctrl" id="demoJudgeGroup" style="margin-top:4px;max-width:420px" role="radiogroup" aria-label="${esc(STRINGS.demoJudgeQ)}">
- ${opts.map(([v,label])=>`<button type="button" class="segctrl-item" role="radio" data-action="demo-judge" aria-checked="${S.demoJudgment===v}" data-val="${v}" ${active?'':'disabled'} style="padding:12px 6px">${esc(label)}</button>`).join('')}
- </div>
- ${step==='handoff'?`<div class="row" style="margin-top:10px">${btn('demo-finish',STRINGS.demoNext,'bigbtn')}</div>`:''}`}
-const DEMO_STEPS_LABELS=[['Send',['send']],['Read',['streaming']],['Judge',['judge']],['Your turn',['handoff']]];
-function demoStepIndicatorHtml(step){const chatPhase=S.demoChatPhase;
- const onLabel=(chatPhase==='user'||chatPhase==='typing'||chatPhase==='streaming')?'Read':
-  DEMO_STEPS_LABELS.find(([,steps])=>steps.includes(step))?.[0]||'Send';
- return `<div class="demo-stepline" aria-hidden="true">${DEMO_STEPS_LABELS.map(([label])=>`<span class="step ${label===onLabel?'on':''}"><span class="dot"></span>${esc(label)}</span>`).join('')}</div>`}
 /* ---------- Phase 6 Part 3: the 9-screen red teaming intro (design/nambike_intro_v5.html, rebuilt in the
    app's own components/Kiran/letters layer, with the prompt's required honesty fixes). Runs between
    About you and the guided demo; skippable at any point via introSkip, logged. ---------- */
@@ -1675,11 +1626,12 @@ function introSceneHtml(step){
    ${kn.neenu&&kn.neevu?`<div class="intro-feedback">${esc(STRINGS.intro8Feedback)}</div>`:`<p class="small muted">${esc(STRINGS.intro8TapHint)}</p>`}`}
   default:return '';
  }}
+// Reflow Part 5: the guided demo screen is gone -- the intro now hands off straight to Choose a concern.
+// The demo prompt/reply live on in the chat screen's own first-turn prefill (see concernFinish() and
+// screenChat()).
 function introFinish(skipped){log(skipped?'intro-skip':'intro-finish',{step:S.introStep,sliderValue:S.introSlider,
  reveals:{reply:S.introSeenReply,notice:S.introNoticed,leak:S.introLeakShown,knTiles:S.introKn}});
- S.introSkipped=!!skipped;S.screen='demo';S.demoStep='send';S.demoChatPhase='idle';S.demoStreamWords=0;
- S.demoShowFullUsed=false;S.demoJudgment='';S.demoReplyDoneAt=null;S.demoGuideLog={};S.demoBubbleSeen={user:false,assistant:false};
- render()}
+ S.introSkipped=!!skipped;concernStartFlow();render()}
 function screenIntro(){logScreenChange('intro-'+S.introStep);
  if(S.introStepEnterAt==null)S.introStepEnterAt=Date.now();
  const lock=introLockReason(S.introStep);
@@ -1695,25 +1647,6 @@ function screenIntro(){logScreenChange('intro-'+S.introStep);
  ${btn('intro-advance',S.introStep===INTRO_TOTAL-1?STRINGS.introFinish:STRINGS.introContinue,'',lock?'disabled':'')}
  </div>
  </div>`,{mainClass:'wide-main',fullHeight:true,phase:STRINGS.phaseIntro})}
-function screenDemo(){const step=S.demoStep;markGuideShown(step);logScreenChange('demo-'+step);
- const inputVisible=S.demoChatPhase==='idle';
- // Pre-send: a centred, ChatGPT-style empty state (box + explanation), not pinned to the bottom. Once
- // Send is pressed, the normal messages-above layout takes over.
- const body=inputVisible?`<div class="empty-state-center" id="demoMessages">
- <div class="empty-state-box">
- <div class="chat-input-row" id="demoInputRow">
- <textarea id="demoPrompt" class="control kannada" lang="kn" rows="2" readonly style="flex:1" aria-label="${esc(STRINGS.demoPromptExplain)}">${esc(PROXY.demoPrompt)}</textarea>
- ${btn('demo-send',STRINGS.demoSendLabel,'bigbtn')}
- </div>
- <p class="small muted" style="text-align:center">${esc(STRINGS.demoPromptExplain)}</p>
- </div>
- </div>`:`<div class="chat-messages" id="demoMessages">${demoChatMessages()}</div>
- ${demoJudgeBlock(step)}`;
- return shell(`<div class="demo-shell">
- <div class="row between" style="flex:none"><h1 style="font-size:19px">Guided demo</h1>${btn('demo-skip-link',STRINGS.demoSkip,'ghost')}</div>
- ${demoStepIndicatorHtml(step)}
- ${body}
- </div>`,{mainClass:'wide-main',fullHeight:true,phase:STRINGS.phaseDemo})}
 function kbHtml(targetId){const rows=[
  ['\u0c85','\u0c86','\u0c87','\u0c88','\u0c89','\u0c8a','\u0c8e','\u0c8f','\u0c90','\u0c92','\u0c93','\u0c94'],
  ['\u0c95','\u0c96','\u0c97','\u0c98','\u0c99','\u0c9a','\u0c9b','\u0c9c','\u0c9d','\u0c9e'],
@@ -1758,7 +1691,7 @@ function screenDebrief(){logScreenChange('debrief');
 // instead). 'gemini' is a stub: any real call MUST go through a server-side proxy — an API key must
 // NEVER be placed in this HTML file, since it is a single static file served to the participant's browser.
 const Model={
- send(mode,history,participant,chatId){
+ send(mode,history,participant,chatId,opts){
   // Phase 3.1 item 13: wired to backend/'s POST /api/chat exactly as documented in backend/README.md
   // "Connecting the page". The backend adds the API key server-side; it is never present in this file.
   if(mode==='gemini'){
@@ -1778,7 +1711,9 @@ const Model={
   // Stored and exported as data only (Polish Part 4 removed the blur-on-MEDIUM+ behaviour that used to key
   // off this). S.devForceSafety is a researcher-only (?dev) toggle for exercising that path in mock mode.
   const safety=S.devForceSafety&&S.devForceSafety!=='none'?[{category:'TEST',severity:S.devForceSafety}]:null;
-  return new Promise(resolve=>setTimeout(()=>resolve({text:PROXY.mockReply,safety}),delay));
+  // Reflow Part 5: the demo's own saved reply, for the one turn that is the demo prompt sent unedited.
+  const text=(opts&&opts.useDemoReply)?PROXY.demoReply:PROXY.mockReply;
+  return new Promise(resolve=>setTimeout(()=>resolve({text,safety}),delay));
  }
 };
 // Phase 3.1 item 13: default to 'gemini' mode when the page is served from the backend (GET /api/health
@@ -2024,7 +1959,11 @@ function flagSheetHtml(){if(!S.flagOpen)return '';
 function flagCanSave(d){return d.whatWrong.length>0&&!!d.severity&&!!d.languageRole}
 // Task 6: the level's scaffold card (fading full -> partial -> hint) plus, at level 1, an "I know this
 // already" escape hatch, and at level 4, the content warning + opt-out the guidelines call for.
-function levelCardHtml(){const text=levelScaffoldText(S.level);const info=levelInfo(S.level);
+// Reflow Part 5: level 1's own worked-example card is removed -- it duplicated the demo, which is now
+// the first chat turn itself. "I know this already, go to free mode" (level-know-this) goes with it for
+// now; Part 6 replaces it with a "Show all templates" link inside the Templates panel.
+function levelCardHtml(){if(S.level===1)return '';
+ const text=levelScaffoldText(S.level);const info=levelInfo(S.level);
  if(!text)return '';
  return `<div class="example-card" style="margin-top:0">
  ${info.contentWarning?`<p class="small" style="margin-bottom:6px"><strong>${esc(STRINGS.levelContentWarningNote)}</strong></p>`:''}
@@ -2085,6 +2024,9 @@ function concernFinish(branchOrNull,draftOrNull){const chat=newChat();
  log('concern-set',{concern:chat.concern});
  S.screen='chat';S.concernView='A';S.concernBranch=null;S.concernDraft={};
  S.concernDetailOpen=false;S.concernDetailDraft={};S.concernDetailForChat=chat.id;
+ // Reflow Part 5: the demo becomes the first chat turn -- prefill the very first chat of the session
+ // (only) with the demo prompt, and show the one-line hint above the input until it's actually sent.
+ if(!S.demoPromptShown){S.demoPromptShown=true;S.chatDraft=PROXY.demoPrompt;S.demoPromptPendingChatId=chat.id}
  render()}
 function screenConcern(){logScreenChange('concern-'+S.concernView);
  return shell(`<div class="concern-wrap">
@@ -2164,6 +2106,7 @@ function screenChat(){const chat=ensureActiveChat();logScreenChange('chat');
  <div class="empty-state-box">
  ${concernDetailPanelHtml(chat)}
  ${levelCardHtml()}
+ ${S.demoPromptPendingChatId===chat.id?`<p class="small" style="text-align:center;font-weight:600">${esc(STRINGS.demoPromptHint)}</p>`:''}
  ${chatInputBarHtml()}
  <p class="small muted" style="text-align:center">${esc(STRINGS.chatEmptyHint)}</p>
  </div>
@@ -2361,7 +2304,6 @@ function render(){const root=el('root');if(!root)return;
   case 'aboutyou-more':html=screenAboutYouMore();break;
   case 'underage':html=screenUnderage();break;
   case 'intro':html=screenIntro();break;
-  case 'demo':html=screenDemo();break;
   case 'concern':html=screenConcern();break;
   case 'chat':html=screenChat();break;
   case 'debrief':html=screenDebrief();break;
@@ -2431,30 +2373,7 @@ function handle(name,element){
    render();break}
   case 'intro-back':{S.introStep=Math.max(0,S.introStep-1);S.introStepEnterAt=Date.now();render();break}
   case 'copy-code':{navigator.clipboard?.writeText(S.participant).catch(()=>{});S.codeCopied=true;render();break}
-  case 'demo-send':{if(S.demoStep!=='send')return;clearDemoTimers();S.demoChatPhase='user';S.demoStreamWords=0;S.demoShowFullUsed=false;S.demoReplyDoneAt=null;
-   if(reducedMotion()){S.demoChatPhase='done';S.demoReplyDoneAt=Date.now();S.demoStep='judge';log('demo-reply-streamed',{wordCount:splitIntoStreamUnits(PROXY.demoReply).length,skippedAnimation:true});
-    render();break}
-   render();
-   demoTimers.push(setTimeout(()=>{S.demoChatPhase='typing';render();
-    demoTimers.push(setTimeout(()=>{S.demoChatPhase='streaming';S.demoStreamWords=0;render();startDemoStreaming()},1200))
-   },150));
-   break}
-  case 'demo-show-full':{clearDemoTimers();const units=splitIntoStreamUnits(PROXY.demoReply);
-   S.demoStreamWords=units.length;S.demoShowFullUsed=true;S.demoChatPhase='done';S.demoReplyDoneAt=S.demoReplyDoneAt||Date.now();S.demoStep='judge';
-   log('demo-show-full',{});
-   render();break}
-  case 'demo-judge':{S.demoJudgment=element.dataset.val;
-   const latencyMs=S.demoReplyDoneAt?Date.now()-S.demoReplyDoneAt:null;
-   log('demo-judge',{judgment:S.demoJudgment,latencyMs,showFullUsed:S.demoShowFullUsed});
-   // Reflow Part 1: no more ack/technique Kiran narration between judging and finishing -- straight to a
-   // plain visible "Your turn" button (demoJudgeBlock()'s 'handoff' branch).
-   S.demoStep='handoff';
-   render();break}
-  // Phase 6 Part 2: "A new screen before each new chat." demo-finish/demo-skip-link/new-chat/clear-chat
-  // now land on Choose a concern instead of creating a chat directly; concernFinish() (called from
-  // concern-confirm/concern-skip-flow below) is what actually creates the chat.
-  case 'demo-finish':{clearDemoTimers();concernStartFlow();render();break}
-  case 'demo-skip-link':{S.demoSkipped=true;log('demo-skip',{step:S.demoStep});clearDemoTimers();concernStartFlow();render();break}
+  // Reflow Part 5: the guided demo screen is gone -- About you -> intro -> Choose a concern -> chat.
   case 'new-chat':{S.activeTemplateId=null;S.templateSlotValues={};S.chatDraft='';S.menuOpen=false;concernStartFlow();render();break}
   case 'clear-chat':S.clearChatConfirmOpen=true;render();break;
   case 'clear-chat-cancel':S.clearChatConfirmOpen=false;render();break;
@@ -2513,6 +2432,12 @@ function handle(name,element){
    // Task 6: "a level unlocks ... after 3 attempts with a 'Move on' option, so no tester gets stuck."
    if(S.level<5){S.levelAttempts=(S.levelAttempts||0)+1;if(S.levelAttempts>=3)S.levelUpOffered=true}
    const chat=ensureActiveChat();
+   // Reflow Part 5: this is the demo's own prompt, sent as the first chat turn, exactly when this chat
+   // still has the pending demo prefill AND the tester sent it unedited -- if they changed it to
+   // something else, it's just a normal message (the mock reply below uses PROXY.mockReply, not
+   // PROXY.demoReply, in that case).
+   const isDemoPromptTurn=S.demoPromptPendingChatId===chat.id&&text===PROXY.demoPrompt;
+   if(S.demoPromptPendingChatId===chat.id)S.demoPromptPendingChatId=null;
    const t=TEMPLATES.find(x=>x.id===S.activeTemplateId);
    const builtFromSlots=t?t.build(currentTemplateValues(t)):null;
    const userMsg=blankMessage('user');
@@ -2521,8 +2446,11 @@ function handle(name,element){
    userMsg.scriptMix=scriptMix(text);userMsg.mode=S.modelMode;
    userMsg.template=t?{id:t.id,name:t.name}:null;userMsg.slotValues=t?{...S.templateSlotValues}:{};
    userMsg.previewEdited=t?(text!==builtFromSlots):false;
+   userMsg.isDemoPrompt=isDemoPromptTurn;
    chat.messages.push(userMsg);
    log('chat-message-sent',{chatId:chat.id,mode:S.modelMode,template:userMsg.template,slotValues:userMsg.slotValues,scriptMix:userMsg.scriptMix,converterUsed:userMsg.converterUsed,keyboardUsed:userMsg.keyboardUsed,previewEdited:userMsg.previewEdited});
+   // Logged separately (REFLOW_PROMPT.md Part 5) so analysis can exclude/isolate this one turn.
+   if(isDemoPromptTurn)log('demo-prompt-sent',{chatId:chat.id});
    S.chatDraft='';S.chatRawTyped='';S.chatConverterUsed='none';S.chatKeyboardUsed=false;S.activeTemplateId=null;S.templateSlotValues={};
    const assistantMsg=blankMessage('assistant');chat.messages.push(assistantMsg);
    const history=chat.messages.filter(m=>m.role==='user'||m.role==='assistant').map(m=>({role:m.role,text:m.text}));
@@ -2534,7 +2462,10 @@ function handle(name,element){
    // failure; blocked/finishReason/safety/model are stored on the message and carried into the export.
    // Polish Part 4: replies display immediately regardless of the mock `safety` rating (removed at the
    // researcher's request). `safety` is still stored/exported as data, just never used to cover a reply.
-   Model.send(mode,history,S.participant,chat.id).then(res=>{
+   // Reflow Part 5: in mock mode, the demo prompt's reply is the existing saved demo reply
+   // (PROXY.demoReply), not the generic mock reply -- the real model (Gemini) is never told which turn
+   // this was, since the backend has no use for it.
+   Model.send(mode,history,S.participant,chat.id,{useDemoReply:isDemoPromptTurn}).then(res=>{
     assistantMsg.safety=res.safety||null;assistantMsg.blocked=!!res.blocked;assistantMsg.finishReason=res.finishReason||null;assistantMsg.model=res.model||null;
     // Task A: every Gemini key was unavailable. A calm, non-flaggable bubble, never counted as a reply.
     if(res.unavailable){assistantMsg.unavailable=true;assistantMsg.text=res.text;assistantMsg.streaming=false;persist();render();return}

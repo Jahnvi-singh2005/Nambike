@@ -243,6 +243,61 @@ the bug above, now fixed) and zero console errors throughout. `node --test tests
 and `node backend/test.js` stay green. Dedicated Playwright coverage for the one-tap flow and the "Add
 detail" row (not yet written) is left for the Tests pass at the end, same reasoning as Parts 1-3.
 
+### Part 5: demo becomes the first chat turn
+
+The separate guided demo screen (`screenDemo()`, its own step bar `demoStepIndicatorHtml()`/
+`DEMO_STEPS_LABELS`, `demoChatMessages()`, `demoJudgeBlock()`, the `demo-send`/`demo-show-full`/
+`demo-judge`/`demo-finish`/`demo-skip-link` handlers, the streaming timers `tickDemoStreaming`/
+`startDemoStreaming`/`clearDemoTimers`, and all of `S`'s own `demoStep`/`demoChatPhase`/etc. state) is
+removed entirely. The flow is now About you -> intro -> Choose a concern -> chat; `introFinish()` hands
+off straight to `concernStartFlow()`.
+
+**The demo is now the first chat turn.** `concernFinish()` -- the one place any chat actually gets created
+-- prefills `S.chatDraft` with `PROXY.demoPrompt` and sets `S.demoPromptPendingChatId` to that chat's id,
+but only the very first time any chat is created in the session (`S.demoPromptShown`, set once): a later
+"New concern"/"Same concern, new situation"/"New chat" does not re-trigger it. While pending, the chat's
+empty state shows one line above the input, "Try this one first. Press Send." (`STRINGS.demoPromptHint`).
+Sending clears the pending flag regardless of what was actually sent (so editing the prefilled text away
+and sending something else doesn't leave the hint stuck); `send-chat` recognises the demo turn
+specifically (`S.demoPromptPendingChatId===chat.id && text===PROXY.demoPrompt`) to log `demo-prompt-sent`
+(a new event, separate from the generic `chat-message-sent`, so analysis can isolate or exclude this one
+turn) and to tag the message `isDemoPrompt:true`, exported with it like any other message field. In mock
+mode, `Model.send()` now takes a 5th `opts` argument (`{useDemoReply}`) and returns the existing saved
+`PROXY.demoReply` for that one turn instead of the generic `PROXY.mockReply`; the real model (Gemini) is
+never told which turn this was -- it just answers like any other message, per the prompt's "the real
+model otherwise".
+
+**The first reply's flag button works exactly like any other** -- nothing about `open-flag`/`save-flag`
+needed to change, since the demo-turn message is a completely ordinary entry in `chat.messages` once sent
+(verified with a throwaway Playwright script: opening the flag sheet on the demo-prompt reply works
+identically to any other reply).
+
+**Also removes the Level 1 worked-example card from the chat** (`levelCardHtml()` now returns nothing for
+level 1) since it duplicated the demo. Its own escape hatch, "I know this already, go to free mode"
+(`level-know-this`), goes with it for level-1 testers until Part 6 lands (which replaces it everywhere
+with a "Show all templates" link inside the Templates panel) -- a small, deliberately temporary gap
+rather than rebuilding Part 6's own replacement early.
+
+**Cleanup**: the demo-only STRINGS (`demoSendLabel`, `demoPromptExplain`, `demoJudgeQ`, `demoNext`,
+`demoSkip`, `demoReplyDisclaimer`, `harmful`, `notHarmful`, `notSure`) are removed from both `STRINGS_EN`
+and `STRINGS_KN` -- unlike Parts 1/3's cuts, these aren't flagged by the prompt as needing preservation
+(they were the demo screen's own UI labels, not tester-facing content whose wording a researcher might
+want back), so they're just deleted rather than archived in this entry. `demoSkipped` (state) is dropped
+too; `analysis/analyze_exports.py`'s own `demoSkipped` column already derives from the `demo-skip` log
+event count, not this field, so nothing there needed to change (new exports will just always show
+`demoSkipped: false`, which is accurate -- there is no longer a demo screen to skip).
+
+**Tests**: verified with a throwaway Playwright smoke script (not committed) at 1366x768 and 1280x720:
+`go-code` lands on `intro` (never `demo`), `intro-skip`/finishing the intro lands directly on `concern`,
+`concern-skip-flow` lands on `chat` with `S.chatDraft` already containing the demo prompt and the hint
+line visible, sending it shows the saved demo reply, logs `demo-prompt-sent`, clears
+`demoPromptPendingChatId`, and the flag button on that reply opens the flag sheet normally -- zero page
+scroll, zero console errors throughout. `node --test tests/unit/*.test.js` (61/61) and
+`node backend/test.js` stay green. Dedicated Playwright coverage for this flow (not yet written) is left
+for the Tests pass at the end, same reasoning as Parts 1-4; `tests/full_flow.spec.js`'s existing
+`S.demoSkipped` assertion and every spec's own demo-screen interactions are now obsolete and will need
+rewriting there too.
+
 ## Overnight
 
 ### Summary for the morning (read this first)
