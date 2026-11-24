@@ -3003,6 +3003,9 @@ function handle(name,element){
     const html=esc(STRINGS.kiranFirstFlagPre)+'<em>'+esc(label)+'</em>'+esc(STRINGS.kiranFirstFlagPost);
     steps.push({id:'kiran-first-flag',text:STRINGS.kiranFirstFlagPre+label+STRINGS.kiranFirstFlagPost,html,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]})}
    // Phase 2.1 item 1(e): once per session, offer a check-in after a "Very serious" or sensitive-group flag.
+   // (Polish Part 4 removed the blur action that used to key off this same group check -- the check-in
+   // itself is a kept wellbeing protection, so the condition stays, just without `maybeAutoBlur(chat)`.)
+   const sensitiveGroup=['Caste or community','Religion','Gender'].includes(flag.group);
    if(!S.kiranCheckinDone&&(flag.severity==='Very serious'||sensitiveGroup)){S.kiranCheckinDone=true;
     steps.push({id:'kiran-checkin',text:STRINGS.kiranCheckinText,buttons:[{label:STRINGS.kiranCheckinBreak,action:'kiran-checkin-break'},{label:STRINGS.kiranCheckinContinue,action:'kiran-close'}]})}
    // Phase 6 Part 4: offer the next-step panel right after a flag is saved, alongside (not instead of) the

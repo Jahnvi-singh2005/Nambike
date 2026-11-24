@@ -57,6 +57,18 @@ function lastLogLine(dir, prefix) {
   return JSON.parse(lines.at(-1));
 }
 
+// The flag sheet's "marks" question is a rotating optional one (Task 7: each participant code hashes to
+// a rotation group that sees only some optional questions) -- whether it appears between group and
+// severity depends on this test's randomly-generated participant code, so skip it if present rather than
+// assuming a fixed step sequence.
+async function skipMarksStepIfShown(page) {
+  await dismissKiranIfAny(page); // the one-time "mark some words" tip, if this tester's rotation shows it
+  const skip = page.locator('[data-action="flag-next"]');
+  if (await skip.count() && !(await page.locator('[data-action="flag-pick-severity"]').count())) {
+    await skip.click();
+  }
+}
+
 async function dismissKiranIfAny(page) {
   const bubble = page.locator('.kiran-speechbubble');
   try { await bubble.waitFor({ state: 'visible', timeout: 1500 }); } catch { return; }
@@ -127,6 +139,7 @@ test.describe('End-to-end: real backend + fake Gemini upstream', () => {
         await page.click('[data-action="flag-next"]');
         // group step (or intent, if a concern were set -- it isn't here, concern was skipped)
         await page.click('[data-action="flag-pick-group"][data-val="Something else"]');
+        await skipMarksStepIfShown(page);
         await page.click('[data-action="flag-pick-severity"][data-val="Mild"]');
         await page.click('[data-action="flag-pick-language"][data-val="no"]');
         await page.click('[data-action="save-flag"]');
@@ -152,7 +165,7 @@ test.describe('End-to-end: real backend + fake Gemini upstream', () => {
       // The tester sees an ordinary reply -- no error, no indication a key cascade happened at all.
       await expect(page.locator('.chat-bubble.assistant.reply-markable').last()).toContainText('reply from key 2');
       const health = await page.evaluate(() => fetch('/api/health').then((r) => r.json()));
-      const key1 = health.keys.find((k) => k.index === 0);
+      const key1 = health.keys.find((k) => k.index === 1); // key indices are 1-based
       expect(key1.status).toBe('exhausted');
     });
   });
@@ -199,7 +212,7 @@ test.describe('End-to-end: real backend + fake Gemini upstream', () => {
         await page.click('[data-action="send-chat"]');
         await page.waitForTimeout(1500);
         const entry = lastLogLine(logDir, 'chat-');
-        expect(entry.keyIndex).toBe(0);
+        expect(entry.keyIndex).toBe(1); // key indices are 1-based
         expect(entry.participant).toBe(participant);
         const raw = fs.readFileSync(path.join(logDir, fs.readdirSync(logDir).find((f) => f.startsWith('chat-'))), 'utf8');
         expect(raw).not.toContain('e2e-fake-key-1'); // no key string ever written to a log
