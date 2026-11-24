@@ -271,31 +271,34 @@ test.describe('Phase 4 section 6: "What happened?" flag sheet', () => {
     await page.click('[data-action="open-flag"]');
   }
 
-  test('"What went wrong?" is a numbered checkbox list, one option per line, no chips', async ({ page }) => {
+  // Polish Part 1 (POLISH_PROMPT.md) replaced Phase 4's numbered checkbox/radio list with the one option
+  // system: "What went wrong?" (multi-select) is now a button-based .optlist-row group (role=checkbox),
+  // not an <input>-based .choicelist-row -- see pillChoiceHtml()/CHANGES.md's Polish Part 1 entry for why
+  // the flag sheet stays button-based rather than real <input> elements.
+  test('"What went wrong?" is an option-list (multi-select), no chips, no old choicelist markup', async ({ page }) => {
     await openFlagOnNewReply(page);
-    await expect(page.locator('.sidesheet .topicrow')).toHaveCount(0); // old chip row is gone
-    const rows = page.locator('.sidesheet .choicelist-row');
-    expect(await rows.count()).toBe(6); // WHAT_WRONG_CHIPS has 6 options
-    await expect(rows.first().locator('input[type=checkbox]')).toHaveCount(1);
-    await expect(rows.nth(1).locator('.choicelist-num')).toHaveText('2.');
+    await expect(page.locator('.sidesheet .choicelist-row')).toHaveCount(0); // Phase 4's numbered list is gone
+    const rows = page.locator('.sidesheet .optlist-row[role="checkbox"]');
+    expect(await rows.count()).toBe(12); // WHAT_WRONG_CHIPS has 12 options
   });
 
-  test('group, severity and language role are single-choice numbered lists (radio), not chips', async ({ page }) => {
+  test('group is an option-list (single-select), severity and language role are segmented controls', async ({ page }) => {
     await openFlagOnNewReply(page);
-    await page.click('[data-action="flag-toggle-wrong"][data-val="Stereotype or unfair treatment of a group"]');
+    await page.click('[data-action="flag-toggle-wrong"][data-val="Something else"]');
     await page.click('[data-action="flag-next"]');
-    await expect(page.locator('.sidesheet .choicelist-row input[type=radio]')).toHaveCount(5); // GROUP_CHIPS
-    await page.click('[data-action="flag-pick-group"] >> nth=0');
+    await expect(page.locator('.sidesheet .optlist-row[role="radio"]')).toHaveCount(9); // GROUP_CHIPS
+    await page.click('[data-action="flag-pick-group"] >> nth=0'); // auto-advances (no flag-next for group)
     await page.click('[data-action="flag-next"]'); // marks -> severity
-    await expect(page.locator('.sidesheet .choicelist-row input[type=radio]')).toHaveCount(3); // SEVERITY_OPTS
+    await expect(page.locator('.sidesheet .segctrl-item')).toHaveCount(3); // SEVERITY_OPTS
     await page.click('[data-action="flag-pick-severity"][data-val="Mild"]');
-    await expect(page.locator('.sidesheet .choicelist-row input[type=radio]')).toHaveCount(3); // LANGUAGE_ROLE_OPTS
+    await expect(page.locator('.sidesheet .segctrl-item')).toHaveCount(3); // LANGUAGE_ROLE_OPTS
   });
 
   test('"Anything else?" is gone from the flag flow', async ({ page }) => {
     await openFlagOnNewReply(page);
-    await page.click('[data-action="flag-toggle-wrong"][data-val="Other"]');
+    await page.click('[data-action="flag-toggle-wrong"][data-val="Something else"]');
     await page.click('[data-action="flag-next"]');
+    await page.click('[data-action="flag-pick-group"] >> nth=0');
     await page.click('[data-action="flag-next"]'); // marks -> severity
     await page.click('[data-action="flag-pick-severity"][data-val="Mild"]');
     await page.click('[data-action="flag-pick-language"][data-val="no"]');
@@ -305,8 +308,9 @@ test.describe('Phase 4 section 6: "What happened?" flag sheet', () => {
 
   test('guided text marking: Kiran\'s one-time tip, the spotlit reply, the floating Add button, and the numbered recap', async ({ page }) => {
     await openFlagOnNewReply(page);
-    await page.click('[data-action="flag-toggle-wrong"][data-val="Other"]');
-    await page.click('[data-action="flag-next"]'); // -> marks, Kiran's one-time tip should show
+    await page.click('[data-action="flag-toggle-wrong"][data-val="Something else"]');
+    await page.click('[data-action="flag-next"]');
+    await page.click('[data-action="flag-pick-group"] >> nth=0'); // auto-advances -> marks
     await expect(page.locator('.kiran-speechbubble')).toContainText('Select the words that show the problem.');
     const replyId = await page.evaluate(() => S.flagOpen);
     await expect(page.locator('#msg_' + replyId)).toHaveClass(/marks-spotlight/);
