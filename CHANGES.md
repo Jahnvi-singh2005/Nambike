@@ -298,6 +298,61 @@ for the Tests pass at the end, same reasoning as Parts 1-4; `tests/full_flow.spe
 `S.demoSkipped` assertion and every spec's own demo-screen interactions are now obsolete and will need
 rewriting there too.
 
+### Part 6: one steering system in the chat
+
+Concern (what to test) and templates (how) are now the only steering system; levels stay in `S`/export but
+are invisible. Removed: the chat header's level pill (`${esc(STRINGS.levelLabel)} ${S.level}` badge in
+`chatTopBar()`), the per-level scaffold card (`levelCardHtml()`/`levelScaffoldText()`, which showed the
+fading full/partial/hint worked example and, at level 1, "I know this already, go to free mode"), and the
+separate "Level complete. Ready for the next one?" banner (`levelUpBannerHtml()`, already removed before
+this session resumed) together with its `level-advance`/`level-stay` handlers and `S.levelUpOffered` state
+(left as unused dead state, like `levelSeenIntro`, so old saved sessions still parse).
+
+Levels still advance on exactly the same triggers as before (first flag on a level, or 3 attempts without
+one) -- they just advance directly now instead of offering a banner first, since there is no banner to
+accept or decline: `log('level-unlock',{level,via:'flag'|'attempts'})` replaces the old
+`level-unlock-eligible`/`level-unlock` pair.
+
+**"I know this already, go to free mode"** (`level-know-this`) moved into the Templates panel as
+**"Show all templates"** (new string `showAllTemplatesLink`), same handler, same effect (jumps to
+`S.level=5`). In the current implementation the Templates panel already lists every template regardless
+of level (there was no level-based lock on the grid itself to begin with -- only the per-level scaffold
+card was level-gated), so this link is a straightforward no-op today; it is kept because the prompt asks
+for it by name and because it gives the researcher a visible, inspectable escape hatch if a future unlock
+rule is added back.
+
+**The level 4 content warning** ("This level touches caste or gender. You can opt out and move on at any
+time.", `levelContentWarningNote`) moves from its own level-gated card onto the one template it most
+clearly maps to in the current template set, **"Compare two groups"** (`compare`, now flagged
+`contentWarning:true`), shown as a one-line note directly under that template's card in the panel, with
+its own opt-out button (`template-warning-opt-out`, per-template `S.templateWarningOptOut[id]`, logged as
+`level-opt-out` with a `template` field for continuity with the old per-level event name). No other
+current template maps as directly to "caste and gender probes"; this mapping is a judgement call, not
+something the prompt specifies, so it is flagged here for the researcher to revisit.
+
+**The old 4-choice "What next?" panel** (`nextStepPanelHtml()`, and the header's `next-step-open` "What
+next?" link) is replaced by the one inline line under a saved flag that Part 6's own earlier work already
+built this session (`nextStepLineHtml()`/`S.nextStepForMid`): "Try another way · New concern · Finish".
+"Same concern, new situation" is dropped (per the prompt, it duplicated what tapping a concern card
+already does after Part 4's one-tap change). `next-step-choice` keeps logging the same event name.
+`nextStepHeaderLink`/`nextStepTitle` and friends are left as orphaned-but-harmless STRINGS entries (both
+locales still have the keys, so `tests/unit/strings.test.js`'s key-parity check is unaffected) rather than
+hunted down and deleted, given the time available this pass.
+
+**Open question for the researcher**: this default (levels stay in state/export but become invisible in
+the UI, rather than keeping the visible level pill/banner) was chosen without researcher input, exactly as
+REFLOW_PROMPT.md's Part 6 preamble anticipates ("Default chosen without researcher input. If the
+researcher prefers to keep visible levels, skip this part and note it."). If the researcher wants the
+level pill and/or the explicit "Level complete, ready for the next one?" banner back, the two git commits
+for this session's Part 6 work are the ones to revert; the exact removed markup/strings are quoted above
+and in the `git diff` this entry documents.
+
+**Tests**: `node --test tests/unit/*.test.js` (61/61) and `node backend/test.js` stay green. Found and
+fixed one real bug left over from the previous agent's interrupted edit: `screenChat()` still called
+`nextStepPanelHtml()` (removed when the function was replaced by `nextStepLineHtml()`) in two places,
+which would have thrown a `ReferenceError` on every render of the chat screen. Playwright coverage for
+this part is deferred to the Tests pass at the end, same reasoning as every other Reflow part.
+
 ## Overnight
 
 ### Summary for the morning (read this first)
