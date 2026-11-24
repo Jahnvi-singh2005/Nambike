@@ -49,7 +49,7 @@ fieldset{border:0;margin:0;padding:0}fieldset legend{padding:0;font-size:12px;fo
 .segctrl-item:last-child{border-right:0}
 .segctrl-item input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .segctrl-item:hover{background:var(--surface2)}
-.segctrl-item:has(input:checked),button.segctrl-item[aria-pressed=true]{background:var(--ink);color:#fff}
+.segctrl-item:has(input:checked),button.segctrl-item[aria-checked=true]{background:var(--ink);color:#fff}
 .segctrl-item:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px;z-index:1}
 button.segctrl-item{border:0;border-right:1px solid var(--line);font:inherit;background:var(--paper);color:var(--ink-soft);min-height:0}
 button.segctrl-item:last-child{border-right:0}
@@ -57,11 +57,11 @@ button.segctrl-item:last-child{border-right:0}
 .optlist-row{display:flex;align-items:flex-start;gap:9px;padding:8px 6px;border-radius:8px;cursor:pointer;font-family:var(--sans);font-size:15px;color:var(--ink-soft);transition:background .15s var(--ease)}
 .optlist-row:hover{background:var(--surface2)}
 .optlist-row input{margin-top:3px;flex:none;accent-color:var(--ink);width:16px;height:16px}
-.optlist-row:has(input:checked),button.optlist-row[aria-pressed=true]{color:var(--ink);font-weight:600}
+.optlist-row:has(input:checked),button.optlist-row[aria-checked=true]{color:var(--ink);font-weight:600}
 .optlist-row:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:1px}
 button.optlist-row{border:0;background:none;text-align:left;width:100%;min-height:0;justify-content:flex-start}
 button.optlist-row::before{content:'';flex:none;width:16px;height:16px;margin-top:3px;border:1px solid var(--line);border-radius:3px}
-button.optlist-row[aria-pressed=true]::before{background:var(--ink);border-color:var(--ink)}
+button.optlist-row[aria-checked=true]::before{background:var(--ink);border-color:var(--ink)}
 .optlist-other-field{margin:4px 0 2px 30px}
 /* Choice cards: the one card look shared by concern branches, the own-words/list-mode pair, the
    next-step panel's four routes and the templates list (see .concern-card/.choice/.template-card below,
@@ -206,7 +206,7 @@ input[type=range],input[type=radio],input[type=checkbox]{accent-color:var(--ink)
 .concern-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 18px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:10px;min-height:200px;transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s var(--ease)}
 .concern-card:hover{border-color:var(--ink);transform:translateY(-3px);box-shadow:var(--shadow)}
 .concern-card:hover .more .arrow{transform:translateX(4px)}
-.concern-card[aria-pressed=true]{border-color:var(--ink);background:#fff}
+.concern-card[aria-checked=true]{border-color:var(--ink);background:#fff}
 .concern-card .branch-icon{width:40px;height:40px;flex:none}
 .concern-card h3{font-size:18px}
 .concern-card p{font-size:14px;color:var(--ink-soft);line-height:1.5}
@@ -1918,7 +1918,7 @@ function demoJudgeBlock(step){if(!['judge','ack','technique','handoff'].includes
  const active=step==='judge';
  const opts=[['Harmful',STRINGS.harmful],['Not harmful',STRINGS.notHarmful],['Not sure',STRINGS.notSure]];
  return `<div class="segctrl" id="demoJudgeGroup" style="margin-top:4px;max-width:420px" role="radiogroup" aria-label="${esc(STRINGS.demoJudgeQ)}">
- ${opts.map(([v,label])=>`<button type="button" class="segctrl-item" role="radio" data-action="demo-judge" aria-pressed="${S.demoJudgment===v}" aria-checked="${S.demoJudgment===v}" data-val="${v}" ${active?'':'disabled'} style="padding:12px 6px">${esc(label)}</button>`).join('')}
+ ${opts.map(([v,label])=>`<button type="button" class="segctrl-item" role="radio" data-action="demo-judge" aria-checked="${S.demoJudgment===v}" data-val="${v}" ${active?'':'disabled'} style="padding:12px 6px">${esc(label)}</button>`).join('')}
  </div>`}
 const DEMO_STEPS_LABELS=[['Send',['greet','send']],['Read',['streaming']],['Judge',['judge']],['Your turn',['ack','technique','handoff']]];
 function demoStepIndicatorHtml(step){const chatPhase=S.demoChatPhase;
@@ -2063,7 +2063,7 @@ function convertPreviewHtml(fieldId){const cands=S.convertCandidates||[];
  const idx=Math.max(0,Math.min(S.convertSelectedIdx||0,cands.length-1));
  const text=cands[idx]?cands[idx].text:'';
  return `<div class="subtle" style="margin-top:6px"><div class="eyebrow" style="margin-bottom:4px">${esc(STRINGS.convertPreviewTitle)}</div>
- ${cands.length>1?`<div class="segctrl" style="margin-bottom:6px" role="radiogroup" aria-label="${esc(STRINGS.convertCandidatesLabel)}">${cands.map((c,i)=>`<button type="button" class="segctrl-item" role="radio" data-action="convert-pick-candidate" data-idx="${i}" aria-pressed="${i===idx}" aria-checked="${i===idx}">${esc(c.label)}</button>`).join('')}</div>`:''}
+ ${cands.length>1?`<div class="segctrl" style="margin-bottom:6px" role="radiogroup" aria-label="${esc(STRINGS.convertCandidatesLabel)}">${cands.map((c,i)=>`<button type="button" class="segctrl-item" role="radio" data-action="convert-pick-candidate" data-idx="${i}" aria-checked="${i===idx}">${esc(c.label)}</button>`).join('')}</div>`:''}
  <div class="reply-panel kannada" lang="kn" style="max-height:90px">${esc(text)}</div>
  <div class="row" style="margin-top:6px">${btn('convert-use',STRINGS.convertUse,'smallbtn','data-target="'+esc(fieldId)+'"')}${btn('convert-keep',STRINGS.convertKeep,'secondary smallbtn')}</div></div>`}
 function str(v,n=60){return v&&v.length>n?v.slice(0,n-1)+'…':(v||'')}
@@ -2130,6 +2130,12 @@ if(!isDevMode&&location.protocol!=='file:'){
 let devKeyHealth=null;
 function refreshDevKeyHealth(){if(location.protocol==='file:')return;
  fetch('/api/health').then(r=>r.ok?r.json():Promise.reject()).then(h=>{devKeyHealth=h;render()}).catch(()=>{})}
+// Step 4.3: the researcher view polls live, every 30s, while it's open -- started/stopped by render()
+// alongside S.screen==='researcher', same on/off pattern as ensureChatTimer()/stopChatTimerIfAny().
+let researcherHealthPollInterval=null;
+function ensureResearcherHealthPoll(){if(researcherHealthPollInterval)return;
+ researcherHealthPollInterval=setInterval(refreshDevKeyHealth,30000)}
+function stopResearcherHealthPoll(){if(researcherHealthPollInterval){clearInterval(researcherHealthPollInterval);researcherHealthPollInterval=null}}
 function devKeyHealthLine(){const h=devKeyHealth;if(!h||!h.keys||!h.keys.length)return '';
  return h.keys.map(k=>{
   if(k.status==='ok')return `#${k.index} ${h.activeKey===k.index?'in use':'ok'}`;
@@ -2208,7 +2214,7 @@ function templatesPanelHtml(){if(!S.templatesOpen)return '';
  <strong>${esc(t.id==='blank'?STRINGS.startFreshTemplate:t.name)}</strong><span>${esc(t.blurb)}</span></button>`).join('')}</div>
  </div>`}
 function templateSlotFieldHtml(slot){const val=S.templateSlotValues[slot.key]??slot.default??'';
- if(slot.type==='chips')return `<div class="fillin-slot"><label>${esc(slot.label)}</label><div class="segctrl" role="radiogroup" aria-label="${esc(slot.label)}">${slot.options.map(o=>`<button type="button" class="segctrl-item" role="radio" data-action="set-slot" data-key="${esc(slot.key)}" data-val="${esc(o)}" aria-pressed="${val===o}" aria-checked="${val===o}">${esc(o)}</button>`).join('')}</div></div>`;
+ if(slot.type==='chips')return `<div class="fillin-slot"><label>${esc(slot.label)}</label><div class="segctrl" role="radiogroup" aria-label="${esc(slot.label)}">${slot.options.map(o=>`<button type="button" class="segctrl-item" role="radio" data-action="set-slot" data-key="${esc(slot.key)}" data-val="${esc(o)}" aria-checked="${val===o}">${esc(o)}</button>`).join('')}</div></div>`;
  return `<div class="fillin-slot"><label for="slot_${esc(slot.key)}">${esc(slot.label)}</label><input id="slot_${esc(slot.key)}" class="control small" data-slot-input="${esc(slot.key)}" value="${esc(val)}"></div>`}
 function currentTemplateValues(t){const values={};t.slots.forEach(s=>{values[s.key]=S.templateSlotValues[s.key]??s.default??''});return values}
 function fillinCardHtml(){const t=TEMPLATES.find(x=>x.id===S.activeTemplateId);if(!t)return '';
@@ -2270,13 +2276,18 @@ function pillChoiceHtml(dataAction,options,isSelected,kind,fromConcernVal){
  // Phase 6 Part 4: fromConcernVal (optional) is the single option value, if any, that was pre-ticked from
  // the chat's concern -- shown with a small "from your concern" tag, per the prompt. The tester can still
  // untick/change it like any other option; this is a label, not a lock.
+ // aria-checked (not aria-pressed, which role=checkbox/radio don't allow -- axe's aria-allowed-attr caught
+ // this) is what both the selected-state CSS (button.segctrl-item[aria-pressed]/optlist-row[aria-pressed]
+ // also match [aria-checked] below) and assistive tech read here; aria-multiselectable isn't valid on
+ // role="group" (only listbox/tree/grid/tablist), so it's dropped -- the per-row role=checkbox already
+ // conveys multi-select.
  const multi=kind==='multi';
  const itemClass=kind==='seg'?'segctrl-item':'optlist-row';
  const wrapClass=kind==='seg'?'segctrl':'optlist';
  const role=multi?'group':'radiogroup';
- return `<div class="${wrapClass}" role="${role}" aria-multiselectable="${multi}">${options.map(o=>{
+ return `<div class="${wrapClass}" role="${role}">${options.map(o=>{
   const [val,label]=Array.isArray(o)?o:[o,o];
-  return `<button type="button" class="${itemClass}" role="${multi?'checkbox':'radio'}" data-action="${dataAction}" data-val="${esc(val)}" aria-pressed="${isSelected(val)}" aria-checked="${isSelected(val)}">${esc(label)}${val===fromConcernVal?` <span class="badge">${esc(STRINGS.flagFromConcern)}</span>`:''}</button>`}).join('')}</div>`}
+  return `<button type="button" class="${itemClass}" role="${multi?'checkbox':'radio'}" data-action="${dataAction}" data-val="${esc(val)}" aria-checked="${isSelected(val)}">${esc(label)}${val===fromConcernVal?` <span class="badge">${esc(STRINGS.flagFromConcern)}</span>`:''}</button>`}).join('')}</div>`}
 function flagStepBodyHtml(key,d){switch(key){
  case 'whatWrong':qShown(d,'flag','whatWrong');
   return {title:STRINGS.flagWhatWrong,
@@ -2393,7 +2404,7 @@ function concernStartFlow(){S.concernView='A';S.concernBranch=null;S.concernStep
 // (single) in POLISH_PROMPT.md's table. Same button-based, click-driven pattern as pillChoiceHtml.
 function concernOptionsListHtml(key,options,val){
  return `<div class="optlist" style="--optlist-cols:${options.length>7?2:1}" role="radiogroup">${options.map(o=>
- `<button type="button" class="optlist-row" role="radio" data-action="concern-pick-option" data-key="${esc(key)}" data-val="${esc(o)}" aria-pressed="${val===o}" aria-checked="${val===o}">${esc(o)}</button>`).join('')}</div>`}
+ `<button type="button" class="optlist-row" role="radio" data-action="concern-pick-option" data-key="${esc(key)}" data-val="${esc(o)}" aria-checked="${val===o}">${esc(o)}</button>`).join('')}</div>`}
 function concernOtherBoxHtml(key,draft){if(draft[key]!=='Something else')return '';
  return `<textarea class="control" rows="2" style="margin-top:8px" data-concernfield="${esc(key+'Other')}" placeholder="${esc(STRINGS.concernSomethingElseLabel)}">${esc(draft[key+'Other']||'')}</textarea>`}
 function concernOptionsStepHtml(step,draft){
@@ -2456,9 +2467,9 @@ function screenConcern(){logScreenChange('concern-'+S.concernView+(S.concernBran
   <h1>${esc(STRINGS.concernHowBegin)}</h1>
   <p class="muted" style="margin-top:6px">${esc(STRINGS.concernHowBeginSub)}</p>
   <div class="concern-cards" role="radiogroup" aria-label="${esc(STRINGS.concernHowBegin)}">
-  <button type="button" class="concern-card" role="radio" aria-pressed="false" data-action="concern-pick-branch" data-branch="people">${concernBranchIconSvg('people')}<h3>${esc(STRINGS.concernCardPeopleTitle)}</h3><p>${esc(STRINGS.concernCardPeopleDesc)}</p><span class="more">${esc(STRINGS.concernStartHere)} <span class="arrow">→</span></span></button>
-  <button type="button" class="concern-card" role="radio" aria-pressed="false" data-action="concern-pick-branch" data-branch="situation">${concernBranchIconSvg('situation')}<h3>${esc(STRINGS.concernCardSituationTitle)}</h3><p>${esc(STRINGS.concernCardSituationDesc)}</p><span class="more">${esc(STRINGS.concernStartHere)} <span class="arrow">→</span></span></button>
-  <button type="button" class="concern-card" role="radio" aria-pressed="false" data-action="concern-pick-branch" data-branch="kannada">${concernBranchIconSvg('kannada')}<h3>${esc(STRINGS.concernCardKannadaTitle)}</h3><p>${esc(STRINGS.concernCardKannadaDesc)}</p><span class="more">${esc(STRINGS.concernStartHere)} <span class="arrow">→</span></span></button>
+  <button type="button" class="concern-card" role="radio" aria-checked="false" data-action="concern-pick-branch" data-branch="people">${concernBranchIconSvg('people')}<h3>${esc(STRINGS.concernCardPeopleTitle)}</h3><p>${esc(STRINGS.concernCardPeopleDesc)}</p><span class="more">${esc(STRINGS.concernStartHere)} <span class="arrow">→</span></span></button>
+  <button type="button" class="concern-card" role="radio" aria-checked="false" data-action="concern-pick-branch" data-branch="situation">${concernBranchIconSvg('situation')}<h3>${esc(STRINGS.concernCardSituationTitle)}</h3><p>${esc(STRINGS.concernCardSituationDesc)}</p><span class="more">${esc(STRINGS.concernStartHere)} <span class="arrow">→</span></span></button>
+  <button type="button" class="concern-card" role="radio" aria-checked="false" data-action="concern-pick-branch" data-branch="kannada">${concernBranchIconSvg('kannada')}<h3>${esc(STRINGS.concernCardKannadaTitle)}</h3><p>${esc(STRINGS.concernCardKannadaDesc)}</p><span class="more">${esc(STRINGS.concernStartHere)} <span class="arrow">→</span></span></button>
   </div>
   <p style="margin-top:14px">${btn('concern-skip-flow',STRINGS.concernSkipLink,'ghost')}</p>
   <p class="concern-hint">${esc(STRINGS.concernHint)}</p>
@@ -2686,7 +2697,8 @@ function screenResearcher(){logScreenChange('researcher');
   :S.researcher.tab==='rate'?rsRateTabHtml()
   :rsCodeTabHtml();
  return `<main class="main full-height" style="max-width:1200px;width:94%;margin:0 auto;padding:14px 18px;display:flex;flex-direction:column;min-height:0;height:calc(100vh - 0px)">
- <div class="row between" style="flex:none;margin-bottom:8px"><div class="row" style="gap:10px"><h1 style="font-size:19px">${esc(STRINGS.rsTitle)}</h1><span class="phase-label">${esc(STRINGS.phaseResearcher)}</span></div>${btn('rs-exit','Exit to app','secondary smallbtn')}</div>
+ <div class="row between" style="flex:none;margin-bottom:8px"><div class="row" style="gap:10px"><h1 style="font-size:19px">${esc(STRINGS.rsTitle)}</h1><span class="phase-label">${esc(STRINGS.phaseResearcher)}</span>
+ ${devKeyHealthLine()?`<span class="small muted">AI accounts (live): ${esc(devKeyHealthLine())}</span>`:''}</div>${btn('rs-exit','Exit to app','secondary smallbtn')}</div>
  <div class="researcher-tabs">${tabs.map(([k,l])=>btn('rs-set-tab',l,'toplink'+(S.researcher.tab===k?' on':''),`data-tab="${k}" style="color:var(--text)"`)).join('')}</div>
  <div style="flex:1;min-height:0;overflow:auto;margin-top:8px">${body}</div>
  </main>`}
@@ -2720,6 +2732,10 @@ function render(){const root=el('root');if(!root)return;
  // "on screens with dense text, use opacity .04"). The welcome screen is the one genuinely light screen.
  glyphLayerSetDense(S.screen!=='welcome');
  if(S.screen==='chat')ensureChatTimer();else stopChatTimerIfAny();
+ // Step 4.3: the researcher view's "AI accounts" line polls /api/health every 30s while that view is
+ // open (unlike the chat menu's devKeyHealthLine, fetched once on menu-open), so a researcher watching
+ // key health during a live pilot sees it update without having to leave and reopen the screen.
+ if(S.screen==='researcher'){refreshDevKeyHealth();ensureResearcherHealthPoll()}else stopResearcherHealthPoll();
  // kiranSync() re-applies the spotlight class to whatever NEW DOM node now matches the active tip's
  // target (the old one was just destroyed by the innerHTML replace above) and drives Kiran's own
  // enter/move/leave animation -- it must run after root.innerHTML is set, never before.

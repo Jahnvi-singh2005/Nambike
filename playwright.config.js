@@ -6,6 +6,8 @@ const { defineConfig, devices } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: './tests',
   testMatch: '*.spec.js', // excludes tests/unit/*.test.js, which run separately under node --test
+  testIgnore: 'e2e_backend.spec.js', // its own config/script (playwright.e2e.config.js, npm run test:e2e) --
+  // it starts a real backend+fake-upstream per test and doesn't need to run once per viewport project.
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   // One retry always on: a few tests assert on Kiran's enter/leave timing, which this suite has seen get
