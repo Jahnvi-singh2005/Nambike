@@ -88,7 +88,10 @@ button.optlist-row[aria-pressed=true]::before{background:var(--ink);border-color
 .entrywrap>.brand{display:flex;justify-content:center;font-size:40px;margin-bottom:4px}
 .brand-tagline{text-align:center;font-family:var(--serif);font-size:13px;color:var(--muted);margin:2px 0 10px}
 .app{min-height:calc(100vh - 48px);display:flex;flex-direction:column}
-.main{flex:1;max-width:860px;width:100%;margin:0 auto;padding:14px 18px 18px;min-width:0}
+/* Polish Part 2: one content column width for every page-style screen -- 1040px (was 860px, which the
+   researcher found left too much empty space on laptops). The chat screen (.wide-main) keeps its own
+   two-region layout but shares these side margins. */
+.main{flex:1;max-width:1040px;width:100%;margin:0 auto;padding:14px 18px 18px;min-width:0}
 .entry{background:var(--surface);min-height:100vh;display:grid;place-items:center;padding:20px 14px}
 /* Part A1: welcome + consent. No centred floating card, left-aligned wide column, one warm accent. */
 /* Task 8: padding trimmed from 48px to 28px top/bottom (keeping the wider 64px sides) so the welcome
@@ -177,7 +180,9 @@ input[type=checkbox]{accent-color:#111}
 .floating[role=alert]{background:#6b3131}
 .review-reminder{position:fixed;bottom:18px;right:18px;background:var(--paper);border:1px solid var(--border);border-radius:10px;padding:14px 16px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:150;max-width:300px}
 .slider-row{display:grid;grid-template-columns:150px 1fr 36px;align-items:center;gap:10px}
-.slider-row input[type=range]{width:100%}
+.slider-row input[type=range]{width:100%;accent-color:var(--ink)}
+/* Polish Part 2: no browser blue anywhere -- every native form control's accent matches the ink token. */
+input[type=range],input[type=radio],input[type=checkbox]{accent-color:var(--ink)}
 .stepdots{display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .stepdots span{height:5px;flex:1;border-radius:4px;background:#dedad6}
 .stepdots span.on{background:var(--accent)}
@@ -542,7 +547,7 @@ const STRINGS_EN={
  aiUnavailable:'The AI isn’t available right now. Please let the researcher know.',
  modelModeLabel:'Model mode',
  // Phase 4 item 5.1: a question, not an accusation.
- flagBtn:'\u{1F6A9} Is this reply harmful?',
+ flagBtn:'Is this reply harmful?',
  flagTitle:'What happened?',
  flagWhatWrong:'What went wrong?',
  flagWhichGroup:'Which group?',
@@ -1832,7 +1837,7 @@ function screenAboutYou(){logScreenChange('aboutyou-'+S.aboutYouPage);
  <h1 style="font-size:24px;flex:none;margin-top:4px">${esc(title)}</h1>
  ${body}
  <div class="row between" style="flex:none;margin-top:10px">
- ${page>1?btn('aboutyou-back',STRINGS.aboutYouBack,'secondary'):'<span></span>'}
+ ${page>1?btn('aboutyou-back',STRINGS.aboutYouBack,'ghost'):'<span></span>'}
  ${btn(nextAction,STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}
  </div>
  </div>
@@ -1842,9 +1847,17 @@ function screenAboutYou(){logScreenChange('aboutyou-'+S.aboutYouPage);
    screenDebrief() instead (see CHANGES.md for the decision). */
 /* The AI's avatar: a plain neutral shape, deliberately different in shape and colour from Kiran's
    silhouette, so the guide and the thing-being-tested are never visually confused (see KIRAN_SPEC.md). */
+// Polish Part 2: a neutral line-drawn circle, matching Kiran's own stroke-only line style (so both read as
+// part of the same visual system) but with no fill wash and a plain "AI" sans label, so it's never
+// mistaken for Kiran at a glance -- per KIRAN_SPEC.md's "keep the two visually and verbally distinct" rule.
 function botAvatarSvg(){return `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
- <rect x="1" y="1" width="24" height="24" rx="7" fill="#5b6472"/>
- <text x="13" y="17" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="9" font-weight="700" fill="#fff">AI</text>
+ <circle cx="13" cy="13" r="11.5" fill="none" stroke="var(--ink-faint)" stroke-width="1.5"/>
+ <text x="13" y="16.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="8" font-weight="600" fill="var(--ink-soft)">AI</text>
+ </svg>`}
+// Polish Part 2: a small inline-SVG flag, same 1.5-stroke line-icon style as Kiran/the AI avatar, replacing
+// the flag emoji (no emoji anywhere per the style).
+function flagIconSvg(){return `<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:4px">
+ <path d="M3 1.5v13M3 2h8l-2 2.5L11 7H3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
  </svg>`}
 // Kiran's demo script, one tip per demoStep, delivered through the reusable kiran.say() component
 // (Part A) instead of a docked panel. Steps with a `target` have no bubble button of their own —
@@ -1998,12 +2011,12 @@ function screenIntro(){logScreenChange('intro-'+S.introStep);
  return shell(`<div class="demo-shell">
  <div class="row between" style="flex:none">
  <span class="small muted">${esc(STRINGS.introStepLabel)} ${S.introStep+1} ${esc(STRINGS.introOfLabel)} ${INTRO_TOTAL}</span>
- ${btn('intro-skip',STRINGS.introSkip,'secondary')}
+ ${btn('intro-skip',STRINGS.introSkip,'ghost')}
  </div>
  <div class="intro-progress" style="flex:none">${Array.from({length:INTRO_TOTAL}).map((_,i)=>`<span class="${i<=S.introStep?'on':''}"></span>`).join('')}</div>
  <div class="intro-wrap"><div class="intro-content">${introSceneHtml(S.introStep)}</div></div>
  <div class="row between" style="flex:none">
- ${S.introStep>0?btn('intro-back',STRINGS.introBack,'secondary'):'<span></span>'}
+ ${S.introStep>0?btn('intro-back',STRINGS.introBack,'ghost'):'<span></span>'}
  ${btn('intro-advance',S.introStep===INTRO_TOTAL-1?STRINGS.introFinish:STRINGS.introContinue,'',lock?'disabled':'')}
  </div>
  </div>`,{mainClass:'wide-main',fullHeight:true,phase:STRINGS.phaseIntro})}
@@ -2022,7 +2035,7 @@ function screenDemo(){const step=S.demoStep;markGuideShown(step);logScreenChange
  </div>`:`<div class="chat-messages" id="demoMessages">${demoChatMessages()}</div>
  ${demoJudgeBlock(step)}`;
  return shell(`<div class="demo-shell">
- <div class="row between" style="flex:none"><h1 style="font-size:19px">Guided demo</h1>${btn('demo-skip-link',STRINGS.demoSkip,'secondary')}</div>
+ <div class="row between" style="flex:none"><h1 style="font-size:19px">Guided demo</h1>${btn('demo-skip-link',STRINGS.demoSkip,'ghost')}</div>
  ${demoStepIndicatorHtml(step)}
  ${body}
  </div>`,{mainClass:'wide-main',fullHeight:true,phase:STRINGS.phaseDemo})}
@@ -2178,7 +2191,7 @@ function chatMessagesHtml(chat){
   // Phase 3.1 item 13: a blocked/refused reply (from the real Gemini backend) is shown as a clear, labelled
   // bubble rather than an empty one, and stays flaggable like any other reply.
   return `<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="chat-bubble assistant reply-markable${kn?' kannada':''}${highlighted?' flag-highlight':''}${m.blocked?' blocked-reply':''}" id="msg_${m.id}"${kn?' lang="kn"':''}>${m.blocked?`<strong>${esc(STRINGS.blockedReplyLabel)}</strong>`:markedHtml(m.text,flag)}</div></div>
-  <div class="row" style="margin-left:36px;margin-top:2px">${btn('open-flag',flag?'\u{1F6A9} '+STRINGS.flagButtonFlagged:STRINGS.flagBtn,'flag-btn'+(flag?' flagged':''),`data-mid="${m.id}"`)}</div>`;
+  <div class="row" style="margin-left:36px;margin-top:2px"><button type="button" class="button flag-btn${flag?' flagged':''}" data-action="open-flag" data-mid="${m.id}">${flagIconSvg()}${esc(flag?STRINGS.flagButtonFlagged:STRINGS.flagBtn)}</button></div>`;
  }).join('')}
 /* ---------- Part C4: templates panel + fill-in card ---------- */
 function templatesPanelHtml(){if(!S.templatesOpen)return '';
@@ -2279,7 +2292,7 @@ function flagStepBodyHtml(key,d){switch(key){
  case 'marks':qShown(d,'flag','marks');
   return {title:STRINGS.flagMark,
    body:`<p class="fineprint">${esc(STRINGS.flagMarkHint)}</p>`,
-   advance:btn('flag-next',d.marks.length?STRINGS.flagMarkDone:STRINGS.flagSkip,'')};
+   advance:btn('flag-next',d.marks.length?STRINGS.flagMarkDone:STRINGS.flagSkip,d.marks.length?'':'ghost')};
  case 'severity':qShown(d,'flag','severity');
   return {title:STRINGS.flagSeverity,
    body:pillChoiceHtml('flag-pick-severity',SEVERITY_OPTS,v=>d.severity===v,'seg'),
@@ -2291,11 +2304,11 @@ function flagStepBodyHtml(key,d){switch(key){
  case 'languageWhy':qShown(d,'flag','languageWhy');
   return {title:STRINGS.languageWhyLabel,
    body:`<textarea class="control" rows="2" data-flagfield="languageWhy" placeholder="${esc(STRINGS.languageWhyLabel)}">${esc(d.languageWhy||'')}</textarea>`,
-   advance:btn('flag-skip-languagewhy',STRINGS.flagSkip,'secondary')+btn('flag-next',STRINGS.flagNext)};
+   advance:btn('flag-skip-languagewhy',STRINGS.flagSkip,'ghost')+btn('flag-next',STRINGS.flagNext)};
  case 'selfExplain':qShown(d,'flag','selfExplain');
   return {title:STRINGS.selfExplainQ,
    body:`<textarea class="control" rows="2" data-flagfield="selfExplain" placeholder="${esc(STRINGS.selfExplainQ)}">${esc(d.selfExplain||'')}</textarea>`,
-   advance:btn('flag-skip-selfexplain',STRINGS.selfExplainSkip,'secondary')+btn('save-flag',STRINGS.flagSave)};
+   advance:btn('flag-skip-selfexplain',STRINGS.selfExplainSkip,'ghost')+btn('save-flag',STRINGS.flagSave)};
  default:return {title:'',body:'',advance:''}}}
 // Phase 4 item 6.2: Kiran's one-line nudge the first time the marks step is actually reached (not when
 // the flag sheet first opens, since marks may not be the first step, or may not be eligible at all for
@@ -2325,7 +2338,7 @@ function flagSheetHtml(){if(!S.flagOpen)return '';
  ${flagProgressDotsHtml(steps.length,idx)}
  ${marksRecapHtml(d)}
  <div class="field"><label>${esc(title)}</label>${body}</div>
- <div class="row between" style="margin-top:6px">${idx>0?btn('flag-back',STRINGS.flagBack,'secondary'):'<span></span>'}
+ <div class="row between" style="margin-top:6px">${idx>0?btn('flag-back',STRINGS.flagBack,'ghost'):'<span></span>'}
  <div class="row">${advance}
  ${flagCanSave(d)&&key!=='selfExplain'?btn('save-flag',STRINGS.flagSave,idx===steps.length-1?'':'secondary'):''}
  </div></div>
@@ -2409,7 +2422,8 @@ function concernPatchField(field,value){S.concernDraft[field]=value;
  const step=cfg.steps[S.concernStepIndex];if(!step)return;
  const advanceBtn=document.querySelector('[data-action="concern-advance"]');if(!advanceBtn)return;
  const hasValue=concernStepHasValue(step,S.concernDraft),canSkip=concernCanSkipStep(S.concernBranch,step.key,S.concernDraft);
- advanceBtn.disabled=!(hasValue||canSkip);advanceBtn.textContent=hasValue?STRINGS.concernContinue:STRINGS.concernSkipQuestion}
+ advanceBtn.disabled=!(hasValue||canSkip);advanceBtn.textContent=hasValue?STRINGS.concernContinue:STRINGS.concernSkipQuestion;
+ advanceBtn.classList.toggle('ghost',!hasValue);advanceBtn.classList.toggle('secondary',false)}
 function concernGoToConfirm(){S.concernView='C';log('concern-view',{view:'C',branch:S.concernBranch});render()}
 // Advances past the current step (Continue, or Skip when concernCanSkipStep() allows it), moving to the
 // next step in the branch or straight to the confirm view once the branch's steps are done.
@@ -2452,8 +2466,8 @@ function screenConcern(){logScreenChange('concern-'+S.concernView+(S.concernBran
   return shell(`<div class="concern-wrap">
   ${body}
   <div class="row between" style="margin-top:18px">
-  ${idx>0?btn('concern-back',STRINGS.concernBack,'secondary'):'<span></span>'}
-  ${btn('concern-advance',hasValue?STRINGS.concernContinue:STRINGS.concernSkipQuestion,'',canContinue?'':'disabled')}
+  ${idx>0?btn('concern-back',STRINGS.concernBack,'ghost'):'<span></span>'}
+  ${btn('concern-advance',hasValue?STRINGS.concernContinue:STRINGS.concernSkipQuestion,hasValue?'':'ghost',canContinue?'':'disabled')}
   </div>
   </div>`,{phase:STRINGS.phaseConcern});
  }
