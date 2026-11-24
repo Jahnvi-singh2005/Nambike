@@ -7,7 +7,27 @@ which CLAUDE.md and the project's own rules say Claude Code must never write. St
 them.
 
 Also check `docs/PILOT_PROTOCOL.md`'s setup checklist and `backend/README.md`'s "Deploying for the study"
-before the first session.
+before the first session. Run `npm run check` (`tools/preflight.js`) any time -- it re-counts every
+placeholder below, grouped by section, and confirms the backend can actually start with your `.env`.
+
+## Three things that are not a text placeholder, but must be decided before a real pilot
+
+1. **Key setup, across separate Google Cloud projects.** Gemini's free-tier quota is per Google Cloud
+   project, not per API key -- two keys from the same project share one quota and the cascade (see
+   `backend/README.md`) adds no real capacity. Each key in `GEMINI_API_KEYS` must come from its own
+   project. One key means no cascade at all if it runs out mid-pilot; `npm run check` reports the key
+   count (never the keys themselves) so you can confirm this before a session.
+2. **The free-tier data note.** On Gemini's free tier, Google's terms allow using submitted prompts and
+   replies to improve its products, and human reviewers may read them; the terms also say not to submit
+   sensitive personal information. Your ethics approval and consent text need to cover this explicitly,
+   and testers should be told not to put real personal/sensitive information about themselves or others
+   into the prompts they write. A paid-tier project removes this concern if the budget allows it.
+3. **Blur was removed at the researcher's request (`POLISH_PROMPT.md` Part 4).** Replies, including ones
+   Gemini rates as medium or high harm, now display immediately -- there is no cover, reveal or skip step
+   of any kind left in the app. Confirm your ethics approval and consent text reflect this (an earlier
+   version of the consent language may have described replies as blurred/covered by default). The other
+   wellbeing protections are unchanged: the content warning on caste/religion/community concerns, Help and
+   leave reachable above Kiran at all times, the break reminder, and the check-in after a serious flag.
 
 ## Welcome screen (`STRINGS.welcomeLine1`)
 - **`welcomeLine1`**: one line introducing the research team ("who we are"). Keep it short, first-person
