@@ -224,6 +224,15 @@ test.describe('Phase 4 section 5: chat screen', () => {
     await page.click('[data-action="clear-chat"]');
     await page.click('[data-action="clear-chat-confirm"]');
     // Phase 6 Part 2: clear-chat-confirm now lands on Choose a concern first, not a fresh chat directly.
+    // Reaching it from the chat screen can leave more than one Kiran tip queued: the template
+    // walkthrough's target-based first step (its target, "Open templates", doesn't even exist on the
+    // concern screen) immediately followed by the level-1 intro once that's cleared. Esc advances past
+    // any tip regardless of target/button (KIRAN_SPEC), unlike dismissKiranIfAny/dismissAllKiranTips
+    // (which only click a bubble's own button) -- loop it until the whole queue is empty.
+    for (let i = 0; i < 5 && (await page.evaluate(() => !!S.kiranActive)); i++) {
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(150);
+    }
     await page.click('[data-action="concern-skip-flow"]');
     const result = await page.evaluate((oldId) => {
       const newId = S.activeChatId;
