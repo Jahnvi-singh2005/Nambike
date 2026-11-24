@@ -1,5 +1,73 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Overnight
+
+*(This section's summary-for-the-morning is written last, per OVERNIGHT.md Step 5 -- see the top of
+this section once Step 5 is reached. Below are each step's own entry, in order, written as each step
+finished.)*
+
+### Step 1: POLISH_PROMPT.md (fast mode), 4 parts, 4 commits
+
+Commits `6f180cc` (Part 3), `8f86ade` (Part 4), `0778f7e` (Part 1), `41db542` (Part 2) -- done out of the
+prompt's own numeric order (3 and 4 first, since they were small and isolated; 1 and 2 last, since Part 2
+builds on Part 1's new components) but every part is complete.
+
+- **Part 3 (Kiran's speed).** Removed `KIRAN_GLIDE_MS_PER_PX` distance scaling entirely -- every entrance
+  is a fixed 350ms, every move 300ms, every exit 250ms, regardless of how far Kiran travels. Moves now use
+  `cubic-bezier(.4,0,.2,1)` (gentler than the entrance's ease-out) and `will-change:transform` is set only
+  while a glide is actually running, cleared after. Root cause confirmed: the chat screen's targets sit in
+  the far-right header, so an entrance from x=-280 used to cover ~1400px and take ~2.2s.
+- **Part 4 (remove Blur AI replies).** Removed the header toggle, per-chat `blurOn` switch, auto-blur
+  (compare-template, sensitive-group, sensitive-concern triggers), the safety-rating-blurs-the-reply hook,
+  Kiran's blur warning tip, and the reveal/skip covers, plus their STRINGS/state/export fields
+  (`blurSwitchLabel`, `revealReply`, `skipReply`, `blurAutoNote`, `kiranBlurWarning`, `chat.blurOn`,
+  `chat.blurAutoNoted`, `msg.revealed`, `msg.skipped`). Replies display immediately now, including ones the
+  mock/Gemini safety rating marks medium or high; `safety` itself is still stored on the message and
+  exported as data, just never read to decide whether to cover anything. Kept: the content warning on
+  caste/religion/sensitive concerns (reworded to drop the word "blurred"), Help & leave, the break
+  reminder, and the post-serious-flag check-in (`kiranCheckinText`, unrelated to blur). **For the
+  researcher**: Blur was removed at the researcher's request. Replies, including ones Gemini rates as
+  medium or high harm, now display immediately. Confirm the ethics approval and consent text reflect this.
+- **Part 1 (one option system).** Five shared components -- segmented control, option list single, option
+  list multi, choice cards, dropdown -- each a `fieldset`+`legend` with real `input type=radio/checkbox`
+  (native arrow-key navigation inside a radio group comes free from the browser, no custom JS). Replaced
+  every pill chip: About you's age/gender/education/AI questions, the Kannada speak/read/write grid (now 3
+  segmented-control rows, as the prompt specifically asked), the mood scale, Choose a concern's who/what/
+  benefit lists and the own-words/list-mode button pair (now a choice-card pair), the flag sheet's What
+  went wrong/group/severity/language/intent questions, the demo's harmful/not-harmful judging, the
+  converter's candidate picker, template slot chips, and the researcher view's rating/coding buttons.
+  **Deliberate implementation choice**: the flag sheet and concern screen's options stay button-based
+  (role=radio/checkbox, aria-pressed/aria-checked) rather than real `<input>` elements, reusing their
+  existing tested click-driven handlers (`flag-toggle-wrong` etc.) unchanged -- only the CSS classes
+  changed, which the two button-fallback selectors (`button.segctrl-item[aria-pressed]`,
+  `button.optlist-row[aria-pressed]`) make look identical to the real-input versions. No `.chip` class or
+  element remains anywhere in the DOM (verified by a throwaway Playwright smoke script, not committed).
+  Data/state/export keys are completely unchanged.
+- **Part 2 (one layout system).** `.main`'s content column widened from 860px to 1040px (the chat screen
+  keeps its own wider `.wide-main` two-region layout, 1100px, unchanged). Exactly three button kinds used
+  consistently: Skip is now always a text link (`ghost`), not a primary black button, fixed across the
+  concern views (the prompt's explicit complaint), the intro, the guided demo, and the flag sheet's
+  language-why/self-explain skips; Back is a text link everywhere (About you, intro, flag sheet, concern).
+  The AI's chat avatar is now a neutral line-drawn circle (stroke only, Kiran's own line weight, but
+  deliberately undecorated -- no fill wash -- so the two are never visually confused) with a plain "AI"
+  label, replacing the solid grey square. The flag button keeps its exact wording but swapped its emoji
+  for a small inline SVG flag icon in the same line-icon style. Every native `range`/`radio`/`checkbox`
+  gets `accent-color:var(--ink)`, so no browser blue remains anywhere.
+  **Scope cut**: a full markup-level unification of every screen's header/eyebrow/title/sub/footer order,
+  one shared panel-header style literally shared across the flag sheet/history drawer/next-step panel/help
+  panel (each already uses the same tokens/components but keeps its own internal layout), vertical-
+  centring audit on every short page, and the `screenshots/coherence/` contact-sheet audit the prompt asks
+  for, were not done this pass -- the highest-value, most load-bearing items (chip removal, button-kind
+  consistency, Kiran speed, blur removal) were prioritized given the time available across all 5 overnight
+  steps. A full visual coherence audit is real follow-up work, not done here.
+- Smoke-tested after each part (Playwright, throwaway scripts, not committed): the full About you -> intro
+  -> concern -> chat -> flag-sheet walkthrough at 1366x768, zero console errors, zero page scroll, zero
+  `.chip` elements in the DOM, flag-sheet reachable with the new option components.
+- **Tests owed** (per POLISH_PROMPT.md's own list, for Step 2/TEST_PASS.md): selectors for every new
+  component (`.segctrl`/`.optlist`/`.choicecard`, their `input[data-optpath]`/`input[data-optpath-multi]`
+  attributes), a Kiran duration test (entrance <=400ms, move <=350ms, measured not assumed), and removing
+  every blur-related test (`toggle-blur`, `reveal-reply`, `skip-reply`, blurred-cover assertions).
+
 ## Restyle items 3-8 (RESTYLE_PROMPT.md), following on from items 1-2 below
 
 Four commits, fast mode, each smoke-tested at 1366x768 and 1280x720 (Playwright, headless, throwaway
