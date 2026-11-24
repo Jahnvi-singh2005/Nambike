@@ -353,6 +353,34 @@ fixed one real bug left over from the previous agent's interrupted edit: `screen
 which would have thrown a `ReferenceError` on every render of the chat screen. Playwright coverage for
 this part is deferred to the Tests pass at the end, same reasoning as every other Reflow part.
 
+### Part 7: Header
+
+`chatTopBar()`'s participant-facing nav is now exactly `nambike` · Templates · History · Finish · ⋯ menu,
+per the prompt. "New chat", "Clear chat" and "Help & leave" move from their own top-level links into the
+⋯ menu (`menu-pop`), alongside the existing Pause/Resume, Export data, the dev-only model-mode/safety
+controls, and Start over. "Offline prototype" (the badge), "Testing" (`STRINGS.phaseChat`, the phase
+label) and the session timer (`#chatTimerDisplay`) are now gated behind `isDevMode` in `chatTopBar()` --
+previously the phase label and timer always showed, dev mode or not. Timing itself is unaffected: the
+state (`chatElapsedSeconds()`, `tickChatTimer`) and the logged events are untouched, only the visible
+badge is hidden from a real tester.
+
+`topBar()` (welcome/about-you/intro/debrief/concern) is unchanged -- it never had Templates/History links
+to begin with, so the header-order instruction only applies to the chat screen.
+
+**"Withdraw a flag by ID"** in Help & leave is renamed **"Take back a flag"** (new strings
+`withdrawFlagTitle`/`withdrawFlagExplain`/`withdrawFlagBtn`, replacing hardcoded text that was outside
+STRINGS, per CLAUDE.md), with a short explanation of what it does and that it does not remove the flag
+from any copy already exported. The underlying function (`withdraw-by-id`, `f.status='withdrawn'`,
+`log('withdraw-by-id', ...)`) is untouched -- only the label and the added explanatory line are new.
+
+**Pre-existing debt noted, not fixed this pass**: `helpPanel()`'s "Study contact"/"Support"/"Close" and
+`startOverPanelHtml()`/`clearChatConfirmHtml()`'s surrounding markup still mix a few hardcoded English
+strings in with STRINGS-driven ones (from before this Reflow); only the strings this part actually
+touched were moved into STRINGS, to keep the diff for this part reviewable.
+
+**Tests**: `node --test tests/unit/*.test.js` (61/61) stays green. Playwright coverage for the header
+reorder is deferred to the Tests pass at the end, same reasoning as the other parts.
+
 ## Overnight
 
 ### Summary for the morning (read this first)

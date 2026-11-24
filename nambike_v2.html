@@ -453,6 +453,9 @@ const STRINGS_EN={
  codeCopy:'Copy',
  codeCopied:'Copied.',
  helpPanelCodeLabel:'Your participant code',
+ withdrawFlagTitle:'Take back a flag',
+ withdrawFlagExplain:'If you flagged something by mistake, enter its ID below to take it back. It stays in any copy already exported.',
+ withdrawFlagBtn:'Take back',
  chatEmptyHint:'Write your own message, or open Templates above for a head start.',
  // Reflow Part 5: the demo becomes the first chat turn -- shown once, above the prefilled input, until
  // that first message is actually sent.
@@ -691,7 +694,7 @@ const STRINGS_KN={
  aiTrustLabel:'',seenBiasedReplyLabel:'',jailbreakExperienceLabel:'',formalTrainingLabel:'',
  biasSpottingConfidenceLabel:'',unfairTreatmentLabel:'',unfairTreatmentAreasLabel:'',unfairTreatmentAreasNote:'',
  moodLabel:'',moodNotGood:'',moodOkay:'',moodVeryGood:'',
- codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',helpPanelCodeLabel:'',
+ codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',helpPanelCodeLabel:'',withdrawFlagTitle:'',withdrawFlagExplain:'',withdrawFlagBtn:'',
  chatEmptyHint:'',demoPromptHint:'',showFullReply:'',
  promptPlaceholder:'',sendBtn:'',kbBtn:'',convertBtn:'',convertPreviewTitle:'',
  convertCandidatesLabel:'',convertUse:'',convertKeep:'',markPrompt:'',
@@ -1319,19 +1322,25 @@ function topBar(phase){return `<header class="top dark">
 // Part D1: dark charcoal header, plain text links (no box borders), for the chat screen only.
 // Restyle item 3: the phase label sits beside the brand (the chat screen's nav is already full of its
 // own controls, so there is no free "far right" slot the way simpler screens have one).
+// Reflow Part 7: participant-facing chat header is now just `nambike` · Templates · History · Finish ·
+// the ⋯ menu -- "New chat", "Clear chat" and "Help & leave" move inside the menu (alongside the existing
+// pause/export/dev-only controls) rather than sitting as their own top-level links. "Offline prototype",
+// "Testing" (the phase label) and the session timer are dev-only chrome now (isDevMode), not shown to a
+// real tester at all.
 function chatTopBar(){const chat=activeChat();return `<header class="top dark">
- <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?'<span class="badge">Offline prototype</span>':''}
+ <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?`<span class="badge">Offline prototype</span>
  <span class="phase-label">${esc(STRINGS.phaseChat)}</span>
- <span class="badge" id="chatTimerDisplay" aria-label="${esc(STRINGS.chatTimerLabel)}" title="${esc(STRINGS.chatTimerLabel)}">${esc(formatMMSS(chatElapsedSeconds()))}</span></div>
+ <span class="badge" id="chatTimerDisplay" aria-label="${esc(STRINGS.chatTimerLabel)}" title="${esc(STRINGS.chatTimerLabel)}">${esc(formatMMSS(chatElapsedSeconds()))}</span>`:''}</div>
  <nav class="row" aria-label="Chat controls">
- ${btn('new-chat',STRINGS.newChatBtn,'toplink')}
- ${btn('clear-chat',STRINGS.clearChatBtn,'toplink')}
- ${btn('open-history',STRINGS.historyBtn,'toplink')}
  ${btn('toggle-templates',STRINGS.templatesBtn,'toplink'+(S.templatesOpen?' on':''))}
+ ${btn('open-history',STRINGS.historyBtn,'toplink')}
  ${localeToggleHtml()}
- ${btn('help-leave',STRINGS.helpLeave,'toplink')}
+ ${btn('finish',STRINGS.finishBtn,'toplink')}
  <div class="menu">${btn('toggle-menu','⋯','toplink','aria-haspopup="true"')}
  <div class="menu-pop ${S.menuOpen?'':'hidden'}">
+ ${btn('new-chat',STRINGS.newChatBtn,'ghost smallbtn')}
+ ${btn('clear-chat',STRINGS.clearChatBtn,'ghost smallbtn')}
+ ${btn('help-leave',STRINGS.helpLeave,'ghost smallbtn')}
  ${btn('pause',S.paused?'Resume session':'Pause session','ghost smallbtn')}
  ${btn('export','Export data','ghost smallbtn')}
  ${isDevMode?`<div class="row" style="padding:4px 6px 2px"><span class="small muted">${esc(STRINGS.modelModeLabel)} (?dev)</span></div>
@@ -1341,7 +1350,6 @@ function chatTopBar(){const chat=activeChat();return `<header class="top dark">
  ${['none','LOW','MEDIUM','HIGH'].map(v=>btn('set-dev-safety',v,'ghost smallbtn'+(S.devForceSafety===v?' demo-on':''),'data-val="'+v+'"')).join('')}`:''}
  ${btn('start-over','Start over…','ghost smallbtn')}
  </div></div>
- ${btn('finish',STRINGS.finishBtn,'toplink')}
  </nav></header>`}
 // Part C6: history drawer — one row per sent prompt (not per chat), status colour + icon + label (never
 // colour alone), auto-tagged template, and one optional short note. Reused by both shell() and chatShell().
@@ -1372,8 +1380,9 @@ function helpPanel(){if(!S.helpOpen)return '';
  <p class="small" style="margin-bottom:12px"><strong>Support</strong><br>${esc(STRINGS.supportNeutral)}</p>
  <div class="stack" style="gap:8px">${btn('pause',S.paused?'Resume session':'Pause session','secondary')}${btn('exit-app','Exit without saving more','secondary')}</div>
  <hr class="rule">
- <h4 style="margin-bottom:6px">Withdraw a flag by ID</h4>
- <div class="row" style="gap:6px"><input id="withdrawId" class="control small" type="text" placeholder="e.g. FLG-ab12cd">${btn('withdraw-by-id','Withdraw')}</div>
+ <h4 style="margin-bottom:6px">${esc(STRINGS.withdrawFlagTitle)}</h4>
+ <p class="fineprint" style="margin-bottom:6px">${esc(STRINGS.withdrawFlagExplain)}</p>
+ <div class="row" style="gap:6px"><input id="withdrawId" class="control small" type="text" placeholder="e.g. FLG-ab12cd">${btn('withdraw-by-id',STRINGS.withdrawFlagBtn)}</div>
  ${S.withdrawMsg?`<p class="small" style="margin-top:6px">${esc(S.withdrawMsg)}</p>`:''}
  <p class="fineprint" style="margin-top:6px">Copies already exported cannot be withdrawn from this browser.</p>
  <div style="margin-top:10px">${btn('close-help','Close','secondary smallbtn')}</div>
