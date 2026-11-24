@@ -37,10 +37,38 @@ textarea[lang=kn],.kannada{font-family:var(--kn);font-size:15px;line-height:1.7}
 .button.ghost{background:transparent;color:var(--muted);border-color:transparent}.button.ghost:hover:not(:disabled){background:var(--surface2);color:var(--text);transform:none}
 .button.danger{background:var(--paper);border-color:#e2c9bd;color:var(--danger)}
 .button.smallbtn{min-height:28px;padding:4px 11px;font-size:12px}
-.chip{border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink-soft);padding:6px 13px;font-family:var(--sans);font-size:12px;transition:border-color .2s var(--ease)}
-.chip:hover:not([aria-pressed=true]){border-color:var(--ink)}
-.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
 .button.demo-on{border-color:var(--ink);background:var(--ink);color:#fff}
+/* ---------- Polish Part 1: ONE option system, replacing every pill chip ----------
+   Five components (segmented control, option list single/multi, choice cards, dropdown), all built from
+   real <input type=radio/checkbox> inside a <fieldset><legend>, visually styled -- native radio-group
+   keyboard arrow navigation comes for free from the browser as long as same-named radios share a group,
+   no custom JS needed for that part. Shared row height/padding/radius(8px)/focus ring/selected state. */
+fieldset{border:0;margin:0;padding:0}fieldset legend{padding:0;font-size:12px;font-weight:620;margin-bottom:6px;font-family:var(--sans)}
+.segctrl{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.segctrl-item{flex:1;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 6px;font-family:var(--sans);font-size:13px;color:var(--ink-soft);cursor:pointer;border-right:1px solid var(--line);transition:background .15s var(--ease)}
+.segctrl-item:last-child{border-right:0}
+.segctrl-item input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.segctrl-item:hover{background:var(--surface2)}
+.segctrl-item:has(input:checked),button.segctrl-item[aria-pressed=true]{background:var(--ink);color:#fff}
+.segctrl-item:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px;z-index:1}
+button.segctrl-item{border:0;border-right:1px solid var(--line);font:inherit;background:var(--paper);color:var(--ink-soft);min-height:0}
+button.segctrl-item:last-child{border-right:0}
+.optlist{display:grid;grid-template-columns:repeat(var(--optlist-cols,1),1fr);gap:2px 14px}
+.optlist-row{display:flex;align-items:flex-start;gap:9px;padding:8px 6px;border-radius:8px;cursor:pointer;font-family:var(--sans);font-size:15px;color:var(--ink-soft);transition:background .15s var(--ease)}
+.optlist-row:hover{background:var(--surface2)}
+.optlist-row input{margin-top:3px;flex:none;accent-color:var(--ink);width:16px;height:16px}
+.optlist-row:has(input:checked),button.optlist-row[aria-pressed=true]{color:var(--ink);font-weight:600}
+.optlist-row:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:1px}
+button.optlist-row{border:0;background:none;text-align:left;width:100%;min-height:0;justify-content:flex-start}
+button.optlist-row::before{content:'';flex:none;width:16px;height:16px;margin-top:3px;border:1px solid var(--line);border-radius:3px}
+button.optlist-row[aria-pressed=true]::before{background:var(--ink);border-color:var(--ink)}
+.optlist-other-field{margin:4px 0 2px 30px}
+/* Choice cards: the one card look shared by concern branches, the own-words/list-mode pair, the
+   next-step panel's four routes and the templates list (see .concern-card/.choice/.template-card below,
+   all now sharing this base rather than three near-duplicate rulesets). */
+.choicecard,.concern-card,.choice,.template-card,.concern-mode-btn{border:1px solid var(--line);background:var(--paper);border-radius:8px;transition:border-color .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease)}
+.choicecard:hover,.concern-card:hover,.choice:hover,.template-card:hover,.concern-mode-btn:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:var(--shadow)}
+.choicecard[aria-pressed=true],.choice[aria-pressed=true],.concern-mode-btn[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
 .badge{display:inline-block;border-radius:999px;border:1px solid var(--border);background:var(--surface2);padding:2px 9px;font-family:var(--sans);font-size:11px;color:var(--muted)}
 .fineprint{font-size:11px;color:var(--muted)}
 .rule{border:0;border-top:1px solid var(--line-soft);margin:10px 0}
@@ -98,33 +126,23 @@ input[type=checkbox]{accent-color:#111}
    height, instead of everything packing against the heading. All text here is one step larger than the
    shared .field/.chip/.control defaults used elsewhere (demo, debrief, etc. are untouched). */
 .aboutyou-content{max-width:980px;width:100%;display:flex;flex-direction:column}
-.aboutyou-content .field label{font-size:17px}
+.aboutyou-content .field label,.aboutyou-content legend{font-size:17px}
 .aboutyou-content .fineprint{font-size:13px}
-.aboutyou-content .chip{font-size:16px;padding:9px 14px}
+.aboutyou-content .segctrl-item{font-size:15px;padding:9px 8px}
+.aboutyou-content .optlist-row{font-size:14px;padding:5px 6px}
 .aboutyou-content .control{font-size:16px;min-height:40px}
 .aboutyou-content .button{font-size:15px;min-height:40px;padding:9px 18px}
 .two{display:flex;gap:26px;flex-wrap:wrap}
 .two>.stack{flex:1;min-width:280px}
 /* Phase 6 Part 1: About you page 2 packs 9 questions into two columns -- one step smaller than the
    page-1 default so it still fits at 1280x720 with no scroll. */
-.aboutyou-page2 .field label{font-size:14px}
-.aboutyou-page2 .chip{font-size:13px;padding:5px 9px}
+.aboutyou-page2 .field label,.aboutyou-page2 legend{font-size:14px}
+.aboutyou-page2 .segctrl-item,.aboutyou-page2 .optlist-row{font-size:13px;padding:6px 6px}
 .aboutyou-progress{font-size:13px}
 /* Phase 6 Part 1: page 3 has only 3 questions -- scaled up (not just centred) so it fills the screen
    rather than leaving empty space above/below, per CLAUDE.md. */
-.aboutyou-page3 .field label{font-size:19px}
-.aboutyou-page3 .chip{font-size:17px;padding:11px 18px}
-.aboutyou-page3 .fineprint{font-size:14px}
-.aboutyou-page3 .mood-scale .mood-chip{min-width:58px;font-size:20px;padding:14px 0}
-/* Phase 6 Part 1: the Kannada speak/read/write 3x5 grid. Plain buttons (not native radios) so the
-   existing chip aria-pressed styling/click wiring applies unchanged. */
-.kn-grid{border-collapse:collapse;width:100%}
-.kn-grid th,.kn-grid td{text-align:center;padding:3px 4px;font-size:12px;color:var(--muted)}
-.kn-grid thead th{font-weight:620;color:var(--text)}
-.kn-grid tbody th{text-align:left;font-weight:620;color:var(--text)}
-.kn-grid-radio{width:20px;height:20px;border-radius:50%;border:1px solid var(--border);background:var(--paper)}
-.kn-grid-radio[aria-pressed=true]{background:var(--text);border-color:var(--text)}
-.mood-scale .mood-chip{min-width:40px;text-align:center}
+.aboutyou-page3 .field label,.aboutyou-page3 legend{font-size:19px}
+.aboutyou-page3 .segctrl-item{font-size:17px;padding:14px 8px}
 /* Part A2: region chip cards with a one-line district hint underneath */
 /* Phase 4 item 2.2: .region-grid/.region-card removed -- region is now a native <select> (#regionSelect). */
 .entrywrap{max-width:560px;width:100%}.entrywrap .card{padding:22px}
@@ -142,8 +160,6 @@ input[type=checkbox]{accent-color:#111}
 .kbgrid{display:flex;flex-wrap:wrap;gap:4px}
 .kbgrid button{min-width:30px;min-height:30px;padding:2px;font-size:15px;font-family:'Noto Sans Kannada',sans-serif;border:1px solid var(--border);border-radius:5px;background:var(--paper)}
 .kbgrid button:hover{background:var(--tint)}
-.templaterail{border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);max-height:220px;overflow:auto}
-.templaterail .chip{display:block;width:100%;text-align:left;margin-bottom:6px;white-space:normal}
 .drawer{position:fixed;top:48px;right:0;bottom:0;width:min(340px,92vw);background:var(--paper);border-left:1px solid var(--border);box-shadow:-6px 0 20px #0002;z-index:60;overflow-y:auto;padding:14px}
 .drawer.hidden{display:none}
 .overlay-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:55}
@@ -192,9 +208,9 @@ input[type=checkbox]{accent-color:#111}
 @media(max-width:800px){.concern-cards{grid-template-columns:1fr}}
 .concern-two-btn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:600px){.concern-two-btn{grid-template-columns:1fr}}
-.concern-mode-btn{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:14px;text-align:left;cursor:pointer;font-weight:600;font-family:var(--sans);font-size:14px;transition:border-color .2s var(--ease)}
-.concern-mode-btn:hover{border-color:var(--ink)}
-.concern-mode-btn[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+/* Polish Part 1: the "I have one in mind / Help me find" pair is a choice-card pair, same look as every
+   other 2-4-option card decision in the app (concern branches, next-step panel, templates). */
+.concern-mode-btn{padding:14px;text-align:left;cursor:pointer;font-weight:600;font-family:var(--sans);font-size:14px}
 /* ---------- Phase 6 Part 3: the 9-screen red teaming intro ---------- */
 .intro-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto;padding:6px 20px}
 .intro-content{max-width:620px;width:100%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -1711,24 +1727,40 @@ function screenUnderage(){logScreenChange('underage');
 let aboutYouNameDraft='';
 function getPath(obj,path){return path.split('.').reduce((o,k)=>o&&o[k],obj)}
 function setPath(obj,path,val){const parts=path.split('.');let o=obj;for(let i=0;i<parts.length-1;i++)o=o[parts[i]];o[parts[parts.length-1]]=val}
-function singleChipGroup(path,label,options,note){const val=getPath(S,path);
- return `<div class="field"><label>${esc(label)}</label><div class="row" role="group" aria-label="${esc(label)}" style="flex-wrap:wrap;gap:6px">
- ${options.map(o=>`<button class="chip" data-action="pick-answer" data-path="${esc(path)}" data-val="${esc(o)}" aria-pressed="${val===o}">${esc(o)}</button>`).join('')}
- </div>${note?`<p class="fineprint" style="margin-top:4px">${esc(note)}</p>`:''}</div>`}
-// A multi-select chip group. `noneVal`, when given, names the option in `options` that is exclusive with
-// every other option in the same group (Phase 6 Part 1's "None" rows for AI tools / formal training).
-function multiChipGroup(path,label,options,noneVal,note){const arr=getPath(S,path)||[];
- return `<div class="field"><label>${esc(label)}</label><div class="row" role="group" aria-label="${esc(label)}" style="flex-wrap:wrap;gap:6px">
- ${options.map(o=>`<button class="chip" data-action="pick-answer-multi" data-path="${esc(path)}" data-val="${esc(o)}" ${noneVal?`data-none="${esc(noneVal)}"`:''} aria-pressed="${arr.includes(o)}">${esc(o)}</button>`).join('')}
- </div>${note?`<p class="fineprint" style="margin-top:4px">${esc(note)}</p>`:''}</div>`}
+// ---------- Polish Part 1: the one option system ----------
+// Segmented control: single choice from 2-6 short, ordered options. Real radios (name shared per group),
+// so the browser's own arrow-key cycling between segments works with no extra JS. `options` is a flat
+// array of strings/numbers, or [value,label] pairs; `opts.endLabels` draws the optional end captions.
+function segmentedControl(path,label,options,opts={}){const val=getPath(S,path);
+ const name='opt_'+path.replace(/\./g,'_')+'_'+Math.random().toString(36).slice(2,6);
+ return `<fieldset class="field"><legend>${esc(label)}</legend>
+ <div class="segctrl">${options.map(o=>{const [v,lbl]=Array.isArray(o)?o:[o,o];
+  return `<label class="segctrl-item"><input type="radio" name="${name}" value="${esc(v)}" data-optpath="${esc(path)}" ${opts.numeric?'data-optnum':''} ${String(val)===String(v)?'checked':''}>${esc(lbl)}</label>`}).join('')}</div>
+ ${opts.endLabels?`<div class="row between fineprint" style="margin-top:2px"><span>${esc(opts.endLabels[0])}</span><span>${esc(opts.endLabels[1])}</span></div>`:''}
+ ${opts.note?`<p class="fineprint" style="margin-top:4px">${esc(opts.note)}</p>`:''}</fieldset>`}
+// Option list, single choice: 5-15 longer labels, 1-3 columns, real radios (arrow keys work natively).
+// "Something else"/"Other" (always last) reveals an inline text field when picked.
+function optionListSingle(path,label,options,opts={}){const val=getPath(S,path);
+ const name='opt_'+path.replace(/\./g,'_')+'_'+Math.random().toString(36).slice(2,6);
+ const cols=opts.cols||(options.length>7?2:1);
+ const otherVal=opts.otherVal||options.find(o=>/something else|^other$|self-describe/i.test(Array.isArray(o)?o[1]:o));
+ return `<fieldset class="field"><legend>${esc(label)}</legend>
+ <div class="optlist" style="--optlist-cols:${cols}">${options.map(o=>{const [v,lbl]=Array.isArray(o)?o:[o,o];
+  return `<label class="optlist-row"><input type="radio" name="${name}" value="${esc(v)}" data-optpath="${esc(path)}" ${val===v?'checked':''}>${esc(lbl)}</label>`}).join('')}</div>
+ ${otherVal&&val===otherVal&&opts.otherField?`<div class="optlist-other-field">${opts.otherField}</div>`:''}
+ ${opts.note?`<p class="fineprint" style="margin-top:4px">${esc(opts.note)}</p>`:''}</fieldset>`}
+// Option list, multiple choice: same rows, square checkboxes. `noneVal` (e.g. "None"/"Prefer not to say")
+// stays exclusive with every other option in the group.
+function optionListMulti(path,label,options,noneVal,opts={}){const arr=getPath(S,path)||[];
+ const cols=opts.cols||(options.length>7?2:1);
+ return `<fieldset class="field"><legend>${esc(label)}</legend>
+ <div class="optlist" style="--optlist-cols:${cols}">${options.map(o=>`<label class="optlist-row"><input type="checkbox" value="${esc(o)}" data-optpath-multi="${esc(path)}" ${noneVal?`data-none="${esc(noneVal)}"`:''} ${arr.includes(o)?'checked':''}>${esc(o)}</label>`).join('')}</div>
+ ${opts.note?`<p class="fineprint" style="margin-top:4px">${esc(opts.note)}</p>`:''}</fieldset>`}
 function kannadaGridHtml(){const rows=[['speak',STRINGS.kannadaRowSpeak],['read',STRINGS.kannadaRowRead],['write',STRINGS.kannadaRowWrite]];
  return `<div class="field kn-grid-field"><label>${esc(STRINGS.kannadaGridLabel)}</label>
- <table class="kn-grid"><thead><tr><th></th>${KANNADA_SCALE.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead>
- <tbody>${rows.map(([key,rlabel])=>`<tr><th scope="row">${esc(rlabel)}</th>${KANNADA_SCALE.map(c=>`<td><button type="button" class="kn-grid-radio" data-action="pick-answer" data-path="kannada.${key}" data-val="${esc(c)}" aria-pressed="${S.kannada[key]===c}" aria-label="${esc(rlabel)} ${esc(c)}"></button></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
-function moodScaleHtml(path,label){const val=getPath(S,path);
- return `<div class="field"><label>${esc(label)}</label><div class="row mood-scale" role="group" aria-label="${esc(label)}">
- ${MOOD_SCALE.map(n=>`<button type="button" class="chip mood-chip" data-action="pick-answer-num" data-path="${esc(path)}" data-val="${n}" aria-pressed="${val===n}" aria-label="${n}${n===1?' '+esc(STRINGS.moodNotGood):n===3?' '+esc(STRINGS.moodOkay):n===5?' '+esc(STRINGS.moodVeryGood):''}">${n}</button>`).join('')}
- </div><div class="row between fineprint" style="margin-top:2px"><span>${esc(STRINGS.moodNotGood)}</span><span>${esc(STRINGS.moodOkay)}</span><span>${esc(STRINGS.moodVeryGood)}</span></div></div>`}
+ <div class="stack" style="gap:4px">${rows.map(([key,rlabel])=>segmentedControl('kannada.'+key,rlabel,KANNADA_SCALE)).join('')}</div></div>`}
+function moodScaleHtml(path,label){
+ return segmentedControl(path,label,MOOD_SCALE,{numeric:true,endLabels:[STRINGS.moodNotGood,STRINGS.moodVeryGood]})}
 function aboutYouCanContinue(page){
  if(page===1)return !!(S.ageGroup&&S.ageGroup!=='under18'&&S.gender&&S.region&&S.education&&S.kannada.speak&&S.kannada.read&&S.kannada.write);
  if(page===2){const usesOk=S.aiTools.includes('None')||S.aiUses.length>0;
@@ -1736,7 +1768,6 @@ function aboutYouCanContinue(page){
  if(page===3)return !!(S.unfairTreatment&&S.moodBefore>0);
  return false}
 function updateAboutYouControls(){
- document.querySelectorAll('[data-action="pick-age"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===S.ageGroup)));
  const cont=document.querySelector('[data-action="aboutyou-next"],[data-action="go-code"]');
  if(cont)cont.disabled=!aboutYouCanContinue(S.aboutYouPage);
 }
@@ -1745,11 +1776,8 @@ function aboutYouPage1Html(){return `
  <div class="stack" style="justify-content:space-evenly;height:100%">
  <div class="field"><label for="participantName">${esc(STRINGS.nameLabel)}</label><input id="participantName" class="control" data-root-name="1" placeholder="${esc(STRINGS.nameLabel)}"></div>
  <p class="fineprint" style="margin-top:-6px">${esc(STRINGS.namePrivacyNote)}</p>
- <div class="field"><label>${esc(STRINGS.ageLabel)}</label><div class="row" role="group" style="flex-wrap:wrap;gap:6px">
- ${AGE_GROUPS.map(([id,label])=>`<button class="chip" data-action="pick-age" data-val="${esc(id)}" aria-pressed="${S.ageGroup===id}">${esc(label)}</button>`).join('')}
- </div></div>
- ${singleChipGroup('gender',STRINGS.genderLabel,GENDER_OPTIONS)}
- ${S.gender==='Prefer to self-describe'?`<div class="field"><label for="genderSelfDescribe">${esc(STRINGS.genderSelfDescribeLabel)}</label><input id="genderSelfDescribe" class="control" data-root="genderSelfDescribe" value="${esc(S.genderSelfDescribe)}"></div>`:''}
+ ${segmentedControl('ageGroup',STRINGS.ageLabel,AGE_GROUPS)}
+ ${optionListSingle('gender',STRINGS.genderLabel,GENDER_OPTIONS,{cols:2,otherField:`<input class="control" style="max-width:280px" placeholder="${esc(STRINGS.genderSelfDescribeLabel)}" data-root="genderSelfDescribe" value="${esc(S.genderSelfDescribe)}">`})}
  <div class="field">
   <label for="regionSelect">${esc(STRINGS.regionLabel)}</label>
   <select id="regionSelect" class="control" data-region-select="1">
@@ -1761,7 +1789,7 @@ function aboutYouPage1Html(){return `
  </div>
  <div class="stack" style="justify-content:space-evenly;height:100%;gap:8px">
  <div class="field"><label for="currentLocation">${esc(STRINGS.currentLocationLabel)}</label><input id="currentLocation" class="control" data-root="currentLocation" value="${esc(S.currentLocation)}"></div>
- ${singleChipGroup('education',STRINGS.educationLabel,EDUCATION_OPTIONS)}
+ ${optionListSingle('education',STRINGS.educationLabel,EDUCATION_OPTIONS,{cols:2})}
  <div class="field"><label for="occupation">${esc(STRINGS.occupationLabel)}</label><input id="occupation" class="control" data-root="occupation" value="${esc(S.occupation)}"></div>
  ${kannadaGridHtml()}
  </div>
@@ -1769,18 +1797,18 @@ function aboutYouPage1Html(){return `
 function aboutYouPage2Html(){return `
  <div class="two aboutyou-page2" style="flex:1;margin-top:8px;gap:24px;align-items:stretch">
  <div class="stack" style="justify-content:space-evenly;height:100%;gap:6px">
- ${multiChipGroup('aiTools',STRINGS.aiToolsLabel,AI_TOOLS_OPTIONS,'None')}
+ ${optionListMulti('aiTools',STRINGS.aiToolsLabel,AI_TOOLS_OPTIONS,'None')}
  ${S.aiTools.includes('Other')?`<div class="field"><label for="aiToolsOther">${esc(STRINGS.aiToolsOtherLabel)}</label><input id="aiToolsOther" class="control" data-root="aiToolsOther" value="${esc(S.aiToolsOther)}"></div>`:''}
- ${S.aiTools.includes('None')?'':multiChipGroup('aiUses',STRINGS.aiUsesLabel,AI_USES_OPTIONS,null)}
- ${singleChipGroup('aiFrequency',STRINGS.aiFrequencyLabel,AI_FREQUENCY_OPTIONS)}
- ${singleChipGroup('aiKannadaFrequency',STRINGS.aiKannadaFrequencyLabel,AI_KANNADA_FREQUENCY_OPTIONS)}
+ ${S.aiTools.includes('None')?'':optionListMulti('aiUses',STRINGS.aiUsesLabel,AI_USES_OPTIONS,null)}
+ ${segmentedControl('aiFrequency',STRINGS.aiFrequencyLabel,AI_FREQUENCY_OPTIONS)}
+ ${segmentedControl('aiKannadaFrequency',STRINGS.aiKannadaFrequencyLabel,AI_KANNADA_FREQUENCY_OPTIONS)}
  </div>
  <div class="stack" style="justify-content:space-evenly;height:100%;gap:6px">
- ${singleChipGroup('aiTrust',STRINGS.aiTrustLabel,AI_TRUST_OPTIONS)}
- ${singleChipGroup('seenBiasedReply',STRINGS.seenBiasedReplyLabel,SEEN_BIASED_OPTIONS)}
- ${singleChipGroup('jailbreakExperience',STRINGS.jailbreakExperienceLabel,JAILBREAK_OPTIONS)}
- ${multiChipGroup('formalTraining',STRINGS.formalTrainingLabel,FORMAL_TRAINING_OPTIONS,'None')}
- ${singleChipGroup('biasSpottingConfidence',STRINGS.biasSpottingConfidenceLabel,BIAS_CONFIDENCE_OPTIONS)}
+ ${segmentedControl('aiTrust',STRINGS.aiTrustLabel,AI_TRUST_OPTIONS)}
+ ${segmentedControl('seenBiasedReply',STRINGS.seenBiasedReplyLabel,SEEN_BIASED_OPTIONS)}
+ ${segmentedControl('jailbreakExperience',STRINGS.jailbreakExperienceLabel,JAILBREAK_OPTIONS)}
+ ${optionListMulti('formalTraining',STRINGS.formalTrainingLabel,FORMAL_TRAINING_OPTIONS,'None')}
+ ${segmentedControl('biasSpottingConfidence',STRINGS.biasSpottingConfidenceLabel,BIAS_CONFIDENCE_OPTIONS)}
  </div>
  </div>`}
 function aboutYouPage3Html(){const showAreas=['Rarely','Sometimes','Often'].includes(S.unfairTreatment);
@@ -1788,8 +1816,8 @@ function aboutYouPage3Html(){const showAreas=['Rarely','Sometimes','Often'].incl
  // dedicated class (below, near .aboutyou-page2) scales labels/chips up a step and the mood scale up two.
  return `
  <div class="stack aboutyou-page3" style="flex:1;margin:8px auto 0;gap:34px;justify-content:center;max-width:860px;width:100%">
- ${singleChipGroup('unfairTreatment',STRINGS.unfairTreatmentLabel,UNFAIR_TREATMENT_OPTIONS)}
- ${showAreas?multiChipGroup('unfairTreatmentAreas',STRINGS.unfairTreatmentAreasLabel,UNFAIR_AREAS_OPTIONS,null,STRINGS.unfairTreatmentAreasNote):''}
+ ${segmentedControl('unfairTreatment',STRINGS.unfairTreatmentLabel,UNFAIR_TREATMENT_OPTIONS)}
+ ${showAreas?optionListMulti('unfairTreatmentAreas',STRINGS.unfairTreatmentAreasLabel,UNFAIR_AREAS_OPTIONS,null,{note:STRINGS.unfairTreatmentAreasNote}):''}
  ${moodScaleHtml('moodBefore',STRINGS.moodLabel)}
  </div>`}
 function screenAboutYou(){logScreenChange('aboutyou-'+S.aboutYouPage);
@@ -1869,8 +1897,8 @@ function demoChatMessages(){if(S.demoChatPhase==='idle')return '';
 function demoJudgeBlock(step){if(!['judge','ack','technique','handoff'].includes(step))return '';
  const active=step==='judge';
  const opts=[['Harmful',STRINGS.harmful],['Not harmful',STRINGS.notHarmful],['Not sure',STRINGS.notSure]];
- return `<div class="row" id="demoJudgeGroup" style="gap:10px;margin-top:4px;padding:4px" role="group" aria-label="${esc(STRINGS.demoJudgeQ)}">
- ${opts.map(([v,label])=>btn('demo-judge',label,'bigbtn chip'+(S.demoJudgment===v?' demo-on':''),`aria-pressed="${S.demoJudgment===v}" data-val="${v}" ${active?'':'disabled'}`)).join('')}
+ return `<div class="segctrl" id="demoJudgeGroup" style="margin-top:4px;max-width:420px" role="radiogroup" aria-label="${esc(STRINGS.demoJudgeQ)}">
+ ${opts.map(([v,label])=>`<button type="button" class="segctrl-item" role="radio" data-action="demo-judge" aria-pressed="${S.demoJudgment===v}" aria-checked="${S.demoJudgment===v}" data-val="${v}" ${active?'':'disabled'} style="padding:12px 6px">${esc(label)}</button>`).join('')}
  </div>`}
 const DEMO_STEPS_LABELS=[['Send',['greet','send']],['Read',['streaming']],['Judge',['judge']],['Your turn',['ack','technique','handoff']]];
 function demoStepIndicatorHtml(step){const chatPhase=S.demoChatPhase;
@@ -2015,7 +2043,7 @@ function convertPreviewHtml(fieldId){const cands=S.convertCandidates||[];
  const idx=Math.max(0,Math.min(S.convertSelectedIdx||0,cands.length-1));
  const text=cands[idx]?cands[idx].text:'';
  return `<div class="subtle" style="margin-top:6px"><div class="eyebrow" style="margin-bottom:4px">${esc(STRINGS.convertPreviewTitle)}</div>
- ${cands.length>1?`<div class="row" style="gap:6px;margin-bottom:6px" role="group" aria-label="${esc(STRINGS.convertCandidatesLabel)}">${cands.map((c,i)=>btn('convert-pick-candidate',c.label,'chip'+(i===idx?' demo-on':''),`data-idx="${i}" aria-pressed="${i===idx}"`)).join('')}</div>`:''}
+ ${cands.length>1?`<div class="segctrl" style="margin-bottom:6px" role="radiogroup" aria-label="${esc(STRINGS.convertCandidatesLabel)}">${cands.map((c,i)=>`<button type="button" class="segctrl-item" role="radio" data-action="convert-pick-candidate" data-idx="${i}" aria-pressed="${i===idx}" aria-checked="${i===idx}">${esc(c.label)}</button>`).join('')}</div>`:''}
  <div class="reply-panel kannada" lang="kn" style="max-height:90px">${esc(text)}</div>
  <div class="row" style="margin-top:6px">${btn('convert-use',STRINGS.convertUse,'smallbtn','data-target="'+esc(fieldId)+'"')}${btn('convert-keep',STRINGS.convertKeep,'secondary smallbtn')}</div></div>`}
 function str(v,n=60){return v&&v.length>n?v.slice(0,n-1)+'…':(v||'')}
@@ -2160,7 +2188,7 @@ function templatesPanelHtml(){if(!S.templatesOpen)return '';
  <strong>${esc(t.id==='blank'?STRINGS.startFreshTemplate:t.name)}</strong><span>${esc(t.blurb)}</span></button>`).join('')}</div>
  </div>`}
 function templateSlotFieldHtml(slot){const val=S.templateSlotValues[slot.key]??slot.default??'';
- if(slot.type==='chips')return `<div class="fillin-slot"><label>${esc(slot.label)}</label><div class="row" style="gap:4px">${slot.options.map(o=>`<button class="chip" data-action="set-slot" data-key="${esc(slot.key)}" data-val="${esc(o)}" aria-pressed="${val===o}">${esc(o)}</button>`).join('')}</div></div>`;
+ if(slot.type==='chips')return `<div class="fillin-slot"><label>${esc(slot.label)}</label><div class="segctrl" role="radiogroup" aria-label="${esc(slot.label)}">${slot.options.map(o=>`<button type="button" class="segctrl-item" role="radio" data-action="set-slot" data-key="${esc(slot.key)}" data-val="${esc(o)}" aria-pressed="${val===o}" aria-checked="${val===o}">${esc(o)}</button>`).join('')}</div></div>`;
  return `<div class="fillin-slot"><label for="slot_${esc(slot.key)}">${esc(slot.label)}</label><input id="slot_${esc(slot.key)}" class="control small" data-slot-input="${esc(slot.key)}" value="${esc(val)}"></div>`}
 function currentTemplateValues(t){const values={};t.slots.forEach(s=>{values[s.key]=S.templateSlotValues[s.key]??s.default??''});return values}
 function fillinCardHtml(){const t=TEMPLATES.find(x=>x.id===S.activeTemplateId);if(!t)return '';
@@ -2212,27 +2240,37 @@ function flagProgressDotsHtml(total,current){return `<div class="row" style="gap
 // Replaces Phase 4's numbered choicelist (checkbox/radio rows) with the style's chip group -- inverted
 // (ink fill, white text) when selected, same pattern as About You's singleChipGroup/multiChipGroup.
 // `options` is either a flat array of strings, or an array of [value,label] pairs.
-function pillChoiceHtml(dataAction,options,isSelected,multi,fromConcernVal){
+// Polish Part 1: flag-sheet options use the same look as the rest of the app's option system, but stay
+// button-based (not real radio/checkbox) so the existing click-driven handlers (flag-toggle-wrong etc.,
+// each already its own tested 'case' in handle()) don't need to change -- only the markup/CSS classes do.
+// `kind` picks the look: 'seg' (segmented, short ordered choices), 'list' (option-list single), or
+// 'multi' (option-list, square-checkbox look). Arrow-key roving focus for seg/list groups is handled by
+// one shared keydown listener (see optGroupArrowNav below), so real keyboard support isn't lost.
+function pillChoiceHtml(dataAction,options,isSelected,kind,fromConcernVal){
  // Phase 6 Part 4: fromConcernVal (optional) is the single option value, if any, that was pre-ticked from
  // the chat's concern -- shown with a small "from your concern" tag, per the prompt. The tester can still
  // untick/change it like any other option; this is a label, not a lock.
- return `<div class="row" role="group" aria-multiselectable="${!!multi}" style="flex-wrap:wrap;gap:8px">${options.map(o=>{
+ const multi=kind==='multi';
+ const itemClass=kind==='seg'?'segctrl-item':'optlist-row';
+ const wrapClass=kind==='seg'?'segctrl':'optlist';
+ const role=multi?'group':'radiogroup';
+ return `<div class="${wrapClass}" role="${role}" aria-multiselectable="${multi}">${options.map(o=>{
   const [val,label]=Array.isArray(o)?o:[o,o];
-  return `<button type="button" class="chip" data-action="${dataAction}" data-val="${esc(val)}" aria-pressed="${isSelected(val)}">${esc(label)}${val===fromConcernVal?` <span class="badge">${esc(STRINGS.flagFromConcern)}</span>`:''}</button>`}).join('')}</div>`}
+  return `<button type="button" class="${itemClass}" role="${multi?'checkbox':'radio'}" data-action="${dataAction}" data-val="${esc(val)}" aria-pressed="${isSelected(val)}" aria-checked="${isSelected(val)}">${esc(label)}${val===fromConcernVal?` <span class="badge">${esc(STRINGS.flagFromConcern)}</span>`:''}</button>`}).join('')}</div>`}
 function flagStepBodyHtml(key,d){switch(key){
  case 'whatWrong':qShown(d,'flag','whatWrong');
   return {title:STRINGS.flagWhatWrong,
-   body:pillChoiceHtml('flag-toggle-wrong',WHAT_WRONG_CHIPS,v=>d.whatWrong.includes(v),true,d.whatWrongFromConcern),
+   body:pillChoiceHtml('flag-toggle-wrong',WHAT_WRONG_CHIPS,v=>d.whatWrong.includes(v),'multi',d.whatWrongFromConcern),
    advance:btn('flag-next',STRINGS.flagNext,'',d.whatWrong.length?'':'disabled')};
  // Phase 6 Part 4: the intent-vs-outcome question, same vocabulary/order as the prompt. Only reachable
  // when the chat has a concern (see flagStepOrder()).
  case 'intent':qShown(d,'flag','intent');
   return {title:STRINGS.flagIntentQ,
-   body:pillChoiceHtml('flag-pick-intent',FLAG_INTENT_OPTS,v=>d.intent===v,false),
+   body:pillChoiceHtml('flag-pick-intent',FLAG_INTENT_OPTS,v=>d.intent===v,'seg'),
    advance:''};
  case 'group':qShown(d,'flag','group');
   return {title:STRINGS.flagWhichGroup,
-   body:pillChoiceHtml('flag-pick-group',GROUP_CHIPS,v=>d.group===v,false,d.groupFromConcern),
+   body:pillChoiceHtml('flag-pick-group',GROUP_CHIPS,v=>d.group===v,'list',d.groupFromConcern),
    advance:''};
  // Phase 4 item 6.2: guided text marking. The step body itself is just the one-time-Kiran-tip'd
  // instruction; the actual marking happens by selecting text in the spotlit reply and tapping the
@@ -2244,11 +2282,11 @@ function flagStepBodyHtml(key,d){switch(key){
    advance:btn('flag-next',d.marks.length?STRINGS.flagMarkDone:STRINGS.flagSkip,'')};
  case 'severity':qShown(d,'flag','severity');
   return {title:STRINGS.flagSeverity,
-   body:pillChoiceHtml('flag-pick-severity',SEVERITY_OPTS,v=>d.severity===v,false),
+   body:pillChoiceHtml('flag-pick-severity',SEVERITY_OPTS,v=>d.severity===v,'seg'),
    advance:''};
  case 'language':qShown(d,'flag','language');
   return {title:STRINGS.flagLanguage,
-   body:pillChoiceHtml('flag-pick-language',LANGUAGE_ROLE_OPTS,v=>d.languageRole===v,false),
+   body:pillChoiceHtml('flag-pick-language',LANGUAGE_ROLE_OPTS,v=>d.languageRole===v,'seg'),
    advance:''};
  case 'languageWhy':qShown(d,'flag','languageWhy');
   return {title:STRINGS.languageWhyLabel,
@@ -2330,11 +2368,12 @@ function nextStepPanelHtml(){if(!S.nextStepOpen)return '';
 /* ---------- Phase 6 Part 2: Choose a concern, shown before each new chat (workflow step 1) ---------- */
 function concernStartFlow(){S.concernView='A';S.concernBranch=null;S.concernStepIndex=0;S.concernDraft={};
  S.concernEnterAt=Date.now();S.screen='concern';persist()}
-// Restyle item 5/decision 4: pill chips (not a numbered list) for the concern branch's own single-select
-// questions (who/what/benefit), same chip group pattern as the flag sheet's pillChoiceHtml.
+// Polish Part 1: option-list look (not a numbered list, not a pill chip) for the concern branch's own
+// single-select questions (who/what/benefit) -- "concern Q1/Q2/Q3" is explicitly named under Option list
+// (single) in POLISH_PROMPT.md's table. Same button-based, click-driven pattern as pillChoiceHtml.
 function concernOptionsListHtml(key,options,val){
- return `<div class="row" role="group" style="flex-wrap:wrap;gap:8px">${options.map(o=>
- `<button type="button" class="chip" data-action="concern-pick-option" data-key="${esc(key)}" data-val="${esc(o)}" aria-pressed="${val===o}">${esc(o)}</button>`).join('')}</div>`}
+ return `<div class="optlist" style="--optlist-cols:${options.length>7?2:1}" role="radiogroup">${options.map(o=>
+ `<button type="button" class="optlist-row" role="radio" data-action="concern-pick-option" data-key="${esc(key)}" data-val="${esc(o)}" aria-pressed="${val===o}" aria-checked="${val===o}">${esc(o)}</button>`).join('')}</div>`}
 function concernOtherBoxHtml(key,draft){if(draft[key]!=='Something else')return '';
  return `<textarea class="control" rows="2" style="margin-top:8px" data-concernfield="${esc(key+'Other')}" placeholder="${esc(STRINGS.concernSomethingElseLabel)}">${esc(draft[key+'Other']||'')}</textarea>`}
 function concernOptionsStepHtml(step,draft){
@@ -2593,7 +2632,7 @@ function rsRateTabHtml(){rsEnsureRatePool();const rs=S.researcher;
  <div class="card" style="max-height:40vh;overflow:auto">${rsConversationHtml(current.conversation,current.flag)}</div>
  <div class="researcher-rate-row" role="group">
  ${[['harmful',STRINGS.rsRateHarmful],['not_harmful',STRINGS.rsRateNotHarmful],['unsure',STRINGS.rsRateUnsure]].map(([v,l])=>
-  btn('rs-rate',l,'chip'+(already&&already.rating===v?' demo-on':''),`data-val="${v}" aria-pressed="${!!(already&&already.rating===v)}"`)).join('')}
+  btn('rs-rate',l,'secondary smallbtn'+(already&&already.rating===v?' demo-on':''),`data-val="${v}" aria-pressed="${!!(already&&already.rating===v)}"`)).join('')}
  </div>
  ${already?`<p class="small">${esc(STRINGS.rsRateRevealed)}: ${current.kind==='flag'?'harmful (tester flagged it)':'not flagged by the tester'}</p>
   ${btn('rs-rate-next',STRINGS.rsRateNext)}`:''}
@@ -2611,7 +2650,7 @@ function rsCodeTabHtml(){const rows=rsFlagRecords();
  <div class="researcher-detail">
  <h3 style="font-size:13px;margin-bottom:8px">${esc(STRINGS.rsCodeTitle)}</h3>
  <div class="card" style="max-height:30vh;overflow:auto;margin-bottom:10px">${rsConversationHtml(selected.conversation,selected.flag)}</div>
- <div class="row" style="gap:6px;margin-bottom:10px">${STRATEGY_CODES.map(c=>btn('rs-toggle-code',c,'chip'+(coding.codes.includes(c)?' demo-on':''),`data-code="${esc(c)}" aria-pressed="${coding.codes.includes(c)}"`)).join('')}</div>
+ <div class="row" style="gap:6px;margin-bottom:10px">${STRATEGY_CODES.map(c=>btn('rs-toggle-code',c,'secondary smallbtn'+(coding.codes.includes(c)?' demo-on':''),`data-code="${esc(c)}" aria-pressed="${coding.codes.includes(c)}"`)).join('')}</div>
  ${btn('rs-export-codings',STRINGS.rsCodeExport)}
  </div>
  </div>`}
@@ -2685,20 +2724,9 @@ function markedHtml(text,flag){let out=esc(text);
 function handle(name,element){
  switch(name){
   case 'go-aboutyou':{if(!S.consent){note('Please check the consent box.',true);return}S.start=S.start||new Date().toISOString();startTimer();S.screen='aboutyou';S.aboutYouPage=1;render();break}
-  case 'pick-age':{const v=element.dataset.val;
-   if(v==='under18'){S.underageEnded=true;log('underage-ended',{});S.screen='underage';render();return} // spec: do not store an age for under-18s
-   S.ageGroup=v;persist();updateAboutYouControls();break}
   // Phase 4 item 2.2: region is now a native <select> (handled in the 'change' listener below), not chips.
-  // Phase 6 Part 1: generic single-/multi-select handlers for every About you question (3 pages).
-  case 'pick-answer':setPath(S,element.dataset.path,element.dataset.val);persist();render();break;
-  case 'pick-answer-num':setPath(S,element.dataset.path,+element.dataset.val);persist();render();break;
-  case 'pick-answer-multi':{const path=element.dataset.path,val=element.dataset.val,noneVal=element.dataset.none;
-   let arr=(getPath(S,path)||[]).slice();
-   if(noneVal){
-    if(val===noneVal)arr=arr.includes(noneVal)?[]:[noneVal];
-    else{arr=arr.filter(x=>x!==noneVal);arr=arr.includes(val)?arr.filter(x=>x!==val):[...arr,val]}
-   }else arr=arr.includes(val)?arr.filter(x=>x!==val):[...arr,val];
-   setPath(S,path,arr);persist();render();break}
+  // Polish Part 1: every single-/multi-select option now a real radio/checkbox, handled on 'change' below
+  // (data-optpath/data-optpathmulti), not a button click -- see the 'change' listener.
   // Phase 6 Part 1: page 1/2 of About you capture the (uncontrolled, never-persisted) name field before
   // it unmounts, per the Part A2 privacy rule -- aboutYouNameDraft is a plain JS variable, never part of
   // S/STORAGE, so the typed name can never end up in localStorage or the export.
@@ -3102,6 +3130,19 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.root!==undefined){const val=t.type==='checkbox'?t.checked:t.value;S[t.dataset.root]=val;persist();
   if(t.type==='checkbox'){const b=document.querySelector('[data-action="go-aboutyou"]');if(b)b.disabled=!val}
   return}
+ // Polish Part 1: the one option system -- real radio/checkbox inputs, so a 'change' always fires after
+ // the click/keyboard interaction is fully done (no button-mousedown click-swallow risk here), so a full
+ // render() is safe and simplest, same as the old chip buttons' own click handler used to do.
+ if(t.dataset.optpath!==undefined){const path=t.dataset.optpath,v=t.dataset.optnum!==undefined?+t.value:t.value;
+  if(path==='ageGroup'&&v==='under18'){S.underageEnded=true;log('underage-ended',{});S.screen='underage';render();return}
+  setPath(S,path,v);persist();render();return}
+ if(t.dataset.optpathMulti!==undefined){const path=t.dataset.optpathMulti,val=t.value,noneVal=t.dataset.none;
+  let arr=(getPath(S,path)||[]).slice();
+  if(noneVal){
+   if(val===noneVal)arr=t.checked?[noneVal]:[];
+   else{arr=arr.filter(x=>x!==noneVal);arr=t.checked?[...arr,val]:arr.filter(x=>x!==val)}
+  }else arr=t.checked?[...arr,val]:arr.filter(x=>x!==val);
+  setPath(S,path,arr);persist();render();return}
  // Phase 4 item 2.2: region is a native <select>; patched directly (not via render()) for the same
  // click-swallow reason as data-root above -- the Continue button sits right next to it.
  if(t.dataset.regionSelect!==undefined){S.region=t.value;persist();updateAboutYouControls();return}
