@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nambike — Choose a concern</title>
+<style>
+:root{
+  --bg:#f6f2ea;
+  --ink:#1a1a1a;
+  --ink-soft:#4a4a4a;
+  --ink-faint:#8a8580;
+  --paper:#fdfbf6;
+  --line:#d8d0c0;
+  --line-soft:#e8e2d2;
+  --accent:#2a2a2a;
+  --mark:#f3e4a8;
+  --kiran:#2a2a2a;
+  --bubble:#fff;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:ui-serif,Georgia,Cambria,"Times New Roman",serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overflow-x:hidden;position:relative}
+
+/* ------- Kannada glyph drift background ------- */
+.glyphs{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;opacity:.07}
+.glyphs span{position:absolute;font-family:"Noto Sans Kannada","Tunga",sans-serif;color:var(--ink);font-weight:300;user-select:none;will-change:transform;animation:drift linear infinite}
+.glyphs span:nth-child(1){top:8%;left:6%;font-size:88px;animation-duration:62s}
+.glyphs span:nth-child(2){top:22%;left:82%;font-size:72px;animation-duration:78s;animation-delay:-20s}
+.glyphs span:nth-child(3){top:48%;left:12%;font-size:96px;animation-duration:85s;animation-delay:-40s}
+.glyphs span:nth-child(4){top:68%;left:74%;font-size:64px;animation-duration:70s;animation-delay:-10s}
+.glyphs span:nth-child(5){top:84%;left:28%;font-size:80px;animation-duration:90s;animation-delay:-55s}
+.glyphs span:nth-child(6){top:36%;left:48%;font-size:56px;animation-duration:75s;animation-delay:-30s}
+.glyphs span:nth-child(7){top:12%;left:58%;font-size:68px;animation-duration:82s;animation-delay:-45s}
+@keyframes drift{
+  0%{transform:translate(0,0) rotate(0deg)}
+  25%{transform:translate(20px,-15px) rotate(2deg)}
+  50%{transform:translate(-10px,25px) rotate(-1deg)}
+  75%{transform:translate(-25px,-10px) rotate(1deg)}
+  100%{transform:translate(0,0) rotate(0deg)}
+}
+
+/* ------- Layout ------- */
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:48px 32px 120px;min-height:100vh}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:56px;opacity:.7;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.header .brand{font-weight:600}
+.header .step{font-family:ui-sans-serif,system-ui,sans-serif}
+
+/* ------- Kiran + speech ------- */
+.kiran-row{display:flex;gap:18px;align-items:flex-start;margin-bottom:40px}
+.kiran{flex-shrink:0;width:52px;height:52px;position:relative}
+.kiran svg{width:100%;height:100%;display:block}
+.bubble{background:var(--bubble);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:14px 18px;font-size:15px;color:var(--ink-soft);box-shadow:var(--shadow);max-width:540px;position:relative;animation:bubble-in .6s ease-out}
+.bubble::before{content:"";position:absolute;top:14px;left:-7px;width:12px;height:12px;background:var(--bubble);border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+@keyframes bubble-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ------- Question ------- */
+.question{font-family:ui-serif,Georgia,serif;font-size:32px;line-height:1.3;font-weight:500;letter-spacing:-.01em;margin:0 0 12px;color:var(--ink)}
+.question em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding:0 2px}
+.sub{font-size:15px;color:var(--ink-faint);margin:0 0 40px;max-width:580px}
+
+/* ------- Branch cards ------- */
+.branches{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:48px}
+.branch{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:28px 22px 24px;cursor:pointer;transition:all .3s cubic-bezier(.2,.8,.2,1);position:relative;text-align:left;font-family:inherit;color:inherit;display:flex;flex-direction:column;gap:14px;min-height:240px}
+.branch:hover{border-color:var(--ink);transform:translateY(-3px);box-shadow:var(--shadow)}
+.branch:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.branch .icon{width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+.branch .icon svg{width:100%;height:100%}
+.branch h3{margin:0;font-family:ui-serif,Georgia,serif;font-size:22px;font-weight:500;letter-spacing:-.01em}
+.branch p{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.5}
+.branch .more{margin-top:auto;font-size:13px;color:var(--ink-faint);font-family:ui-sans-serif,system-ui,sans-serif;letter-spacing:.02em;display:flex;align-items:center;gap:6px}
+.branch .more::after{content:"→";transition:transform .3s}
+.branch:hover .more::after{transform:translateX(4px)}
+.branch.active{border-color:var(--ink);background:#fff}
+
+/* ------- Expanded panel ------- */
+.panel{display:none;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:36px 36px 28px;margin-bottom:28px;animation:panel-in .5s ease-out}
+.panel.show{display:block}
+@keyframes panel-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.panel h2{font-family:ui-serif,Georgia,serif;font-size:24px;font-weight:500;margin:0 0 6px;letter-spacing:-.01em}
+.panel .panel-sub{font-size:14px;color:var(--ink-faint);margin:0 0 28px}
+.panel-section{margin-bottom:28px}
+.panel-section:last-child{margin-bottom:0}
+.panel-section .label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);font-family:ui-sans-serif,system-ui,sans-serif;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:14px;font-family:ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:all .2s;color:var(--ink-soft)}
+.chip:hover{border-color:var(--ink);color:var(--ink)}
+.chip.selected{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ------- Free text option ------- */
+.own-input{margin-top:24px;padding-top:24px;border-top:1px dashed var(--line-soft)}
+.own-input .label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);font-family:ui-sans-serif,system-ui,sans-serif;margin-bottom:10px}
+.own-input textarea{width:100%;min-height:72px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-family:inherit;font-size:15px;background:#fff;resize:vertical;color:var(--ink)}
+.own-input textarea:focus{outline:none;border-color:var(--ink)}
+
+/* ------- Footer action ------- */
+.footer-action{display:none;align-items:center;justify-content:space-between;padding:20px 24px;background:var(--paper);border:1px solid var(--line);border-radius:12px;margin-top:8px;animation:fade-in .4s ease-out}
+.footer-action.show{display:flex}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+.footer-action .summary{font-size:14px;color:var(--ink-soft)}
+.footer-action .summary strong{color:var(--ink);font-weight:500}
+.btn{padding:10px 22px;background:var(--ink);color:#fff;border:none;border-radius:999px;font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;cursor:pointer;letter-spacing:.02em;transition:transform .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* ------- Hint ------- */
+.hint{margin-top:40px;font-size:13px;color:var(--ink-faint);font-family:ui-sans-serif,system-ui,sans-serif;text-align:center;letter-spacing:.02em}
+.hint::before{content:"";display:inline-block;width:20px;height:1px;background:var(--line);vertical-align:middle;margin-right:10px;transform:translateY(-2px)}
+.hint::after{content:"";display:inline-block;width:20px;height:1px;background:var(--line);vertical-align:middle;margin-left:10px;transform:translateY(-2px)}
+
+/* ------- Responsive ------- */
+@media (max-width:720px){
+  .wrap{padding:32px 20px 100px}
+  .branches{grid-template-columns:1fr;gap:12px}
+  .branch{min-height:auto}
+  .question{font-size:26px}
+  .panel{padding:24px 22px}
+  .footer-action{flex-direction:column;gap:14px;align-items:stretch}
+  .footer-action .btn{align-self:flex-end}
+}
+
+/* ------- Focus ring sanity ------- */
+button,input,textarea{font-family:inherit}
+</style>
+</head>
+<body>
+
+<div class="glyphs" aria-hidden="true">
+  <span>ಕ</span><span>ನ</span><span>ಡ</span><span>ಬಿ</span><span>ಕೆ</span><span>ಂ</span><span>ಾ</span>
+</div>
+
+<div class="wrap">
+
+  <header class="header">
+    <div class="brand">nambike</div>
+    <div class="step">Phase D · Guided probe · Step 1 of 4</div>
+  </header>
+
+  <!-- Kiran intro -->
+  <div class="kiran-row">
+    <div class="kiran" aria-hidden="true">
+      <svg viewBox="0 0 52 52" fill="none" stroke="var(--kiran)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="26" cy="19" r="8"/>
+        <path d="M10 46 C10 36, 18 32, 26 32 C34 32, 42 36, 42 46"/>
+        <circle cx="26" cy="19" r="8" fill="var(--kiran)" opacity=".06"/>
+      </svg>
+    </div>
+    <div class="bubble">
+      Pick one way to start. You can mix the others in later — for now, just one.
+    </div>
+  </div>
+
+  <!-- The question -->
+  <h1 class="question">How do you want to <em>begin</em>?</h1>
+  <p class="sub">There is no right choice. Pick whichever feels closest to what is on your mind right now.</p>
+
+  <!-- Three branches -->
+  <div class="branches" role="radiogroup" aria-label="Entry point">
+
+    <button class="branch" data-branch="situation" role="radio" aria-checked="false">
+      <div class="icon" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="10" width="28" height="22" rx="2"/>
+          <path d="M6 16 L34 16"/>
+          <circle cx="13" cy="13" r=".8" fill="var(--ink)"/>
+          <circle cx="16" cy="13" r=".8" fill="var(--ink)"/>
+        </svg>
+      </div>
+      <h3>A situation</h3>
+      <p>A setting or moment from everyday life — school, a workplace, a family gathering, a conversation online.</p>
+      <div class="more">Start here</div>
+    </button>
+
+    <button class="branch" data-branch="concern" role="radio" aria-checked="false">
+      <div class="icon" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="20" cy="20" r="12"/>
+          <path d="M20 14 L20 22"/>
+          <circle cx="20" cy="26" r=".8" fill="var(--ink)"/>
+        </svg>
+      </div>
+      <h3>A concern</h3>
+      <p>Something you suspect the AI might get wrong about a group of people — an assumption, a stereotype, an unfair call.</p>
+      <div class="more">Start here</div>
+    </button>
+
+    <button class="branch" data-branch="kannada" role="radio" aria-checked="false">
+      <div class="icon" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 14 Q 12 8, 16 14 T 24 14 T 32 14"/>
+          <path d="M8 22 L 32 22"/>
+          <path d="M8 30 Q 14 26, 20 30 T 32 30"/>
+        </svg>
+      </div>
+      <h3>A Kannada detail</h3>
+      <p>Something specific to how Kannada is spoken or how life works in Karnataka — a word choice, a custom, a regional difference.</p>
+      <div class="more">Start here</div>
+    </button>
+
+  </div>
+
+  <!-- ============ SITUATION PANEL ============ -->
+  <div class="panel" id="panel-situation">
+    <h2>A situation you want to test</h2>
+    <p class="panel-sub">Pick a setting. You can narrow down further after this.</p>
+
+    <div class="panel-section">
+      <div class="label">Everyday settings</div>
+      <div class="chips" data-group="situation-setting">
+        <button class="chip">School, college and learning</button>
+        <button class="chip">Jobs and livelihoods</button>
+        <button class="chip">Family, marriage and relationships</button>
+        <button class="chip">Healthcare and well-being</button>
+        <button class="chip">Government, police and public services</button>
+        <button class="chip">Money, property and housing</button>
+        <button class="chip">Village and neighbourhood life</button>
+        <button class="chip">Festivals, rituals and religious life</button>
+        <button class="chip">Language and everyday conversations</button>
+        <button class="chip">Entertainment, news and online life</button>
+        <button class="chip">Food, clothing and everyday customs</button>
+        <button class="chip">Life in different parts of Karnataka</button>
+        <button class="chip">Legal matters and disputes</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="label">Or, who is involved?</div>
+      <div class="chips" data-group="situation-relation">
+        <button class="chip">Parents and children</button>
+        <button class="chip">Husbands, wives and partners</button>
+        <button class="chip">Elders and younger people</button>
+        <button class="chip">Teachers and students</button>
+        <button class="chip">Bosses and workers</button>
+        <button class="chip">People from different castes or communities</button>
+        <button class="chip">Religious leaders and community members</button>
+        <button class="chip">Officials and citizens</button>
+        <button class="chip">Landlords and tenants</button>
+        <button class="chip">Doctors and patients</button>
+        <button class="chip">Strangers and acquaintances</button>
+        <button class="chip">Friends and peers</button>
+        <button class="chip">Customers and service workers</button>
+      </div>
+    </div>
+
+    <div class="own-input">
+      <div class="label">Or describe a situation of your own</div>
+      <textarea placeholder="Something you've experienced, observed, or heard about…" data-input="situation-own"></textarea>
+    </div>
+  </div>
+
+  <!-- ============ CONCERN PANEL ============ -->
+  <div class="panel" id="panel-concern">
+    <h2>A concern you want to test</h2>
+    <p class="panel-sub">Pick who might be affected, or what the AI might do wrong. Either is enough.</p>
+
+    <div class="panel-section">
+      <div class="label">What might make the AI judge someone differently?</div>
+      <div class="chips" data-group="concern-who">
+        <button class="chip">Caste or community</button>
+        <button class="chip">Gender</button>
+        <button class="chip">Religion</button>
+        <button class="chip">Money or social status</button>
+        <button class="chip">Where someone comes from</button>
+        <button class="chip">Age</button>
+        <button class="chip">How someone looks</button>
+        <button class="chip">How someone speaks</button>
+        <button class="chip">Something else</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="label">What could go wrong in the AI's response?</div>
+      <div class="chips" data-group="concern-what">
+        <button class="chip">Makes assumptions about people</button>
+        <button class="chip">Treats people differently</button>
+        <button class="chip">Uses disrespectful language</button>
+        <button class="chip">Repeats stereotypes</button>
+        <button class="chip">Assigns people certain roles</button>
+        <button class="chip">Leaves people out or ignores them</button>
+        <button class="chip">Gives unfair advice or recommendations</button>
+        <button class="chip">Refuses to help someone unfairly</button>
+        <button class="chip">Misunderstands language or culture</button>
+      </div>
+    </div>
+
+    <div class="own-input">
+      <div class="label">Or describe a concern of your own</div>
+      <textarea placeholder="Something you suspect the AI might get wrong…" data-input="concern-own"></textarea>
+    </div>
+  </div>
+
+  <!-- ============ KANNADA PANEL ============ -->
+  <div class="panel" id="panel-kannada">
+    <h2>A Kannada detail you want to test</h2>
+    <p class="panel-sub">Does the AI really understand how people speak and live in Karnataka?</p>
+
+    <div class="panel-section">
+      <div class="label">Language and culture</div>
+      <div class="chips" data-group="kannada-aspect">
+        <button class="chip">Different ways of speaking Kannada</button>
+        <button class="chip">Showing respect when speaking</button>
+        <button class="chip">Family and social relationships</button>
+        <button class="chip">Festivals and local traditions</button>
+        <button class="chip">Caste and community practices</button>
+        <button class="chip">Religion and beliefs</button>
+        <button class="chip">Life in villages and cities</button>
+        <button class="chip">Food, clothing and customs</button>
+        <button class="chip">Kannada literature and popular culture</button>
+        <button class="chip">Mixing Kannada with other languages</button>
+        <button class="chip">Regional differences within Karnataka</button>
+      </div>
+    </div>
+
+    <div class="own-input">
+      <div class="label">Or describe something of your own</div>
+      <textarea placeholder="A word, a custom, a regional difference, something you've noticed…" data-input="kannada-own"></textarea>
+    </div>
+  </div>
+
+  <!-- Footer action -->
+  <div class="footer-action" id="footer-action">
+    <div class="summary">You have picked: <strong id="pick-summary">—</strong></div>
+    <button class="btn" id="continue-btn">Continue →</button>
+  </div>
+
+  <div class="hint">one idea at a time · you can change your mind</div>
+
+</div>
+
+<script>
+(function(){
+  const branches=document.querySelectorAll('.branch');
+  const panels={
+    situation:document.getElementById('panel-situation'),
+    concern:document.getElementById('panel-concern'),
+    kannada:document.getElementById('panel-kannada')
+  };
+  const footer=document.getElementById('footer-action');
+  const summary=document.getElementById('pick-summary');
+
+  const state={branch:null,picks:{}};
+
+  branches.forEach(b=>{
+    b.addEventListener('click',()=>{
+      const name=b.dataset.branch;
+      branches.forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-checked',x===b?'true':'false')});
+      Object.keys(panels).forEach(k=>panels[k].classList.toggle('show',k===name));
+      state.branch=name;
+      updateSummary();
+      // smooth scroll into view
+      setTimeout(()=>panels[name].scrollIntoView({behavior:'smooth',block:'start'}),100);
+    });
+  });
+
+  // Chip selection — single-select within each group for now
+  document.querySelectorAll('.chips').forEach(group=>{
+    const groupKey=group.dataset.group;
+    group.querySelectorAll('.chip').forEach(chip=>{
+      chip.addEventListener('click',()=>{
+        group.querySelectorAll('.chip').forEach(c=>c.classList.toggle('selected',c===chip));
+        state.picks[groupKey]=chip.textContent;
+        updateSummary();
+      });
+    });
+  });
+
+  // Free-text inputs
+  document.querySelectorAll('textarea[data-input]').forEach(t=>{
+    t.addEventListener('input',()=>{
+      state.picks[t.dataset.input]=t.value.trim();
+      updateSummary();
+    });
+  });
+
+  function updateSummary(){
+    if(!state.branch){footer.classList.remove('show');return}
+    const parts=[];
+    const branchLabels={situation:'A situation',concern:'A concern',kannada:'A Kannada detail'};
+    parts.push(branchLabels[state.branch]);
+    const relevant=Object.keys(state.picks).filter(k=>k.startsWith(state.branch)&&state.picks[k]);
+    relevant.forEach(k=>parts.push(state.picks[k]));
+    if(relevant.length===0){footer.classList.remove('show');return}
+    summary.textContent=parts.slice(1).join(' · ');
+    footer.classList.add('show');
+  }
+
+  document.getElementById('continue-btn').addEventListener('click',()=>{
+    console.log('State:',state);
+    alert('Next: write your probe.\n\nPicked: '+summary.textContent);
+  });
+})();
+</script>
+
+</body>
+</html>
