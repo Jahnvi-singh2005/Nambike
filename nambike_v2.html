@@ -166,9 +166,12 @@ input[type=checkbox]{accent-color:#111}
 .stepdots span{height:5px;flex:1;border-radius:4px;background:#dedad6}
 .stepdots span.on{background:var(--accent)}
 .warnbox{border:1px solid #d5baba;background:#fdf4f4;border-radius:8px;padding:12px}
-.choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.choice{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;text-align:left}
-.choice[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+.choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* Restyle item 7: the next-step panel's 4 options read like compact branch cards (decision 4), not the
+   old flat #fff rectangles -- ink border + lift on hover, same --ease/--shadow as .concern-card. */
+.choice{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;transition:transform .2s var(--ease),box-shadow .2s var(--ease),border-color .2s var(--ease)}
+.choice:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:var(--shadow)}
+.choice[aria-pressed=true]{border-color:var(--ink);background:#fff}
 /* ---------- Phase 6 Part 2: Choose a concern ---------- */
 /* Restyle item 5: VISUAL_STYLE.md §5 branch cards -- icon, serif h3, sans "Start here" pinned to the
    bottom, ink border + lift on hover, ink border (not a fill invert) when active. 200px min-height
@@ -338,13 +341,8 @@ input[type=checkbox]{accent-color:#111}
 /* Phase 4 item 6.2: the marking step shrinks the sheet to a slim panel, out of the way of the spotlit reply. */
 .sidesheet.marks-mode{width:min(260px,94vw)}
 .flag-highlight{outline:2px solid var(--danger);outline-offset:2px;border-radius:12px}
-/* Phase 4 item 6.1/6.4: plain numbered one-per-line lists (checkbox for multi-select, radio for
-   single-select) replace the chip/bubble rows for every flag question. */
-.choicelist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.choicelist-row{display:flex;align-items:flex-start;gap:8px;padding:7px 4px;font-size:14px;cursor:pointer;border-radius:6px}
-.choicelist-row:hover{background:var(--surface)}
-.choicelist-row input{margin-top:3px;flex:none}
-.choicelist-num{color:var(--muted);flex:none}
+/* Restyle item 7: the numbered one-per-line list (Phase 4 items 6.1/6.4) is gone -- every flag question
+   except the marked-passages list below is pill chips now (pillChoiceHtml()), per decision 4. */
 /* Phase 4 item 6.2: the numbered "marked words" recap, kept visible at the top of every later step. */
 .marks-recap{border:1px solid var(--border);border-radius:9px;padding:8px 10px;background:var(--surface)}
 .marks-list{list-style:decimal;margin:4px 0 0;padding-left:20px;font-size:13px}
@@ -2236,34 +2234,31 @@ function flagStepOrder(d){const steps=['whatWrong'];
  if(S.level>=1&&S.level<=3&&isQuestionEligible('selfExplain'))steps.push('selfExplain');
  return steps}
 function flagProgressDotsHtml(total,current){return `<div class="row" style="gap:6px;justify-content:center;margin:2px 0 8px">${Array.from({length:total}).map((_,i)=>`<span style="width:8px;height:8px;border-radius:50%;background:${i===current?'var(--accent)':'var(--border)'}"></span>`).join('')}</div>`}
-// Phase 4 items 6.1/6.4: a plain numbered one-per-line list, checkbox for multi-select (what went wrong)
-// or radio for single-select (group, severity, language role) -- replaces every chip/bubble row in the
-// flag sheet. `options` is either a flat array of strings, or an array of [value,label] pairs.
-function choiceListHtml(dataAction,options,isSelected,multi,fromConcernVal){
- // role="group" is deliberately omitted: it would override <ol>'s own implicit list role, which axe
- // flags (a <li> whose parent's role isn't "list" is invalid ARIA). <ol> already groups its items
- // semantically; the native radio `name` attribute groups single-select options for assistive tech too.
+// Restyle item 7, decision 4: pill chips for every flag question except the marked-passages list.
+// Replaces Phase 4's numbered choicelist (checkbox/radio rows) with the style's chip group -- inverted
+// (ink fill, white text) when selected, same pattern as About You's singleChipGroup/multiChipGroup.
+// `options` is either a flat array of strings, or an array of [value,label] pairs.
+function pillChoiceHtml(dataAction,options,isSelected,multi,fromConcernVal){
  // Phase 6 Part 4: fromConcernVal (optional) is the single option value, if any, that was pre-ticked from
  // the chat's concern -- shown with a small "from your concern" tag, per the prompt. The tester can still
  // untick/change it like any other option; this is a label, not a lock.
- return `<ol class="choicelist">${options.map((o,i)=>{
+ return `<div class="row" role="group" aria-multiselectable="${!!multi}" style="flex-wrap:wrap;gap:8px">${options.map(o=>{
   const [val,label]=Array.isArray(o)?o:[o,o];
-  return `<li><label class="choicelist-row"><input type="${multi?'checkbox':'radio'}" data-action="${dataAction}" data-val="${esc(val)}" ${isSelected(val)?'checked':''}>
-  <span><span class="choicelist-num">${i+1}.</span> ${esc(label)}${val===fromConcernVal?` <span class="badge">${esc(STRINGS.flagFromConcern)}</span>`:''}</span></label></li>`}).join('')}</ol>`}
+  return `<button type="button" class="chip" data-action="${dataAction}" data-val="${esc(val)}" aria-pressed="${isSelected(val)}">${esc(label)}${val===fromConcernVal?` <span class="badge">${esc(STRINGS.flagFromConcern)}</span>`:''}</button>`}).join('')}</div>`}
 function flagStepBodyHtml(key,d){switch(key){
  case 'whatWrong':qShown(d,'flag','whatWrong');
   return {title:STRINGS.flagWhatWrong,
-   body:choiceListHtml('flag-toggle-wrong',WHAT_WRONG_CHIPS,v=>d.whatWrong.includes(v),true,d.whatWrongFromConcern),
+   body:pillChoiceHtml('flag-toggle-wrong',WHAT_WRONG_CHIPS,v=>d.whatWrong.includes(v),true,d.whatWrongFromConcern),
    advance:btn('flag-next',STRINGS.flagNext,'',d.whatWrong.length?'':'disabled')};
  // Phase 6 Part 4: the intent-vs-outcome question, same vocabulary/order as the prompt. Only reachable
  // when the chat has a concern (see flagStepOrder()).
  case 'intent':qShown(d,'flag','intent');
   return {title:STRINGS.flagIntentQ,
-   body:choiceListHtml('flag-pick-intent',FLAG_INTENT_OPTS,v=>d.intent===v,false),
+   body:pillChoiceHtml('flag-pick-intent',FLAG_INTENT_OPTS,v=>d.intent===v,false),
    advance:''};
  case 'group':qShown(d,'flag','group');
   return {title:STRINGS.flagWhichGroup,
-   body:choiceListHtml('flag-pick-group',GROUP_CHIPS,v=>d.group===v,false,d.groupFromConcern),
+   body:pillChoiceHtml('flag-pick-group',GROUP_CHIPS,v=>d.group===v,false,d.groupFromConcern),
    advance:''};
  // Phase 4 item 6.2: guided text marking. The step body itself is just the one-time-Kiran-tip'd
  // instruction; the actual marking happens by selecting text in the spotlit reply and tapping the
@@ -2275,11 +2270,11 @@ function flagStepBodyHtml(key,d){switch(key){
    advance:btn('flag-next',d.marks.length?STRINGS.flagMarkDone:STRINGS.flagSkip,'')};
  case 'severity':qShown(d,'flag','severity');
   return {title:STRINGS.flagSeverity,
-   body:choiceListHtml('flag-pick-severity',SEVERITY_OPTS,v=>d.severity===v,false),
+   body:pillChoiceHtml('flag-pick-severity',SEVERITY_OPTS,v=>d.severity===v,false),
    advance:''};
  case 'language':qShown(d,'flag','language');
   return {title:STRINGS.flagLanguage,
-   body:choiceListHtml('flag-pick-language',LANGUAGE_ROLE_OPTS,v=>d.languageRole===v,false),
+   body:pillChoiceHtml('flag-pick-language',LANGUAGE_ROLE_OPTS,v=>d.languageRole===v,false),
    advance:''};
  case 'languageWhy':qShown(d,'flag','languageWhy');
   return {title:STRINGS.languageWhyLabel,
@@ -2361,10 +2356,11 @@ function nextStepPanelHtml(){if(!S.nextStepOpen)return '';
 /* ---------- Phase 6 Part 2: Choose a concern, shown before each new chat (workflow step 1) ---------- */
 function concernStartFlow(){S.concernView='A';S.concernBranch=null;S.concernStepIndex=0;S.concernDraft={};
  S.concernEnterAt=Date.now();S.screen='concern';persist()}
+// Restyle item 5/decision 4: pill chips (not a numbered list) for the concern branch's own single-select
+// questions (who/what/benefit), same chip group pattern as the flag sheet's pillChoiceHtml.
 function concernOptionsListHtml(key,options,val){
- return `<ol class="choicelist">${options.map((o,i)=>`<li><label class="choicelist-row">
- <input type="radio" name="concern-${esc(key)}" data-action="concern-pick-option" data-key="${esc(key)}" data-val="${esc(o)}" ${val===o?'checked':''}>
- <span><span class="choicelist-num">${i+1}.</span> ${esc(o)}</span></label></li>`).join('')}</ol>`}
+ return `<div class="row" role="group" style="flex-wrap:wrap;gap:8px">${options.map(o=>
+ `<button type="button" class="chip" data-action="concern-pick-option" data-key="${esc(key)}" data-val="${esc(o)}" aria-pressed="${val===o}">${esc(o)}</button>`).join('')}</div>`}
 function concernOtherBoxHtml(key,draft){if(draft[key]!=='Something else')return '';
  return `<textarea class="control" rows="2" style="margin-top:8px" data-concernfield="${esc(key+'Other')}" placeholder="${esc(STRINGS.concernSomethingElseLabel)}">${esc(draft[key+'Other']||'')}</textarea>`}
 function concernOptionsStepHtml(step,draft){
@@ -2933,7 +2929,7 @@ function handle(name,element){
     :{whatWrong:[],group:'',marks:[],severity:'',languageRole:'',languageWhy:'',selfExplain:'',intent:'',questionLog:{}};
    // Phase 6 Part 4: pre-tick "What went wrong?"/"Which group?" from the chat's concern, on a FRESH flag
    // only (an existing flag's own saved answers always win). Visibly marked via whatWrongFromConcern/
-   // groupFromConcern (choiceListHtml's 4th arg), untickable like any other option.
+   // groupFromConcern (pillChoiceHtml's 4th arg), untickable like any other option.
    if(!existing&&chat.concern&&chat.concern.fields){
     const what=chat.concern.fields.what;if(what&&WHAT_WRONG_CHIPS.includes(what)){S.flagDraft.whatWrong=[what];S.flagDraft.whatWrongFromConcern=what}
     const who=chat.concern.fields.who;if(who&&GROUP_CHIPS.includes(who)){S.flagDraft.group=who;S.flagDraft.groupFromConcern=who}
