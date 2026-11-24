@@ -1,5 +1,75 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Restyle items 3-8 (RESTYLE_PROMPT.md), following on from items 1-2 below
+
+Four commits, fast mode, each smoke-tested at 1366x768 and 1280x720 (Playwright, headless, throwaway
+scripts not committed) with zero console errors and no page scroll anywhere touched.
+
+- **Item 3 (headers + welcome/about you/intro).** `topBar()`/`chatTopBar()` (via `shell()`/`chatShell()`)
+  and the screens that render their own header outside shell() (welcome, about you, underage, researcher)
+  all now show VISUAL_STYLE.md section 3's uppercase sans step/phase label on the right, via a new
+  `.phase-label` class and `STRINGS.phase*` keys. About you's existing "Page X of 3" now IS that label
+  (no duplicate text) rather than a separate muted span. The chat screen's nav has no free "far right"
+  slot (it is already full of New chat/Clear chat/History/Templates/Blur/Help/Menu/Finish), so its phase
+  label sits beside the brand instead of opposite the nav, a deliberate deviation from the skeleton's
+  exact layout to fit CLAUDE.md's no-scroll rule.
+- **Item 4 (guided demo).** No changes beyond item 3's header: the demo's chips, bigbtns, and judge
+  buttons already inherited item 1's token repoint correctly.
+- **Item 5 (Choose a concern).** View A's 3 `.concern-card`s are now real VISUAL_STYLE.md section 5 branch
+  cards: a line icon per branch (new `concernBranchIconSvg()`), serif h3, sans "Start here" pinned to the
+  bottom with an arrow that nudges 4px on hover, ink border plus a 3px lift on hover, ink border (not a
+  fill invert) when active, and the style's centred hint line underneath. Used 200px min-height, not the
+  style's 240px default, since 240px pushed the screen into scroll at 1280x720 once the header, h1, sub,
+  skip link and hint line are all accounted for.
+- **Item 7 (flag sheet + next-step panel).** Decision 4 ("pill chips everywhere ... applies to ... the
+  flag sheet including What went wrong?") replaces Phase 4's numbered checkbox/radio list
+  (`choiceListHtml`) with a chip group (`pillChoiceHtml`, ink fill when selected) for every flag question
+  except the marked-passages recap: what went wrong, which group, severity, language role, and the
+  intent-vs-outcome question. The "from your concern" pre-tick badge is unaffected, just renamed with the
+  function. Decision 4 also names "Choose a concern" for this treatment, so the branch's own who/what/
+  benefit single-select lists (`concernOptionsListHtml`) got the same chip conversion, not left as a
+  numbered list. The now-dead `.choicelist`/`.choicelist-row`/`.choicelist-num` CSS was removed. The
+  next-step panel's 4 cards got the warm-paper palette and an ink-border hover lift instead of a flat
+  `#fff` rectangle; they read as compact branch cards rather than literal chips, since 4 title+description
+  options don't fit either VISUAL_STYLE.md's "2-3 options -> branch card" or ">3 options -> chip" rule
+  exactly, and nothing in the style is sized for a title+description option otherwise.
+- **Items 6 and 8 (chat, help, debrief, researcher).** The prior "Night queue" entry below flagged that
+  item 1's blanket token repoint deliberately left several panels' own hardcoded `background:#fff` alone.
+  Repointed all of them to `var(--paper)` now: the history drawer, the header's menu popover, the help
+  panel, the review reminder, template cards, the flag sheet's own sidesheet container, history rows, the
+  flag button, the About You Kannada grid's radio buttons, the chat input's on-screen Kannada keyboard,
+  and the intro screens' card/Kannada-tile components. Left 3 backgrounds as literal white on purpose: the
+  next-step/concern branch cards' own "active" state (the style's section 5 says active is "ink border and
+  white background", not paper) and Kiran's speech bubble (decision 2's own explicit white bubble, already
+  done in item 2). No behaviour, flow, text, or data changed in any of items 3-8; this was a styling-only
+  pass per RESTYLE_PROMPT.md's hard rules.
+- Decisions 5 and 6 (keep "red teaming"/"jailbreak" wording as-is; marks stay neon `#fff200`, `--mark` for
+  heading highlights only) needed no action: neither was touched by items 1-2, and items 3-8 didn't touch
+  that wording or the marking colour either.
+
+**Conflicts between the prompt's decisions and the actual code, and how they were resolved:**
+- The chat header has no free slot for a phase label opposite its own controls (see item 3 above):
+  resolved by placing it beside the brand instead, rather than crowding or shrinking the existing links.
+- The concern branch cards' 240px style default didn't fit the no-scroll budget at 1280x720 with 3 cards:
+  resolved by using 200px, per RESTYLE_PROMPT.md's own hard rule that no-scroll wins over the style.
+- The next-step panel's 4 title+description options don't match either of VISUAL_STYLE.md's two option
+  patterns (branch cards at 2-3, chips above that): resolved by styling them as compact cards in the warm
+  palette, since the prompt names this panel under the pill-chip decision but its content (title plus a
+  one-line description) doesn't fit a chip.
+
+**Tests owed** (per FAST_MODE.md, none written this pass; builds on the "Night queue" entry's own list
+below, which is still outstanding):
+- Everything the Night queue entry already listed (jelly-letters canvas references, a no-scroll check
+  across every screen, a full visual diff).
+- New from items 3-8: any Playwright selector that still queries `.choicelist`/`.choicelist-row` in the
+  flag sheet or the concern branch's own option steps (now `.chip` buttons via `pillChoiceHtml`/
+  `concernOptionsListHtml`) will need updating; any selector asserting the old flat `.concern-card`/
+  `.choice` markup (now with icons, an `.more .arrow` span, and `role="radio"`/`aria-pressed` on the
+  concern cards) should be re-checked; a no-scroll Playwright check for the new `.phase-label` header row
+  on every screen at both required viewports.
+- A full visual QA pass of all 8 items together (this pass's own smoke checks were per-item, not a single
+  pass over the whole app).
+
 ## Night queue (unattended, ~1 hour): Task A done, Task B partial
 
 Carried out `NIGHT_QUEUE.md` unattended, per `FAST_MODE.md` except that `node backend/test.js` was run
