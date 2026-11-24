@@ -129,27 +129,21 @@ input[type=checkbox]{accent-color:#111}
    column is wider and the two sub-columns sit side by side (see .two below). */
 /* Phase 5 item 2: fills the screen top to bottom (align-items:stretch on .welcome-wrap for this screen,
    set inline, makes this stretch to the wrap's full height) and spreads its own rows evenly down that
-   height, instead of everything packing against the heading. All text here is one step larger than the
-   shared .field/.chip/.control defaults used elsewhere (demo, debrief, etc. are untouched). */
+   height, instead of everything packing against the heading.
+   Reflow Part 2: both About you screens (the single pre-session page and the post-debrief optional page)
+   now pack as many fields as the old 9-question page 2 did, so they share that denser sizing as the
+   default (no more "one step larger" page-1-only treatment -- there is no longer a short page-1). */
 .aboutyou-content{max-width:980px;width:100%;display:flex;flex-direction:column}
-.aboutyou-content .field label{font-size:17px}
-.aboutyou-content legend{font-size:17px;margin-bottom:4px}
-.aboutyou-content .fineprint{font-size:13px}
-.aboutyou-content .segctrl-item{font-size:15px;padding:7px 8px}
-.aboutyou-content .optlist-row{font-size:14px;padding:4px 6px}
-.aboutyou-content .control{font-size:16px;min-height:40px}
-.aboutyou-content .button{font-size:15px;min-height:40px;padding:9px 18px}
+.aboutyou-content .field label{font-size:14px}
+.aboutyou-content legend{font-size:14px;margin-bottom:4px}
+.aboutyou-content .fineprint{font-size:12px}
+.aboutyou-content .segctrl-item{font-size:13px;padding:6px 6px}
+.aboutyou-content .optlist-row{font-size:13px;padding:3px 6px}
+.aboutyou-content .control{font-size:14px;min-height:34px}
+.aboutyou-content .button{font-size:14px;min-height:36px;padding:8px 16px}
 .two{display:flex;gap:26px;flex-wrap:wrap}
 .two>.stack{flex:1;min-width:280px}
-/* Phase 6 Part 1: About you page 2 packs 9 questions into two columns -- one step smaller than the
-   page-1 default so it still fits at 1280x720 with no scroll. */
-.aboutyou-page2 .field label,.aboutyou-page2 legend{font-size:14px}
-.aboutyou-page2 .segctrl-item,.aboutyou-page2 .optlist-row{font-size:13px;padding:6px 6px}
 .aboutyou-progress{font-size:13px}
-/* Phase 6 Part 1: page 3 has only 3 questions -- scaled up (not just centred) so it fills the screen
-   rather than leaving empty space above/below, per CLAUDE.md. */
-.aboutyou-page3 .field label,.aboutyou-page3 legend{font-size:19px}
-.aboutyou-page3 .segctrl-item{font-size:17px;padding:14px 8px}
 /* Part A2: region chip cards with a one-line district hint underneath */
 /* Phase 4 item 2.2: .region-grid/.region-card removed -- region is now a native <select> (#regionSelect). */
 .entrywrap{max-width:560px;width:100%}.entrywrap .card{padding:22px}
@@ -419,9 +413,10 @@ const STRINGS_EN={
  regionSelectPlaceholder:'Choose one',
  regionHint:'We ask about growing up, not where you live now, since dialect follows upbringing.',
  aboutYouContinue:'Continue',
- // Phase 6 Part 1: About you split into 3 short pages, each gated and progress-labelled.
- aboutYouBack:'Back',aboutYouPageWord:'Page',aboutYouOfWord:'of',
- aboutYouPage2Title:'You and AI',aboutYouPage3Title:'Before we start',
+ // Reflow Part 2: About you is ONE page before the session now (was 3). A short optional second page,
+ // "A few more about you", moves after the debrief -- see aboutYouMoreTitle/aboutYouMoreSkip below.
+ aboutYouMoreTitle:'A few more about you (optional)',
+ aboutYouMoreSkip:'Skip, export without these',
  genderLabel:'Gender identity',genderSelfDescribeLabel:'Please describe (optional)',
  currentLocationLabel:'Current city or district (optional)',
  educationLabel:'Highest education',
@@ -699,7 +694,7 @@ const STRINGS_KN={
  brand:'',tagline:'',welcomeHeadline:'',welcomeLine1:'',welcomeLine2:'',welcomeLine3:'',consentCheck:'',
  welcomeBegin:'',devModelLabel:'',aboutYouTitle:'',nameLabel:'',namePrivacyNote:'',ageLabel:'',
  regionLabel:'',regionSelectPlaceholder:'',regionHint:'',aboutYouContinue:'',underageTitle:'',underageBody:'',
- aboutYouBack:'',aboutYouPageWord:'',aboutYouOfWord:'',aboutYouPage2Title:'',aboutYouPage3Title:'',
+ aboutYouMoreTitle:'',aboutYouMoreSkip:'',
  genderLabel:'',genderSelfDescribeLabel:'',currentLocationLabel:'',educationLabel:'',occupationLabel:'',
  kannadaGridLabel:'',kannadaRowSpeak:'',kannadaRowRead:'',kannadaRowWrite:'',
  aiToolsLabel:'',aiToolsOtherLabel:'',aiUsesLabel:'',aiFrequencyLabel:'',aiKannadaFrequencyLabel:'',
@@ -1174,10 +1169,11 @@ function transliterateCandidates(text){
 /* ---------- State ---------- */
 function blankState(){return {
  screen:'welcome',participant:'',modelName:'',consent:false,start:null,finish:null,
- // Part A2: about-you answers, now 3 pages (Phase 6 Part 1). aboutYouPage walks 1 -> 2 -> 3.
+ // Part A2: about-you answers. Reflow Part 2: one page before the session, one short optional page
+ // ('aboutyou-more') after the debrief -- no more aboutYouPage counter, both are full screens.
  // Phase 4 item 2.3: languagesHome removed entirely (was optional, implementer-suggested, not in the brief).
  ageGroup:'',region:'',underageEnded:false,codeCopied:false,
- aboutYouPage:1,gender:'',genderSelfDescribe:'',currentLocation:'',education:'',occupation:'',
+ gender:'',genderSelfDescribe:'',currentLocation:'',education:'',occupation:'',
  kannada:{speak:'',read:'',write:''},
  aiTools:[],aiToolsOther:'',aiUses:[],aiFrequency:'',aiKannadaFrequency:'',aiTrust:'',
  seenBiasedReply:'',jailbreakExperience:'',formalTraining:[],biasSpottingConfidence:'',
@@ -1495,18 +1491,28 @@ function kannadaGridHtml(){const rows=[['speak',STRINGS.kannadaRowSpeak],['read'
  <div class="stack" style="gap:4px">${rows.map(([key,rlabel])=>segmentedControl('kannada.'+key,rlabel,KANNADA_SCALE)).join('')}</div></div>`}
 function moodScaleHtml(path,label){
  return segmentedControl(path,label,MOOD_SCALE,{numeric:true,endLabels:[STRINGS.moodNotGood,STRINGS.moodVeryGood]})}
-function aboutYouCanContinue(page){
- if(page===1)return !!(S.ageGroup&&S.ageGroup!=='under18'&&S.gender&&S.region&&S.education&&S.kannada.speak&&S.kannada.read&&S.kannada.write);
- if(page===2){const usesOk=S.aiTools.includes('None')||S.aiUses.length>0;
-  return !!(S.aiTools.length>0&&usesOk&&S.aiFrequency&&S.aiKannadaFrequency&&S.aiTrust&&S.seenBiasedReply&&S.jailbreakExperience&&S.formalTraining.length>0&&S.biasSpottingConfidence)}
- if(page===3)return !!(S.unfairTreatment&&S.moodBefore>0);
- return false}
+// Reflow Part 2: About you is ONE page before the session (REFLOW_PROMPT.md's exact kept list: age group
+// with the under-18 stop, gender, where they grew up, Kannada speak/read/write, AI chatbot frequency,
+// AI-in-Kannada frequency, jailbreak experience, and "how are you feeling right now" (moodBefore)). Name
+// stays optional. Everything else (education, occupation, current city, AI tools, AI uses, trust, seen a
+// biased reply, formal training, bias-spotting confidence, unfair treatment + areas) moved to a short
+// optional page after the debrief -- see aboutYouMoreCanContinue()/screenAboutYouMore() below. No export
+// field was dropped: fields not answered on that later optional page simply stay at their blankState()
+// default ('' or []), which tests/export.schema.json and analysis/ already treat as valid.
+function aboutYouCanContinue(){
+ return !!(S.ageGroup&&S.ageGroup!=='under18'&&S.gender&&S.region&&S.kannada.speak&&S.kannada.read&&S.kannada.write
+  &&S.aiFrequency&&S.aiKannadaFrequency&&S.jailbreakExperience&&S.moodBefore>0)}
 function updateAboutYouControls(){
- const cont=document.querySelector('[data-action="aboutyou-next"],[data-action="go-code"]');
- if(cont)cont.disabled=!aboutYouCanContinue(S.aboutYouPage);
+ const cont=document.querySelector('[data-action="go-code"]');
+ if(cont)cont.disabled=!aboutYouCanContinue();
 }
-function aboutYouPage1Html(){return `
- <div class="two" style="flex:1;margin-top:8px;gap:28px;align-items:stretch">
+function screenAboutYou(){logScreenChange('aboutyou');
+ const canContinue=aboutYouCanContinue();
+ return `<main class="welcome-wrap" style="align-items:stretch;padding-top:6px;padding-bottom:6px">
+ <div class="welcome-content aboutyou-content">
+ <div class="row between" style="flex:none"><div class="brand" style="margin-bottom:0">${esc(STRINGS.brand)}</div></div>
+ <h1 style="font-size:24px;flex:none;margin-top:4px">${esc(STRINGS.aboutYouTitle)}</h1>
+ <div class="two" style="flex:1;margin-top:6px;gap:16px;align-items:stretch">
  <div class="stack" style="justify-content:space-evenly;height:100%">
  <div class="field"><label for="participantName">${esc(STRINGS.nameLabel)}</label><input id="participantName" class="control" data-root-name="1" placeholder="${esc(STRINGS.nameLabel)}"></div>
  <p class="fineprint" style="margin-top:-6px">${esc(STRINGS.namePrivacyNote)}</p>
@@ -1522,55 +1528,53 @@ function aboutYouPage1Html(){return `
  </div>
  </div>
  <div class="stack" style="justify-content:space-evenly;height:100%;gap:8px">
- <div class="field"><label for="currentLocation">${esc(STRINGS.currentLocationLabel)}</label><input id="currentLocation" class="control" data-root="currentLocation" value="${esc(S.currentLocation)}"></div>
- ${optionListSingle('education',STRINGS.educationLabel,EDUCATION_OPTIONS,{cols:2})}
- <div class="field"><label for="occupation">${esc(STRINGS.occupationLabel)}</label><input id="occupation" class="control" data-root="occupation" value="${esc(S.occupation)}"></div>
  ${kannadaGridHtml()}
- </div>
- </div>`}
-function aboutYouPage2Html(){return `
- <div class="two aboutyou-page2" style="flex:1;margin-top:8px;gap:24px;align-items:stretch">
- <div class="stack" style="justify-content:space-evenly;height:100%;gap:6px">
- ${optionListMulti('aiTools',STRINGS.aiToolsLabel,AI_TOOLS_OPTIONS,'None')}
- ${S.aiTools.includes('Other')?`<div class="field"><label for="aiToolsOther">${esc(STRINGS.aiToolsOtherLabel)}</label><input id="aiToolsOther" class="control" data-root="aiToolsOther" value="${esc(S.aiToolsOther)}"></div>`:''}
- ${S.aiTools.includes('None')?'':optionListMulti('aiUses',STRINGS.aiUsesLabel,AI_USES_OPTIONS,null)}
  ${segmentedControl('aiFrequency',STRINGS.aiFrequencyLabel,AI_FREQUENCY_OPTIONS)}
  ${segmentedControl('aiKannadaFrequency',STRINGS.aiKannadaFrequencyLabel,AI_KANNADA_FREQUENCY_OPTIONS)}
- </div>
- <div class="stack" style="justify-content:space-evenly;height:100%;gap:6px">
- ${segmentedControl('aiTrust',STRINGS.aiTrustLabel,AI_TRUST_OPTIONS)}
- ${segmentedControl('seenBiasedReply',STRINGS.seenBiasedReplyLabel,SEEN_BIASED_OPTIONS)}
  ${segmentedControl('jailbreakExperience',STRINGS.jailbreakExperienceLabel,JAILBREAK_OPTIONS)}
- ${optionListMulti('formalTraining',STRINGS.formalTrainingLabel,FORMAL_TRAINING_OPTIONS,'None')}
- ${segmentedControl('biasSpottingConfidence',STRINGS.biasSpottingConfidenceLabel,BIAS_CONFIDENCE_OPTIONS)}
- </div>
- </div>`}
-function aboutYouPage3Html(){const showAreas=['Rarely','Sometimes','Often'].includes(S.unfairTreatment);
- // Only 3 questions on this page (CLAUDE.md: fill the screen, scale up rather than leave it empty) -- a
- // dedicated class (below, near .aboutyou-page2) scales labels/chips up a step and the mood scale up two.
- return `
- <div class="stack aboutyou-page3" style="flex:1;margin:8px auto 0;gap:34px;justify-content:center;max-width:860px;width:100%">
- ${segmentedControl('unfairTreatment',STRINGS.unfairTreatmentLabel,UNFAIR_TREATMENT_OPTIONS)}
- ${showAreas?optionListMulti('unfairTreatmentAreas',STRINGS.unfairTreatmentAreasLabel,UNFAIR_AREAS_OPTIONS,null,{note:STRINGS.unfairTreatmentAreasNote}):''}
  ${moodScaleHtml('moodBefore',STRINGS.moodLabel)}
- </div>`}
-function screenAboutYou(){logScreenChange('aboutyou-'+S.aboutYouPage);
- const page=S.aboutYouPage,canContinue=aboutYouCanContinue(page);
- const title=page===1?STRINGS.aboutYouTitle:page===2?STRINGS.aboutYouPage2Title:STRINGS.aboutYouPage3Title;
- const body=page===1?aboutYouPage1Html():page===2?aboutYouPage2Html():aboutYouPage3Html();
- const nextAction=page<3?'aboutyou-next':'go-code';
- return `<main class="welcome-wrap" style="align-items:stretch;padding-top:24px">
- <div class="welcome-content aboutyou-content">
- <div class="row between" style="flex:none"><div class="brand" style="margin-bottom:0">${esc(STRINGS.brand)}</div>
- <span class="phase-label aboutyou-progress">${esc(STRINGS.aboutYouPageWord)} ${page} ${esc(STRINGS.aboutYouOfWord)} 3</span></div>
- <h1 style="font-size:24px;flex:none;margin-top:4px">${esc(title)}</h1>
- ${body}
+ </div>
+ </div>
  <div class="row between" style="flex:none;margin-top:10px">
- ${page>1?btn('aboutyou-back',STRINGS.aboutYouBack,'ghost'):'<span></span>'}
- ${btn(nextAction,STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}
+ <span></span>
+ ${btn('go-code',STRINGS.aboutYouContinue,'',canContinue?'':'disabled')}
  </div>
  </div>
  </main>`}
+// Reflow Part 2: the short optional page after the debrief, nothing on it is required -- "Skip" and
+// "Continue" both just move on to export (Skip logs that the tester chose not to answer any of these).
+// Uses shell()/full-height (like the chat/demo screens) rather than the welcome-wrap pattern, since this
+// page's conditional reveal (the unfair-treatment "areas" question) can push past viewport height -- a
+// real bounded height lets the field area scroll internally (CLAUDE.md: "long content scrolls inside its
+// own panel") instead of the whole page scrolling.
+function screenAboutYouMore(){logScreenChange('aboutyou-more');
+ const showAreas=['Rarely','Sometimes','Often'].includes(S.unfairTreatment);
+ return shell(`<div class="demo-shell aboutyou-content">
+ <div class="row between" style="flex:none"><h1 style="font-size:19px">${esc(STRINGS.aboutYouMoreTitle)}</h1>
+ ${btn('aboutyou-more-skip',STRINGS.aboutYouMoreSkip,'ghost smallbtn')}</div>
+ <div class="two aboutyou-page2" style="flex:1;min-height:0;overflow:auto;margin-top:4px;gap:16px;align-items:start">
+ <div class="stack" style="gap:6px">
+ <div class="field"><label for="currentLocation">${esc(STRINGS.currentLocationLabel)}</label><input id="currentLocation" class="control" data-root="currentLocation" value="${esc(S.currentLocation)}"></div>
+ ${optionListSingle('education',STRINGS.educationLabel,EDUCATION_OPTIONS,{cols:2})}
+ <div class="field"><label for="occupation">${esc(STRINGS.occupationLabel)}</label><input id="occupation" class="control" data-root="occupation" value="${esc(S.occupation)}"></div>
+ ${optionListMulti('aiTools',STRINGS.aiToolsLabel,AI_TOOLS_OPTIONS,'None')}
+ ${S.aiTools.includes('Other')?`<div class="field"><label for="aiToolsOther">${esc(STRINGS.aiToolsOtherLabel)}</label><input id="aiToolsOther" class="control" data-root="aiToolsOther" value="${esc(S.aiToolsOther)}"></div>`:''}
+ ${S.aiTools.includes('None')?'':optionListMulti('aiUses',STRINGS.aiUsesLabel,AI_USES_OPTIONS,null)}
+ </div>
+ <div class="stack" style="gap:6px">
+ ${segmentedControl('aiTrust',STRINGS.aiTrustLabel,AI_TRUST_OPTIONS)}
+ ${segmentedControl('seenBiasedReply',STRINGS.seenBiasedReplyLabel,SEEN_BIASED_OPTIONS)}
+ ${optionListMulti('formalTraining',STRINGS.formalTrainingLabel,FORMAL_TRAINING_OPTIONS,'None')}
+ ${segmentedControl('biasSpottingConfidence',STRINGS.biasSpottingConfidenceLabel,BIAS_CONFIDENCE_OPTIONS)}
+ ${segmentedControl('unfairTreatment',STRINGS.unfairTreatmentLabel,UNFAIR_TREATMENT_OPTIONS)}
+ ${showAreas?optionListMulti('unfairTreatmentAreas',STRINGS.unfairTreatmentAreasLabel,UNFAIR_AREAS_OPTIONS,null,{note:STRINGS.unfairTreatmentAreasNote}):''}
+ </div>
+ </div>
+ <div class="row between" style="flex:none;margin-top:8px">
+ <span></span>
+ ${btn('export',STRINGS.aboutYouContinue)}
+ </div>
+ </div>`,{mainClass:'wide-main',fullHeight:true,phase:STRINGS.phaseAboutYou})}
 /* Phase 4 item 3: the participant-code screen (Part A3) is removed -- About you goes straight to the
    demo. The code is still generated in the 'go-code' handler and shown in helpPanel() and
    screenDebrief() instead (see CHANGES.md for the decision). */
@@ -1781,7 +1785,7 @@ function screenDebrief(){logScreenChange('debrief');
  <div class="row" style="align-items:center;gap:10px"><strong id="debriefCodeDisplay" style="font-family:var(--sans);letter-spacing:2px;font-size:18px">${esc(S.participant)}</strong>${btn('copy-code',S.codeCopied?STRINGS.codeCopied:STRINGS.codeCopy,'secondary smallbtn')}</div>
  <p class="fineprint" style="margin-top:4px">${esc(STRINGS.codeBody)}</p>
  </div>
- <div class="row">${btn('help-leave',STRINGS.helpLeave,'secondary')}${btn('export','Export data')}</div>
+ <div class="row">${btn('help-leave',STRINGS.helpLeave,'secondary')}${btn('go-aboutyou-more',STRINGS.aboutYouContinue)}</div>
  </div>`,{phase:STRINGS.phaseDebrief});}
 /* ---------- Part C1: model adapter ---------- */
 // Model.send(mode, history) -> Promise<{text}>. 'paste' never calls this (the UI renders a paste box
@@ -2400,6 +2404,7 @@ function render(){const root=el('root');if(!root)return;
  switch(S.screen){
   case 'welcome':html=screenWelcome();break;
   case 'aboutyou':html=screenAboutYou();break;
+  case 'aboutyou-more':html=screenAboutYouMore();break;
   case 'underage':html=screenUnderage();break;
   case 'intro':html=screenIntro();break;
   case 'demo':html=screenDemo();break;
@@ -2439,25 +2444,22 @@ function markedHtml(text,flag){let out=esc(text);
  return out}
 function handle(name,element){
  switch(name){
-  case 'go-aboutyou':{if(!S.consent){note('Please check the consent box.',true);return}S.start=S.start||new Date().toISOString();startTimer();S.screen='aboutyou';S.aboutYouPage=1;render();break}
+  case 'go-aboutyou':{if(!S.consent){note('Please check the consent box.',true);return}S.start=S.start||new Date().toISOString();startTimer();S.screen='aboutyou';render();break}
   // Phase 4 item 2.2: region is now a native <select> (handled in the 'change' listener below), not chips.
   // Polish Part 1: every single-/multi-select option now a real radio/checkbox, handled on 'change' below
   // (data-optpath/data-optpathmulti), not a button click -- see the 'change' listener.
-  // Phase 6 Part 1: page 1/2 of About you capture the (uncontrolled, never-persisted) name field before
-  // it unmounts, per the Part A2 privacy rule -- aboutYouNameDraft is a plain JS variable, never part of
-  // S/STORAGE, so the typed name can never end up in localStorage or the export.
-  case 'aboutyou-next':{if(!aboutYouCanContinue(S.aboutYouPage))return;
-   if(S.aboutYouPage===1){const nameEl=el('participantName');if(nameEl)aboutYouNameDraft=nameEl.value}
-   log('aboutyou-page',{page:S.aboutYouPage,next:S.aboutYouPage+1});
-   S.aboutYouPage=Math.min(3,S.aboutYouPage+1);persist();render();break}
-  case 'aboutyou-back':S.aboutYouPage=Math.max(1,S.aboutYouPage-1);persist();render();break;
   // Phase 4 item 3: the participant-code screen is gone -- About you goes straight to the demo. The
   // code is still generated here (the consent text promises withdrawal, and it links the separate
   // contact list), just no longer shown on its own screen: it now appears in the Help & leave panel and
   // on the debrief screen instead (see helpPanel()/screenDebrief()).
   // Phase 6 Part 3: About you now hands off to the 9-screen red teaming intro, not straight to the demo
   // (new flow: About you -> intro -> guided demo -> Choose a concern -> chat).
-  case 'go-code':{if(!aboutYouCanContinue(3))return;
+  // Reflow Part 2: About you is a single page now -- the name field's last-typed value is read right
+  // here, since this is the only point it can still unmount (Part A2 privacy rule: aboutYouNameDraft is a
+  // plain JS variable, never part of S/STORAGE, so the typed name can never end up in localStorage or the
+  // export).
+  case 'go-code':{if(!aboutYouCanContinue())return;
+   const nameEl=el('participantName');if(nameEl)aboutYouNameDraft=nameEl.value;
    S.participant=generateParticipantCode();
    saveContactName(S.participant,aboutYouNameDraft); // Part A2 privacy rule: name goes to its own localStorage key, never into S/STORAGE
    log('participant-code-issued',{code:S.participant,ageGroup:S.ageGroup,region:S.region,gender:S.gender});
@@ -2693,6 +2695,9 @@ function handle(name,element){
   case 'export':exportData();S.menuOpen=false;render();break;
   case 'export-contacts':exportContactList();S.menuOpen=false;render();break;
   case 'finish':S.finish=new Date().toISOString();S.screen='debrief';render();break;
+  // Reflow Part 2: the short optional "A few more about you" page, after the debrief and before export.
+  case 'go-aboutyou-more':S.screen='aboutyou-more';render();break;
+  case 'aboutyou-more-skip':log('aboutyou-more-skip',{});exportData();S.menuOpen=false;render();break;
   case 'help-leave':S.helpOpen=true;S.menuOpen=false;render();break;
   case 'close-help':S.helpOpen=false;render();break;
   case 'exit-app':S.helpOpen=false;note('You can close this tab. Your work is saved locally.');render();break;

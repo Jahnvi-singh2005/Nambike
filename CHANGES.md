@@ -73,6 +73,61 @@ pass at the end of REFLOW_PROMPT.md, since Parts 2-8 restructure the same screen
 levels, templates) these specs drive, and rewriting them twice would be wasted work. Full suite green is
 the Tests section's own exit criterion, not an inline requirement for each part.
 
+### Part 2: About you, 3 pages to 1
+
+`screenAboutYou()` is now a single page before the session, with exactly the fields REFLOW_PROMPT.md
+names: name (optional, unchanged privacy handling: still captured into the module-level
+`aboutYouNameDraft` the moment `go-code` fires, never into `S`/`STORAGE`), age group (with the existing
+under-18 stop), gender, region ("where did you grow up"), the Kannada speak/read/write grid, AI chatbot
+frequency, AI-in-Kannada frequency, jailbreak experience, and the 1-5 mood scale (`moodBefore`).
+`aboutYouCanContinue()` gates `go-code` on exactly these fields; `S.aboutYouPage` (the old 1/2/3 counter)
+is gone entirely, along with `aboutyou-next`/`aboutyou-back` and their STRINGS
+(`aboutYouBack`/`aboutYouPageWord`/`aboutYouOfWord`/`aboutYouPage2Title`/`aboutYouPage3Title`).
+
+Added a new screen, `screenAboutYouMore()` (`S.screen==='aboutyou-more'`), titled "A few more about you
+(optional)" (`STRINGS.aboutYouMoreTitle`), reached from a new "Continue" button on the debrief screen
+(`go-aboutyou-more`, replacing debrief's old direct "Export data" button) and sitting right before export:
+debrief -> "A few more about you" -> export. It carries everything Part 2 moved off the old pages 1-2:
+education, occupation, current city, AI tools (+ "Other" free text), AI uses, AI trust, seen a biased
+reply, formal training, bias-spotting confidence, and unfair treatment (+ areas, still only revealed for
+Rarely/Sometimes/Often). Nothing on it is required; a "Skip, export without these" link
+(`aboutyou-more-skip`) and the bottom "Continue" button (action `export`, reusing the existing `exportData()`
+handler) both just export -- Skip additionally logs `aboutyou-more-skip` so analysis can see how often
+testers answered none of it.
+
+**No export field was dropped or renamed.** `exportData()`'s `demographics` object already reads every one
+of these fields unconditionally; a tester who skips `aboutyou-more` entirely just leaves them at their
+`blankState()` default (`''` or `[]`), which `tests/export.schema.json` already accepts (its `required`
+list only asserts key presence, and every type is a plain `string`/`array`/`number` with no
+enum/minLength constraint) and which `analysis/analyze_exports.py` already handles for pre-Phase-6 exports
+that never had these fields filled at all. **No schema or analysis change was needed**, confirming the
+prompt's own "update required only if a field truly moves objects" condition didn't apply here.
+
+**Layout**: both About-you screens now pack as many fields as the old 9-question "page 2" did, so
+`.aboutyou-content`'s sizing (labels/controls/buttons) dropped from the old "one step larger than normal"
+page-1 treatment to the denser page-2 sizing as the shared default (there's no longer a short page-1 to
+justify bigger text). `screenAboutYouMore()` uses `shell()`/`full-height` (the same bounded-height pattern
+as the chat/demo screens) rather than the `welcome-wrap` pattern the pre-session page still uses, because
+its own conditional reveal (the unfair-treatment "areas" question) can push the two-column field area past
+viewport height -- the field area itself scrolls internally (`overflow:auto` on a `flex:1;min-height:0`
+container) instead of the page scrolling, per CLAUDE.md's "long content scrolls inside its own panel"
+allowance. Verified with a throwaway Playwright smoke script (not committed) at both 1366x768 and
+1280x720, filled and with the areas reveal open: zero page scroll, zero console errors, including under
+`?pseudo`.
+
+**Open question for the researcher** (REFLOW_PROMPT.md flags this one explicitly, and it is **not**
+decided here): `aiTrust` and `biasSpottingConfidence` used to be asked before the session; they are now
+asked on `aboutyou-more`, which happens *after* the full chat session and debrief. That changes what they
+measure -- a pre-measure of general trust/confidence becomes a post-measure that the session itself may
+have shifted. The researcher needs to decide whether to keep them post (as now), move them back to the
+pre-session page, or ask both (a pre/post pair, like `moodBefore`/`moodAfter`). This implementation keeps
+them post only, matching the prompt's literal field-move list, pending that decision.
+
+**Tests**: `node --test tests/unit/*.test.js` (61/61, confirming `STRINGS_EN`/`STRINGS_KN` key parity holds)
+and `node backend/test.js` are green. The Playwright specs that drive the old 3-page About you flow
+(`tests/phase6.spec.js` especially, plus `completeOnboarding()` callers generally) are not yet updated for
+the single page + new post-debrief page -- left for the Tests pass at the end, same reasoning as Part 1.
+
 ## Overnight
 
 ### Summary for the morning (read this first)
