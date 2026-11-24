@@ -1149,16 +1149,19 @@ function primaryControlEl(){
    what was last shown and animates the smallest change needed (enter / move / cross-fade / leave), per
    KIRAN_SPEC.md's Motion section. ---------- */
 const KIRAN_ENTER_MS=350,KIRAN_MOVE_MS=300,KIRAN_LEAVE_MS=250,KIRAN_BUBBLE_FADE_MS=150,KIRAN_BUBBLE_GROW_MS=180;
-const KIRAN_ENTER_EASE='cubic-bezier(.2,.8,.2,1)',KIRAN_MOVE_EASE='ease-in-out',KIRAN_LEAVE_EASE='ease-in';
+const KIRAN_ENTER_EASE='cubic-bezier(.2,.8,.2,1)',KIRAN_MOVE_EASE='cubic-bezier(.4,0,.2,1)',KIRAN_LEAVE_EASE='ease-in';
 const KIRAN_OFFSCREEN_X=-280;
-// KIRAN_ENTER_MS/KIRAN_MOVE_MS above are the duration for a TYPICAL (nearby) glide. The entrance in
-// particular can span almost the full viewport width (off-screen left to a target on the right), and at a
-// fixed ~350ms that specific easing's early velocity produces a frame-to-frame jump well past what looks
-// smooth (Phase 5 item 3.7's 60px/frame budget) -- so actual glide duration scales up with distance past a
-// threshold, keeping per-frame movement roughly constant instead of letting it grow with distance. Short,
-// ordinary glides (most moves, and most targets' entrances) are unaffected since they stay under the floor.
-const KIRAN_GLIDE_MS_PER_PX=1.6;
-function kiranGlideDuration(distancePx,baseMs){return Math.max(baseMs,Math.round(distancePx*KIRAN_GLIDE_MS_PER_PX))}
+// Polish Part 3: durations are now FIXED regardless of distance (350/300/250ms) -- the researcher reported
+// Kiran "moves well in the first half, then starts moving slowly", traced to the old distance-scaled
+// duration (KIRAN_GLIDE_MS_PER_PX*distance): in the chat screen Kiran's targets sit in the far-right
+// header, so an entrance from x=-280 covered ~1400px and took ~2.2s, while earlier screens' nearer targets
+// stayed near the 350-500ms floor. A single fixed duration plus a gentler cubic-bezier(.4,0,.2,1) (less
+// aggressive early velocity than the old ease-out) keeps even the longest glide looking smooth without
+// scaling duration up.
+function kiranGlideDuration(distancePx,baseMs){return baseMs}
+// will-change is set only while a glide is actually running (see kiranAnimateTransform/kiranSync below),
+// not left on permanently, so it doesn't promote the layer for the whole session.
+function kiranSetWillChange(on){const el=kiranOverlayEl();if(el)el.style.willChange=on?'transform':'auto'}
 function kiranOverlayEl(){return document.getElementById('kiranOverlay')}
 function kiranBubbleEl(){return document.getElementById('kiranBubbleWrap')}
 function kiranBubbleInnerEl(){return document.getElementById('kiranBubbleInner')}
@@ -1229,7 +1232,9 @@ function kiranApplySpotlight(step){
 function kiranSetTransformImmediate(x,y){const el=kiranOverlayEl();if(!el)return;
  el.style.transition='none';el.style.transform=`translate(${x}px, ${y}px)`;el.offsetHeight /* force reflow */}
 function kiranAnimateTransform(x,y,ms,ease){const el=kiranOverlayEl();if(!el)return;
- el.style.transition=`transform ${ms}ms ${ease}`;el.style.transform=`translate(${x}px, ${y}px)`}
+ kiranSetWillChange(true);
+ el.style.transition=`transform ${ms}ms ${ease}`;el.style.transform=`translate(${x}px, ${y}px)`;
+ kiranTimers.push(setTimeout(()=>kiranSetWillChange(false),ms))}
 // Module-level (not persisted in S): purely visual bookkeeping for comparing the PREVIOUS render's
 // Kiran position/content against the current one, so kiranSync() can tell an entrance from a move from a
 // same-position content swap. S itself only needs to know WHICH tip is active, per KIRAN_SPEC.
