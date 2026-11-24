@@ -2791,3 +2791,12 @@ Part A below.
    above), since `PHASE3_PROMPT.md`'s A1 only explicitly calls out removing the old
    entry-screen "model being tested" field and Investigate/Verify choice, neither of
    which existed in `nambike_v2.html` to begin with.
+
+## Multi-page flow and Vercel layout
+- Flow: About You (`nambike_about_you_v2.html`) -> Hub (`nambike_hub.html`) -> tutorial (placeholder, Jahnvi to fill in) or prompting (`nambike_concern_choice_v4.html`). Both task pages link back to the hub.
+- HTML moved to `public/`. `/` rewrites to the About You page (`vercel.json`).
+- `api/chat.js` ports `backend/server.js` (reuses `backend/keypool.js` and its helpers). Key-pool state and rate limits are in memory per instance. Exchanges are logged as JSON lines to Vercel Logs, not files.
+- `api/submit.js` takes `{participant, kind, data}`; logs a JSON line, and also writes to Vercel Blob if `BLOB_READ_WRITE_TOKEN` is set. About You sends its answers on finish, without the name.
+- Open: Vercel Blob objects are publicly readable by URL (random suffix, not listed). Decide if that is acceptable for participant data, or move to a private store.
+- Open: the concern page does not yet call `/api/chat` or `/api/submit`; prompt sessions are not stored yet.
+- Open: `backend/server.js` local mode (`npm start`) now serves `public/nambike_about_you_v2.html`.

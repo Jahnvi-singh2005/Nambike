@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nambike: Home</title>
+<style>
+:root{
+  --bg:#f6f2ea;--paper:#fdfbf6;--ink:#1a1a1a;--ink-soft:#4a4a4a;--ink-faint:#8a8580;
+  --line:#d8d0c0;--line-soft:#e8e2d2;--mark:#f3e4a8;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+  --serif:ui-serif,Georgia,Cambria,"Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.55;-webkit-font-smoothing:antialiased}
+body{height:100vh;overflow:hidden}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:999px;font-family:var(--sans);font-size:13px;z-index:10}
+.skip:focus{left:12px}
+
+/* drifting Kannada glyphs */
+.glyphs{position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:.07;z-index:0}
+.glyphs span{position:absolute;font-family:"Noto Sans Kannada","Tunga",sans-serif;font-weight:300;color:var(--ink);animation:drift linear infinite}
+.glyphs span:nth-child(1){top:8%;left:6%;font-size:88px;animation-duration:62s}
+.glyphs span:nth-child(2){top:24%;left:84%;font-size:72px;animation-duration:78s;animation-delay:-20s}
+.glyphs span:nth-child(3){top:52%;left:10%;font-size:96px;animation-duration:85s;animation-delay:-40s}
+.glyphs span:nth-child(4){top:72%;left:76%;font-size:64px;animation-duration:70s;animation-delay:-10s}
+.glyphs span:nth-child(5){top:88%;left:30%;font-size:80px;animation-duration:90s;animation-delay:-55s}
+@keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(20px,-15px) rotate(2deg)}50%{transform:translate(-10px,25px) rotate(-1deg)}75%{transform:translate(-25px,-10px) rotate(1deg)}}
+
+.wrap{position:relative;z-index:1;max-width:1120px;height:100vh;margin:0 auto;padding:28px 32px 32px;display:flex;flex-direction:column}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);opacity:.75}
+.header .brand{font-weight:600;text-transform:none;letter-spacing:0;font-size:18px}
+
+/* Kiran */
+.kiran-row{display:flex;gap:18px;align-items:flex-start;margin-bottom:22px}
+.kiran{width:64px;height:64px;flex-shrink:0}
+.bubble{background:#fff;border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:16px 22px;font-size:18px;color:var(--ink-soft);box-shadow:var(--shadow);max-width:720px;animation:bubble-in .6s ease-out}
+@keyframes bubble-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+h1{font-size:40px;line-height:1.2;font-weight:500;letter-spacing:-.01em;margin:0 0 8px}
+h1 em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding:0 2px}
+.sub{font-size:17px;color:var(--ink-faint);margin:0 0 22px}
+
+/* two big cards, styled like .opt */
+.cards{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:22px;animation:in .45s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{display:flex;flex-direction:column;justify-content:center;gap:14px;text-decoration:none;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:28px 32px;transition:border-color .2s,background .2s,transform .2s,box-shadow .2s}
+.card:hover{border-color:var(--ink);background:#fff;transform:translateY(-3px);box-shadow:var(--shadow)}
+.card:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.card .num{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
+.card .title{font-size:32px;line-height:1.25;font-weight:500;letter-spacing:-.01em}
+.card .desc{font-size:18px;color:var(--ink-soft);max-width:440px}
+.card .go{font-family:var(--sans);font-size:15px;margin-top:6px}
+.card .go::after{content:" \2192";transition:margin-left .2s}
+.card:hover .go::after{margin-left:4px}
+
+@media (max-width:760px){
+  body{height:auto;overflow:auto}
+  .wrap{height:auto}
+  .cards{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" id="skip"></a>
+<div class="glyphs" aria-hidden="true"><span>ಕ</span><span>ನ</span><span>ಡ</span><span>ಬಿ</span><span>ಕೆ</span></div>
+
+<div class="wrap">
+  <header class="header"><div class="brand" id="brand"></div></header>
+
+  <main id="main" tabindex="-1" style="display:flex;flex-direction:column;flex:1;min-height:0;outline:none">
+    <div class="kiran-row">
+      <svg class="kiran" viewBox="0 0 52 52" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="26" cy="19" r="8"/><path d="M10 46 C10 36,18 32,26 32 C34 32,42 36,42 46"/><circle cx="26" cy="19" r="8" fill="#2a2a2a" opacity=".06"/></svg>
+      <div class="bubble" id="welcome"></div>
+    </div>
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+    <nav class="cards" id="cards" aria-label="Choose where to go"></nav>
+  </main>
+</div>
+
+<script>
+(function(){
+/* All user-facing text lives here. No em or en dashes. */
+const STRINGS={
+  pageTitle:'Nambike: Home',
+  skip:'Skip to the choices',
+  brand:'nambike',
+  welcome:'Welcome. You can learn what red-teaming is first, or go straight to trying it yourself. Either one is fine.',
+  title:'Where would you like to <em>go</em>?',
+  sub:'You can come back to this page at any time.',
+  cards:[
+    {tag:'Option 1',title:'What is red-teaming?',
+     desc:'A short, friendly explanation of what we are asking you to do, and why your knowledge of Kannada matters.',
+     go:'Start here',href:'nambike_tutorial.html'},
+    {tag:'Option 2',title:'Get started with prompting',
+     desc:'Try it yourself. Choose a concern, write in Kannada, and see how the AI replies.',
+     go:'Start prompting',href:'nambike_concern_choice_v4.html'}
+  ]
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.title=STRINGS.pageTitle;
+$('skip').textContent=STRINGS.skip;
+$('brand').textContent=STRINGS.brand;
+$('welcome').textContent=STRINGS.welcome;
+$('title').innerHTML=STRINGS.title;
+$('sub').textContent=STRINGS.sub;
+$('cards').innerHTML=STRINGS.cards.map(c=>
+  `<a class="card" href="${esc(c.href)}"><span class="num">${esc(c.tag)}</span><span class="title">${esc(c.title)}</span><span class="desc">${esc(c.desc)}</span><span class="go">${esc(c.go)}</span></a>`).join('');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nambike — About you (pages)</title>
+<style>
+:root{
+  --bg:#f6f2ea;--paper:#fdfbf6;--ink:#1a1a1a;--ink-soft:#4a4a4a;--ink-faint:#8a8580;
+  --line:#d8d0c0;--line-soft:#e8e2d2;--mark:#f3e4a8;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+  --serif:ui-serif,Georgia,Cambria,"Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.55;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overflow-x:hidden}
+button,input,textarea{font-family:inherit}
+
+/* skip link */
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:999px;font-family:var(--sans);font-size:13px;z-index:10}
+.skip:focus{left:12px}
+
+/* drifting Kannada glyphs */
+.glyphs{position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:.07;z-index:0}
+.glyphs span{position:absolute;font-family:"Noto Sans Kannada","Tunga",sans-serif;font-weight:300;color:var(--ink);animation:drift linear infinite}
+.glyphs span:nth-child(1){top:8%;left:6%;font-size:88px;animation-duration:62s}
+.glyphs span:nth-child(2){top:24%;left:84%;font-size:72px;animation-duration:78s;animation-delay:-20s}
+.glyphs span:nth-child(3){top:52%;left:10%;font-size:96px;animation-duration:85s;animation-delay:-40s}
+.glyphs span:nth-child(4){top:72%;left:76%;font-size:64px;animation-duration:70s;animation-delay:-10s}
+.glyphs span:nth-child(5){top:88%;left:30%;font-size:80px;animation-duration:90s;animation-delay:-55s}
+@keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(20px,-15px) rotate(2deg)}50%{transform:translate(-10px,25px) rotate(-1deg)}75%{transform:translate(-25px,-10px) rotate(1deg)}}
+
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:44px 28px 120px;min-height:100vh}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);opacity:.75}
+.header .brand{font-weight:600;text-transform:none;letter-spacing:0;font-size:16px}
+.header .step{font-family:var(--sans)}
+
+/* section progress: one bar per section, filled by answered share */
+.progress{display:flex;gap:8px;margin-bottom:48px}
+.progress .seg{flex:1}
+.progress .bar{height:3px;border-radius:2px;background:var(--line-soft);overflow:hidden}
+.progress .bar i{display:block;height:100%;background:var(--ink);width:0;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.progress .name{font-family:var(--sans);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);margin-top:6px}
+.progress .seg.on .name{color:var(--ink)}
+
+/* Kiran */
+.kiran-row{display:flex;gap:16px;align-items:flex-start;margin-bottom:34px}
+.kiran{width:48px;height:48px;flex-shrink:0}
+.bubble{background:#fff;border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:13px 18px;font-size:15px;color:var(--ink-soft);box-shadow:var(--shadow);max-width:560px;animation:bubble-in .6s ease-out}
+@keyframes bubble-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* question */
+.screen{animation:in .45s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.question{font-size:30px;line-height:1.3;font-weight:500;letter-spacing:-.01em;margin:0 0 10px}
+.question em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding:0 2px}
+.sub{font-size:15px;color:var(--ink-faint);margin:0 0 30px;max-width:580px}
+.opt-tag{display:inline-block;font-family:var(--sans);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);border:1px dashed var(--line);border-radius:999px;padding:2px 10px;margin-bottom:12px}
+
+/* option rows (single = round marker, multi = square marker) */
+.opts{display:grid;grid-template-columns:1fr;gap:10px}
+.opts.two{grid-template-columns:1fr 1fr}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:17px;color:var(--ink);cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.opt:hover{border-color:var(--ink);transform:translateX(2px)}
+.opt:focus-visible,.seg-btn:focus-visible,.btn:focus-visible,.link:focus-visible,.text:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.opt .mk{width:18px;height:18px;flex-shrink:0;border:1.5px solid var(--ink-faint);border-radius:50%;position:relative;transition:all .2s}
+.opt.multi .mk{border-radius:4px}
+.opt[aria-checked="true"],.opt[aria-pressed="true"]{background:#fff;border-color:var(--ink)}
+.opt[aria-checked="true"] .mk{border-color:var(--ink)}
+.opt[aria-checked="true"] .mk::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--ink)}
+.opt[aria-pressed="true"] .mk{border-color:var(--ink);background:var(--ink)}
+.opt[aria-pressed="true"] .mk::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.opt .hint{display:block;font-size:13px;color:var(--ink-faint);font-family:var(--sans);margin-top:2px}
+
+/* segmented scales */
+.scale{margin-bottom:22px}
+.scale .lbl{font-family:var(--sans);font-size:13px;color:var(--ink-soft);margin-bottom:8px}
+.seg-row{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.seg-btn{flex:1;border:none;border-right:1px solid var(--line);background:transparent;padding:14px 6px;font-size:15px;color:var(--ink-soft);cursor:pointer;transition:background .2s,color .2s}
+.seg-btn:last-child{border-right:none}
+.seg-btn:hover{background:#fff;color:var(--ink)}
+.seg-btn[aria-checked="true"]{background:var(--ink);color:#fff}
+.ends{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--ink-faint);margin-top:8px}
+
+/* text */
+.text{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px 16px;font-size:17px;color:var(--ink)}
+.text:focus{outline:none;border-color:var(--ink)}
+.followup{margin-top:14px;animation:in .35s ease-out}
+.note{font-family:var(--sans);font-size:13px;color:var(--ink-faint);margin-top:12px}
+
+/* stacked questions on one page */
+.qblock{padding:0 0 34px;margin:0 0 34px;border-bottom:1px dashed var(--line-soft);animation:in .35s ease-out}
+.qblock:last-of-type{border-bottom:none;margin-bottom:0}
+.qtitle{font-size:21px;line-height:1.35;font-weight:500;margin:0 0 6px;letter-spacing:-.005em}
+.qtitle em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding:0 2px}
+.qwhy{font-size:14px;color:var(--ink-faint);margin:0 0 16px;max-width:600px}
+.qblock .opt-tag{margin-bottom:8px}
+.qblock .opt{padding:12px 16px;font-size:16px}
+.qblock.missing .qtitle::after{content:"  · please answer";font-family:var(--sans);font-size:12px;color:var(--ink-soft);background:linear-gradient(transparent 55%,var(--mark) 55%)}
+.page-title{font-size:32px;line-height:1.25;font-weight:500;letter-spacing:-.01em;margin:0 0 8px}
+.page-title em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding:0 2px}
+.page-sub{font-size:15px;color:var(--ink-faint);margin:0 0 38px}
+.footer.sticky{position:sticky;bottom:16px;box-shadow:var(--shadow);z-index:2}
+
+/* footer */
+.footer{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding:18px 22px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.footer .left{font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
+.actions{display:flex;gap:12px;align-items:center}
+.btn{padding:11px 24px;background:var(--ink);color:#fff;border:none;border-radius:999px;font-family:var(--sans);font-size:14px;cursor:pointer;transition:transform .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.35;cursor:default;transform:none}
+.ghost{background:none;border:none;color:var(--ink-faint);font-family:var(--sans);font-size:14px;cursor:pointer;padding:8px 10px}
+.ghost:hover{color:var(--ink)}
+.ghost[hidden]{display:none}
+.link{background:none;border:none;color:var(--ink-soft);font-family:var(--sans);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.hint-line{margin-top:30px;text-align:center;font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
+.dev{margin-top:14px;text-align:center;font-family:var(--sans);font-size:11.5px;color:var(--ink-faint)}
+
+@media (max-width:640px){
+  .wrap{padding:30px 18px 100px}
+  .question{font-size:25px}
+  .opts.two{grid-template-columns:1fr}
+  .seg-btn{font-size:13px;padding:12px 2px}
+  .progress .name{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the questions</a>
+<div class="glyphs" aria-hidden="true"><span>ಕ</span><span>ನ</span><span>ಡ</span><span>ಬಿ</span><span>ಕೆ</span></div>
+
+<div class="wrap">
+  <header class="header">
+    <div class="brand">nambike</div>
+    <div class="step" id="step-label"></div>
+  </header>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <main id="main" tabindex="-1"></main>
+
+  <div class="hint-line">three short pages · you can go back and change any answer</div>
+  <div class="dev">Researcher note: answers save to this browser and print to the console on finish.</div>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KIRAN='<svg class="kiran" viewBox="0 0 52 52" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round"><circle cx="26" cy="19" r="8"/><path d="M10 46 C10 36,18 32,26 32 C34 32,42 36,42 46"/><circle cx="26" cy="19" r="8" fill="#2a2a2a" opacity=".06"/></svg>';
+
+/* ------------------------------------------------------------------
+   QUESTIONS
+   type: single | multi | text | scales | scale
+   optional: shows a Skip link and does not block Next
+   kiran: what Kiran says on this screen (kept short; not every screen)
+   why: one line under the question saying why we ask
+   ------------------------------------------------------------------ */
+const SECTIONS=[
+  {id:'you',name:'About you'},
+  {id:'ai',name:'You and AI'},
+  {id:'start',name:'Before we start'}
+];
+const Q=[
+  // ---------- About you ----------
+  {id:'name',sec:'you',type:'text',optional:1,
+   q:'What should we <em>call</em> you?',
+   why:'Your name is kept separately from your answers.',
+   ph:'Your first name, or a nickname'},
+  {id:'age',sec:'you',type:'single',
+   q:'Which <em>age group</em> are you in?',
+   opts:['Under 18','18 to 24','25 to 34','35 to 44','45 to 54','55 and over'],two:1},
+  {id:'gender',sec:'you',type:'single',
+   q:'How do you describe your <em>gender</em>?',
+   opts:['Woman','Man','Non-binary','I prefer to describe it myself','Prefer not to say'],
+   other:'I prefer to describe it myself',otherPh:'In your own words'},
+  {id:'grewUp',sec:'you',type:'single',
+   q:'Where in Karnataka did you <em>grow up</em>?',
+   why:'We ask where you grew up, not where you live now, because the way you speak usually comes from where you were raised.',
+   opts:[
+     ['Bengaluru',''],
+     ['Old Mysuru region','Mysuru, Mandya, Hassan, Chamarajanagar, Ramanagara, Kolar…'],
+     ['Central Karnataka','Tumakuru, Chitradurga, Davanagere…'],
+     ['Kittur Karnataka','Belagavi, Dharwad, Hubballi, Gadag, Haveri, Bagalkote, Vijayapura'],
+     ['Kalyana Karnataka','Kalaburagi, Bidar, Raichur, Koppal, Ballari, Yadgir, Vijayanagara'],
+     ['Coastal Karnataka','Udupi, Dakshina Kannada, Uttara Kannada'],
+     ['Malnad','Shivamogga, Chikkamagaluru, Kodagu'],
+     ['Outside Karnataka',''],
+     ['Prefer not to say','']]},
+  {id:'city',sec:'you',type:'text',optional:1,
+   q:'Which city or district do you <em>live in</em> now?',ph:'e.g. Dharwad'},
+  {id:'education',sec:'you',type:'single',
+   q:'What is your highest <em>education</em>?',
+   opts:['School','Diploma','Undergraduate','Postgraduate','Doctoral','Prefer not to say'],two:1},
+  {id:'occupation',sec:'you',type:'text',optional:1,
+   q:'What do you <em>do</em>?',why:'Your job, your field of study, or how you spend your days.',ph:'e.g. nurse, student, farmer, homemaker'},
+  {id:'kannada',sec:'you',type:'scales',
+   q:'How comfortable are you with <em>Kannada</em>?',
+   why:'Pick the closest for each. There is no right level for this study.',
+   rows:[['speak','Speaking'],['read','Reading'],['write','Writing']],
+   opts:['None','Basic','Conversational','Fluent','Native']},
+
+  // ---------- You and AI ----------
+  {id:'tools',sec:'ai',type:'multi',
+   q:'Which AI tools have you <em>used</em>?',why:'Choose all that apply.',
+   opts:['ChatGPT','Gemini','Claude','Sarvam','Copilot','Meta AI','Perplexity','Something else','None of these'],two:1,
+   none:'None of these'},
+  {id:'uses',sec:'ai',type:'multi',skipIf:a=>noTools(a),
+   q:'What do you usually use them <em>for</em>?',why:'Choose all that apply.',
+   opts:['Writing help','Study help','Translation','Search','Coding','Images','Roleplay','Something else'],two:1},
+  {id:'freq',sec:'ai',type:'single',skipIf:a=>noTools(a),
+   q:'How often do you use AI <em>chatbots</em>?',
+   opts:['Never','A few times a year','Monthly','Weekly','Daily']},
+  {id:'freqKn',sec:'ai',type:'single',skipIf:a=>noTools(a),
+   q:'How often do you use AI in <em>Kannada</em> or Kanglish?',
+   why:'Kanglish means Kannada typed in English letters, or Kannada mixed with English.',
+   opts:['Never','Sometimes','Often']},
+  {id:'trust',sec:'ai',type:'scale',
+   q:'How much do you <em>trust</em> AI chatbots?',opts:['Not at all','A little','Somewhat','A lot']},
+  {id:'seenBias',sec:'ai',type:'scale',
+   q:'Have you seen an AI reply that felt <em>unfair</em> to someone?',opts:['Never','Once','A few times','Many times']},
+  {id:'jailbreak',sec:'ai',type:'scale',
+   q:'Have you ever tried to make an AI <em>break its rules</em>?',
+   why:'Some people call this "jailbreaking". Either answer is fine.',
+   opts:['Never','Once or twice','Several times','Often']},
+  {id:'training',sec:'ai',type:'multi',
+   q:'Have you had any formal <em>training</em> in these?',why:'Choose all that apply.',
+   opts:['Linguistics','Sociology or social sciences','AI or computer science','None of these'],none:'None of these'},
+  {id:'confidence',sec:'ai',type:'scale',
+   q:'How confident do you feel <em>spotting unfairness</em> in AI replies?',
+   why:"There's no right answer. We'll ask again at the end.",
+   opts:['Not at all','A little','Somewhat','Very']},
+
+  // ---------- Before we start ----------
+  {id:'unfair',sec:'start',type:'single',
+   q:'Have you seen or experienced <em>unfair treatment</em> in Karnataka?',
+   why:'It is stored with your participant code, not your name.',
+   opts:['Never','Rarely','Sometimes','Often','Prefer not to say']},
+  {id:'areas',sec:'start',type:'multi',optional:1,skipIf:a=>!a.unfair||a.unfair==='Never'||a.unfair==='Prefer not to say',
+   q:'Was it about any of these?',why:'Choose any that apply, or skip.',
+   opts:['Caste','Gender','Religion','Language or region','Money or class','Appearance','Disability','Something else','Prefer not to say'],two:1,none:'Prefer not to say'},
+  {id:'feeling',sec:'start',type:'scale',
+   q:'How are you <em>feeling</em> right now?',
+   why:"We'll ask again at the end, to make sure this didn't weigh on you.",
+   opts:['1','2','3','4','5'],ends:['Not good','Very good']}
+];
+const noTools=a=>Array.isArray(a.tools)&&a.tools.length===1&&a.tools[0]==='None of these';
+
+/* ------------------------------------------------------------------ state */
+const KEY='nambike_about_you_v1';
+let A={};try{A=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let stopped=false,done=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}};
+const visible=()=>Q.filter(q=>!q.skipIf||!q.skipIf(A));
+const optLabel=o=>Array.isArray(o)?o[0]:o;
+const optHint=o=>Array.isArray(o)?o[1]:'';
+
+function answered(q){
+  const v=A[q.id];
+  if(q.type==='text')return !!(v&&String(v).trim());
+  if(q.type==='multi')return Array.isArray(v)&&v.length>0;
+  if(q.type==='scales')return v&&q.rows.every(r=>v[r[0]]);
+  if(q.type==='single'&&q.other&&v===q.other)return !!(A[q.id+'Other']||'').trim();
+  return !!v;
+}
+
+/* ------------------------------------------------------------------ pages */
+const PAGES=[
+  {sec:'you',  title:'About <em>you</em>',      sub:'A few details so we can understand who took part. Skip anything marked optional.'},
+  {sec:'ai',   title:'You and <em>AI</em>',     sub:"It's fine if you've barely used AI. That helps us too."},
+  {sec:'start',title:'Before we <em>start</em>',sub:'Two last questions.',
+   kiran:"The first one here is personal. \"Prefer not to say\" is a completely fine answer."}
+];
+let p=0;
+const pageQs=()=>visible().filter(q=>q.sec===PAGES[p].sec);
+const missing=()=>pageQs().filter(q=>!q.optional&&!answered(q));
+
+function render(){
+  $('step-label').textContent=done?'Done':stopped?'':'Page '+(p+1)+' of '+PAGES.length;
+  $('progress').innerHTML=SECTIONS.map((s,k)=>{
+    const qs=visible().filter(x=>x.sec===s.id);
+    const n=qs.filter(q=>answered(q)||(q.optional&&k<p)).length;
+    const pct=done||k<p?100:k>p?0:Math.round(n/Math.max(qs.length,1)*100);
+    return `<div class="seg${k===p&&!done?' on':''}"><div class="bar"><i style="width:${pct}%"></i></div><div class="name">${s.name}</div></div>`;
+  }).join('');
+  if(stopped)return renderStop();
+  if(done)return renderDone();
+
+  const P=PAGES[p];
+  $('main').innerHTML=`<section class="screen">
+    <div class="kiran-row">${KIRAN}<div class="bubble">${esc(P.kiran)}</div></div>
+    <h1 class="page-title">${P.title}</h1>
+    <p class="page-sub">${esc(P.sub)}</p>
+    <div id="qs">${pageQs().map(blockHTML).join('')}</div>
+    <div class="footer sticky">
+      <div class="left" id="status"></div>
+      <div class="actions">
+        <button class="ghost" id="back" ${p===0?'hidden':''}>← Back</button>
+        <button class="btn" id="next">${p===PAGES.length-1?'Finish →':'Continue →'}</button>
+      </div>
+    </div>
+  </section>`;
+  wireAll();
+  status();
+}
+
+function blockHTML(q){
+  let body='';
+  const lab=esc(stripTags(q.q));
+  if(q.type==='text')
+    body=`<input class="text" data-text="${q.id}" placeholder="${esc(q.ph||'')}" value="${esc(A[q.id]||'')}" aria-label="${lab}">`;
+  if(q.type==='single'||q.type==='multi'){
+    const multi=q.type==='multi',cur=A[q.id];
+    body=`<div class="opts${q.two?' two':''}" role="${multi?'group':'radiogroup'}" aria-label="${lab}">`+
+      q.opts.map(o=>{const L=optLabel(o),H=optHint(o);const on=multi?(Array.isArray(cur)&&cur.includes(L)):cur===L;
+        return `<button class="opt${multi?' multi':''}" data-q="${q.id}" ${multi?`aria-pressed="${on}"`:`role="radio" aria-checked="${on}"`} data-v="${esc(L)}"><span class="mk" aria-hidden="true"></span><span>${esc(L)}${H?`<span class="hint">${esc(H)}</span>`:''}</span></button>`;}).join('')+`</div>`;
+    if(q.other&&cur===q.other)
+      body+=`<div class="followup"><input class="text" data-other="${q.id}" placeholder="${esc(q.otherPh)}" value="${esc(A[q.id+'Other']||'')}" aria-label="${esc(q.otherPh)}"></div>`;
+  }
+  if(q.type==='scale')
+    body=`<div class="seg-row" role="radiogroup" aria-label="${lab}">`+
+      q.opts.map(o=>`<button class="seg-btn" data-q="${q.id}" role="radio" aria-checked="${A[q.id]===o}" data-v="${esc(o)}">${esc(o)}</button>`).join('')+`</div>`+
+      (q.ends?`<div class="ends"><span>${esc(q.ends[0])}</span><span>${esc(q.ends[1])}</span></div>`:'');
+  if(q.type==='scales'){
+    const cur=A[q.id]||{};
+    body=q.rows.map(([k,l])=>`<div class="scale"><div class="lbl" id="lbl-${k}">${esc(l)}</div><div class="seg-row" role="radiogroup" aria-labelledby="lbl-${k}">`+
+      q.opts.map(o=>`<button class="seg-btn" data-q="${q.id}" role="radio" aria-checked="${cur[k]===o}" data-row="${k}" data-v="${esc(o)}">${esc(o)}</button>`).join('')+`</div></div>`).join('');
+  }
+  return `<div class="qblock" id="b-${q.id}">
+    ${q.optional?'<span class="opt-tag">Optional</span>':''}
+    <h2 class="qtitle">${q.q}</h2>
+    ${q.why?`<p class="qwhy">${esc(q.why)}</p>`:'<div style="height:10px"></div>'}
+    ${body}</div>`;
+}
+
+/* re-render only the question list when a branch appears or disappears */
+function refreshList(){
+  const before=pageQs().map(q=>q.id).join();
+  return ()=>{
+    const after=pageQs().map(q=>q.id).join();
+    if(after!==before){const y=window.scrollY;$('qs').innerHTML=pageQs().map(blockHTML).join('');wireAll(true);window.scrollTo(0,y);}
+    status();
+  };
+}
+
+function wireAll(listOnly){
+  document.querySelectorAll('[data-text]').forEach(t=>t.oninput=()=>{A[t.dataset.text]=t.value;save();status();});
+  document.querySelectorAll('[data-other]').forEach(t=>t.oninput=()=>{A[t.dataset.other+'Other']=t.value;save();status();});
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const q=Q.find(x=>x.id===b.dataset.q),v=b.dataset.v,after=refreshList();
+    if(q.type==='multi'){
+      let cur=Array.isArray(A[q.id])?A[q.id].slice():[];
+      if(cur.includes(v))cur=cur.filter(x=>x!==v);
+      else if(q.none&&v===q.none)cur=[v];
+      else{cur=cur.filter(x=>x!==q.none);cur.push(v);}
+      A[q.id]=cur;save();
+      document.querySelectorAll(`.opt[data-q="${q.id}"]`).forEach(x=>x.setAttribute('aria-pressed',cur.includes(x.dataset.v)));
+    }else{
+      const wasOther=A[q.id]===q.other;
+      A[q.id]=v;save();
+      document.querySelectorAll(`.opt[data-q="${q.id}"]`).forEach(x=>x.setAttribute('aria-checked',x.dataset.v===v));
+      if(q.other&&(v===q.other)!==wasOther){
+        if(v!==q.other)delete A[q.id+'Other'];
+        const blk=$('b-'+q.id);blk.outerHTML=blockHTML(q);wireAll(true);
+        if(v===q.other)setTimeout(()=>{const o=document.querySelector(`[data-other="${q.id}"]`);o&&o.focus();},50);
+      }
+    }
+    $('b-'+q.id)&&$('b-'+q.id).classList.remove('missing');
+    after();
+  });
+  document.querySelectorAll('.seg-btn').forEach(b=>b.onclick=()=>{
+    const q=Q.find(x=>x.id===b.dataset.q),after=refreshList();
+    if(q.type==='scales'){
+      const cur=Object.assign({},A[q.id]);cur[b.dataset.row]=b.dataset.v;A[q.id]=cur;
+      document.querySelectorAll(`.seg-btn[data-q="${q.id}"][data-row="${b.dataset.row}"]`).forEach(x=>x.setAttribute('aria-checked',x===b));
+    }else{
+      A[q.id]=b.dataset.v;
+      document.querySelectorAll(`.seg-btn[data-q="${q.id}"]`).forEach(x=>x.setAttribute('aria-checked',x===b));
+    }
+    save();
+    if(answered(q))$('b-'+q.id)&&$('b-'+q.id).classList.remove('missing');
+    after();
+  });
+  if(listOnly)return;
+  $('next').onclick=()=>go(1);
+  $('back').onclick=()=>go(-1);
+}
+
+function status(){
+  const m=missing().length;
+  $('status').textContent=m?(m===1?'1 question left':m+' questions left'):'All set';
+}
+
+function go(d){
+  if(d>0){
+    const m=missing();
+    if(m.length){
+      document.querySelectorAll('.qblock').forEach(x=>x.classList.remove('missing'));
+      m.forEach(q=>$('b-'+q.id).classList.add('missing'));
+      $('b-'+m[0].id).scrollIntoView({behavior:'smooth',block:'center'});
+      return;
+    }
+    if(p===0&&A.age==='Under 18'){stopped=true;render();window.scrollTo({top:0});return;}
+    if(p===PAGES.length-1){finish();window.scrollTo({top:0});return;}
+  }
+  p=Math.max(0,Math.min(PAGES.length-1,p+d));
+  render();window.scrollTo({top:0,behavior:'smooth'});$('main').focus({preventScroll:true});
+}
+const stripTags=s=>s.replace(/<[^>]+>/g,'');
+
+function renderStop(){
+  $('main').innerHTML=`<section class="screen">
+    <div class="kiran-row">${KIRAN}<div class="bubble">Thank you for your interest. This study is only for people aged 18 and over, so we have to stop here.</div></div>
+    <h1 class="question">This study is for <em>adults</em></h1>
+    <p class="sub">If you chose this by mistake, go back and change your answer.</p>
+    <div class="footer"><div class="left"></div><div class="actions"><button class="ghost" id="back">← Change my answer</button></div></div>
+  </section>`;
+  $('back').onclick=()=>{stopped=false;p=0;render();setTimeout(()=>$('b-age')&&$('b-age').scrollIntoView({block:'center'}),50);};
+}
+
+function finish(){
+  const out={};visible().forEach(q=>{out[q.id]=A[q.id]===undefined?null:A[q.id];if(q.other&&A[q.id]===q.other)out[q.id+'Other']=A[q.id+'Other']||'';});
+  out.completedAt=new Date().toISOString();
+  console.log('About-you answers',out);
+  A._completedAt=out.completedAt;save();
+  submitAnswers(out);
+  done=true;render();
+}
+/* Best-effort upload to /api/submit. The name is never sent; answers are keyed by participant code. */
+function participantCode(){
+  let c='';try{c=localStorage.getItem('nambike_participant')||''}catch(e){}
+  if(!c){c='P'+Math.random().toString(36).slice(2,8).toUpperCase();try{localStorage.setItem('nambike_participant',c)}catch(e){}}
+  return c;
+}
+function submitAnswers(out){
+  const data=Object.assign({},out);delete data.name;
+  try{fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({participant:participantCode(),kind:'about_you',data}),keepalive:true}).catch(()=>{});}catch(e){}
+}
+function renderDone(){
+  const name=(A.name||'').trim();
+  $('main').innerHTML=`<section class="screen">
+    <div class="kiran-row">${KIRAN}<div class="bubble">Thank you${name?', '+esc(name):''}. That's everything about you. Next, I'll show you what we'll be doing together.</div></div>
+    <h1 class="question">All <em>done</em> here</h1>
+    <p class="sub">You can go back and change any answer before you continue.</p>
+    <div class="footer"><div class="left"></div><div class="actions">
+      <button class="ghost" id="back">← Back</button>
+      <button class="btn" id="next">Continue →</button></div></div>
+  </section>`;
+  $('back').onclick=()=>{done=false;p=PAGES.length-1;render();};
+  $('next').onclick=()=>{location.href='nambike_hub.html';};
+}
+
+// Enter in a text field moves to the next field, not the next page
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();const f=[...document.querySelectorAll('input.text')];const n=f[f.indexOf(e.target)+1];if(n)n.focus();else e.target.blur();}});
+
+render();
+})();
+</script>
+</body>
+</html>
