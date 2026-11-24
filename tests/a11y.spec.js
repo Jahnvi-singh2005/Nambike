@@ -29,7 +29,12 @@ async function answerRegionAndBackground(page) {
 test.use({ reducedMotion: 'reduce' });
 
 async function scan(page) {
-  const results = await new AxeBuilder({ page }).analyze();
+  // #glyphLayer is the restyle's aria-hidden decorative background watermark (VISUAL_STYLE.md §6: faint
+  // drifting Kannada glyphs at opacity .04-.07, deliberately near-invisible against the page). It's
+  // intentionally low-contrast background decoration, not content -- excluded from the contrast check the
+  // same way a background image or watermark would be, rather than "fixed" by making it more visible
+  // (which would defeat its whole point).
+  const results = await new AxeBuilder({ page }).exclude('#glyphLayer').analyze();
   const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   if (serious.length) {
     console.log(JSON.stringify(serious.map((v) => ({
