@@ -2,7 +2,7 @@
 
 - Red-teaming interface for native Kannada (and code-mixed) speakers with no AI background. Testers are framed as language and culture experts. Target venue: CHI poster / student track.
 - Working file: `nambike_v2.html`. It is a single self-contained HTML file with no build step. `nambike_scaffolded.html` is the original: never modify it.
-- **The guide character Kiran must follow `KIRAN_SPEC.md` on every screen.** Read it before touching any UI that involves guidance.
+- **Guidance is inline hints only (`inlineHint`), one line, silhouette icon, no overlays.** (Reflow Part 1 retired the Kiran overlay; `KIRAN_SPEC.md` is archived to `design/archive/` and no longer governs guidance.)
 - Rules for every screen:
   - Every screen fits at 1366×768 and 1280×720 without page scroll. Long content scrolls inside its own panel.
   - Keep screens minimal, but use the space: larger key elements, no big empty margins.

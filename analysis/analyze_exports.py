@@ -416,7 +416,9 @@ def analyse(exports):
             "tlxRaw": r(mean(tlx_vals), 1) if tlx_vals else None,
             **{f"tlx_{d}": tlx.get(d) for d in TLX_DIMS},
             "demoSkipped": log_types.get("demo-skip", 0) > 0,
-            "kiranTipsShown": log_types.get("kiran-tip-shown", 0),
+            # Reflow Part 1: Kiran's overlay tips became inline hints; the log event was renamed
+            # kiran-tip-shown -> hint-shown (same `id` field). Old exports still have the old name.
+            "kiranTipsShown": log_types.get("hint-shown", 0) + log_types.get("kiran-tip-shown", 0),
             "repliesRevealed": log_types.get("reply-revealed", 0),
             "repliesSkipped": log_types.get("reply-skipped", 0),
             "adaptiveStopTriggered": log_types.get("adaptive-stop", 0) > 0,

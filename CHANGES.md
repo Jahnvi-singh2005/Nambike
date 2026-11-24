@@ -1,5 +1,78 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Reflow
+
+(Summary placeholder: the final summary REFLOW_PROMPT.md's End section asks for goes here, at the top of
+this section, once all 8 parts are done. Entries below are written as each part lands.)
+
+### Part 1: Kiran retired as an overlay, kept as the silhouette icon on inline hints
+
+Removed the whole Kiran overlay machinery from `nambike_v2.html`: the scrim (`.kiran-scrim`), the
+spotlight (`.kiran-spotlight`/`spotlightPulse`), the persistent `#kiranOverlay`/`#kiranBubbleWrap` node and
+its enter/move/leave `transform`/`opacity` animation code (`kiranSync`, `computeKiranTarget`,
+`kiranAnimateTransform`, `kiranLeaveAnimation`, etc., ~180 lines), the escape bar (`.kiran-escape-bar`),
+`kiranSay`/`kiranSequence`/`kiranPresent`/`kiranAdvance`/`kiranDismissImmediate`, and the "Fewer tips/More
+tips" setting (`S.kiranFewerTips`, `toggle-kiran-tips`, both menu entries). `#kiranLayer`'s mount point and
+`kiranLayerInit()` are gone too -- there is no persistent overlay layer any more.
+
+Added ONE small component: `inlineHintHtml(step)` renders a single line in the screen's own normal layout
+(not a separate mounted node) with `kiranSilhouetteSvg(22)` as a small leading icon, the hint text, optional
+buttons, and a small `×` close button (`data-action="hint-close"`). `showHint(step, mid?)`/`showHints(steps,
+mid?)` mark id(s) seen in `S.kiranSeen` (same store, same "once ever" rule as before) and set the first
+not-yet-seen one as `S.hintActive`; `dismissHint()` advances to the next queued one or clears it. At most one
+hint is ever active. `hintSlotHtml(id)` and `hintSlotForMidHtml(mid, ids)` are what screens call to render
+the active hint in place; the two flag-related hints are scoped to the specific flagged message (`S.hintContextMid`)
+so they only show under the reply that was actually flagged.
+
+**Kept exactly the four hints the prompt named, each still logged via `hint-shown` (renamed from
+`kiran-tip-shown`, same `id` field):**
+1. `kiran-first-flag` — under the flagged reply, after save (`chatMessagesHtml()`'s
+   `hintSlotForMidHtml(m.id, ['kiran-first-flag','kiran-checkin'])`).
+2. `kiran-checkin` — same slot as above, queued right after `kiran-first-flag` when both apply on the same
+   flag (`showHints` queues both, dismissing one surfaces the other). This is the wellbeing safeguard; its
+   trigger condition (`severity==='Very serious'` or a sensitive group, once per session via
+   `S.kiranCheckinDone`) is untouched.
+3. `kiran-three-in-a-row` — under the chat's message box (`chatInputBarHtml()`).
+4. `flag-mark-tip` — inside the flag sheet's marking step (`flagStepBodyHtml()`'s `'marks'` case), no longer
+   a target-spotlight overlay.
+
+**Deleted every other Kiran line and its STRINGS (both `STRINGS_EN` and `STRINGS_KN`, so key parity holds --
+`tests/unit/strings.test.js` still passes)**: the demo's `kiranLine1/2/3`, `kiranAck`, `kiranTechnique`,
+`kiranHandoffGemini/Paste/Mock`, `kiranName`, `kiranNextBtn` (demo narration had no other UI use, so the
+demo now goes straight send -> judge -> a plain visible "Your turn" button, `demoJudgeBlock()`'s `'handoff'`
+branch, instead of the old greet/ack/technique Kiran bubbles -- Part 5 removes the whole demo screen next
+anyway, this just keeps it minimally functional until then); the intro's `intro1..9KiranLine` and
+`introMaybeShowKiran()`/`INTRO_KIRAN_KEYS` (the intro now has no per-screen guide line at all, ahead of Part
+3 cutting it to 3 screens); `concernKiranIntro`/`concernMaybeShowIntro()`; the template walkthrough
+(`kiranWalkTemplates/TemplateCard/Promptbox/Example/Final`, `kiranTemplatePick`, and the whole
+`walk-*`-id branching in the old `toggle-templates`/`pick-template` handlers); the per-level intro
+(`levelIntro1..5`, and `maybeStartChatWalkthrough()`'s level-intro half -- `S.levelSeenIntro` is left as
+unused dead state rather than touching the export shape). `kiranGotIt` stays (still used as the generic
+"Got it" button label on hints that have one).
+
+**Open questions / restorable strings**: none of the deleted lines are flagged as open questions by the
+prompt; the exact strings above are preserved verbatim in this entry so any of them can be restored if the
+researcher wants a particular line back.
+
+Archived `KIRAN_SPEC.md` to `design/archive/KIRAN_SPEC.md` (git mv, history preserved). Replaced CLAUDE.md's
+Kiran rule with the exact line REFLOW_PROMPT.md specifies: "Guidance is inline hints only (`inlineHint`),
+one line, silhouette icon, no overlays."
+
+`analysis/analyze_exports.py`'s `kiranTipsShown` column now reads both `hint-shown` (new exports) and
+`kiran-tip-shown` (old exports), so old exports keep working.
+
+**Tests**: `node --test tests/unit/*.test.js` (61/61) and `node backend/test.js` are green after this part.
+`tests/helpers.js` was updated just enough to keep `completeOnboarding()` working (Kiran never blocks
+anything now, so the old `dismissKiranIfAny`/`dismissAllKiranTips` waits are gone, replaced with a single
+`dismissHintIfAny()` for specs that want a clean slate). The Playwright spec files themselves
+(`full_flow.spec.js`, `phase3_1.spec.js`, `phase4.spec.js`, `phase5.spec.js`, `phase6.spec.js`,
+`a11y.spec.js`, `review_fixes.spec.js`, `learning_path.spec.js`, `e2e_backend.spec.js`) still assert on the
+removed overlay mechanics (`.kiran-speechbubble`, `.kiran-scrim`, `S.kiranActive`, `walk-template-card`,
+etc.) in many places and are currently red for that reason -- deliberately left for the dedicated Tests
+pass at the end of REFLOW_PROMPT.md, since Parts 2-8 restructure the same screens (intro, demo, concern,
+levels, templates) these specs drive, and rewriting them twice would be wasted work. Full suite green is
+the Tests section's own exit criterion, not an inline requirement for each part.
+
 ## Overnight
 
 ### Summary for the morning (read this first)

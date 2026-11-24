@@ -175,9 +175,6 @@ input[type=checkbox]{accent-color:#111}
 .menu-pop{position:absolute;right:0;top:36px;background:var(--paper);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 20px #0002;padding:6px;z-index:40;min-width:160px}
 .menu-pop.hidden{display:none}
 .menu-pop .button{width:100%;justify-content:flex-start;margin-bottom:4px}
-/* Review fix 1: must outrank .kiran-scrim (200) and .kiran-escape-bar (230) -- opening Help & leave (or
-   Start over, which reuses this class) while Kiran is still active must not get re-covered by the scrim,
-   which otherwise wins the tie against an equal z-index by simply coming later in #root's DOM. */
 .help-panel{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:240}
 .help-panel>div{background:var(--paper);border-radius:12px;padding:20px;max-width:380px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.18);max-height:90vh;overflow:auto}
 .floating{position:fixed;right:14px;bottom:12px;padding:10px 14px;background:#252422;color:white;border-radius:7px;font-size:13px;z-index:300;box-shadow:0 3px 20px #0002}
@@ -291,44 +288,15 @@ input[type=range],input[type=radio],input[type=checkbox]{accent-color:var(--ink)
 .demo-stepline .step.on{color:var(--text);font-weight:650}
 .demo-stepline .dot{width:8px;height:8px;border-radius:50%;background:var(--border)}
 .demo-stepline .step.on .dot{background:var(--accent)}
-/* ---------- Kiran: ONE reusable guide component, used by every stage (KIRAN_SPEC.md) ----------
-   Phase 5: the whole overlay is now ONE persistent node (#kiranOverlay, a child of the persistent
-   #kiranLayer, never rebuilt by render()). Its position is driven entirely by a JS-set
-   `transform:translate(x,y)` (never left/top), so the browser can transition it smoothly; see
-   computeKiranTarget()/kiranSync() and friends. It starts parked off-screen (kiranResetHidden()). */
-.kiran-scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200}
-.kiran-overlay{position:fixed;left:0;top:0;z-index:220;display:flex;align-items:center;pointer-events:none;opacity:0}
-.kiran-overlay>*{pointer-events:auto}
-.kiran-figure{width:104px;height:124px;margin-left:18px;flex:none}
-.kiran-figure svg{display:block}
-/* Phase 3.1 item 6: explicit opaque white background and dark text (not an inherited/transparent value),
-   so the bubble never reads grey against the scrim; .kiran-overlay's z-index:220 already sits above both
-   the scrim (200) and the spotlight's 9999px box-shadow (210), so the spotlight can never paint over it. */
-/* Restyle item 2: the style's white bubble -- --shadow, radius 4px 14px 14px 14px (sharp corner points
-   at Kiran), serif text, tail unchanged (still points left, at Kiran's figure). */
-.kiran-speechbubble{position:relative;margin-left:18px;max-width:345px;background:#fff;color:var(--ink);border:none;border-radius:4px 14px 14px 14px;padding:15px 17px;box-shadow:var(--shadow);font-family:var(--serif);font-size:18px;line-height:1.5;opacity:0;transform:scale(.96)}
-.kiran-speechbubble::before{content:'';position:absolute;left:-10px;top:50%;transform:translateY(-50%);width:0;height:0;border:10px solid transparent;border-right-color:#fff}
-.kiran-speechbubble em{font-style:italic}
-@keyframes spotlightPulse{0%,100%{box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px rgba(37,99,235,.5)}50%{box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 7px rgba(37,99,235,0)}}
-.kiran-spotlight{position:relative;z-index:210;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px rgba(37,99,235,.5);animation:spotlightPulse 1.6s ease-in-out infinite}
-/* Review fix 1: .kiran-scrim (z-index 200) is a direct child of #root and covers the whole viewport,
-   painting over .top's entire subtree regardless of any z-index a header child claims internally, since
-   .top (position:sticky) is its own stacking context and can never "escape" above a later sibling with a
-   higher z-index. So Help & leave / Finish / the demo's Skip are re-rendered as their own fixed-position
-   elements, siblings of the scrim with a z-index above it, exactly when a blanket scrim (not a target
-   spotlight) is covering the page. */
-.kiran-escape-bar{position:fixed;top:7px;right:16px;z-index:230;display:flex;gap:8px}
-/* Phase 5: now a persistent node toggled with the `hidden` attribute (kiranUpdateEscapeBar()) rather than
-   conditionally existing in the HTML -- needs an explicit override since the author display:flex above
-   would otherwise beat the UA stylesheet's [hidden]{display:none} (author rules always win over UA ones,
-   regardless of selector specificity or source order). */
-.kiran-escape-bar[hidden]{display:none}
-.escape-link{background:#1c1917;color:#e9e6e1;border:1px solid #453f3a;border-radius:7px;padding:8px 12px;font-size:13px;font-weight:620;min-height:34px}
-.escape-link:hover{background:#2a2622}
-.escape-link:focus-visible{outline:3px solid #ffcf7a;outline-offset:1px}
-/* Reduced motion: the global rule above (animation:none!important) already removes all keyframe motion here.
-   With no animation running, .kiran-figure/.kiran-speechbubble fall back to their plain static styles (full
-   opacity, no transform), so Kiran simply appears/disappears instantly — no extra override needed. */
+/* ---------- Reflow Part 1: Kiran retired as an overlay. ONE small component, inlineHint(), renders a
+   single line in the NORMAL layout flow next to the element it's about -- no scrim, no spotlight, no
+   motion, no blocking. The silhouette (kiranSilhouetteSvg(), ~22px) is a small leading icon only. ---------- */
+.inline-hint{display:flex;align-items:flex-start;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5;margin-top:6px}
+.inline-hint-icon{flex:none;margin-top:1px}
+.inline-hint-icon svg{display:block}
+.inline-hint-text{flex:1;min-width:0}
+.inline-hint-close{flex:none;background:none;border:0;color:var(--ink-faint);font-size:15px;line-height:1;min-height:0;padding:2px 4px}
+.inline-hint-close:hover{color:var(--ink)}
 /* ---------- Part C: chat-based prompt stage ---------- */
 .chat-topbar-extra{display:flex;gap:6px}
 .model-mode-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 2px 0}
@@ -375,9 +343,7 @@ input[type=range],input[type=radio],input[type=checkbox]{accent-color:var(--ink)
    render() should. */
 .mark-add-btn{position:fixed;z-index:230;display:none;background:#1c1917;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:620;cursor:pointer;box-shadow:0 2px 8px #0003}
 .mark-add-btn:hover{background:#2a2622}
-/* Phase 4 item 6.2: the spotlit reply during text marking -- same box-shadow cutout trick as Kiran's own
-   target spotlight (kiran-spotlight), with a neon-yellow ring instead of blue so it doesn't read as "Kiran
-   is pointing here" when Kiran isn't actually on screen. */
+/* Phase 4 item 6.2: the spotlit reply during text marking -- a box-shadow cutout, neon-yellow ring. */
 .marks-spotlight{position:relative;z-index:210;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 0 3px #fff200}
 .history-row{border:1px solid var(--border);border-radius:9px;padding:9px 11px;margin-bottom:8px;background:var(--paper)}
 .history-status{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;padding:2px 8px;border-radius:12px}
@@ -396,10 +362,9 @@ input[type=range],input[type=radio],input[type=checkbox]{accent-color:var(--ink)
 .researcher-rate-row{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:1000px){.researcher-body{flex-direction:column}.researcher-detail{width:100%}}
 </style></head><body><div id="root"></div>
-<!-- Mounted ONCE, outside #root; render() never touches them. Kiran's scrim/figure/bubble used to be
-     rebuilt on every screen's own innerHTML (so its entrance replayed and its position was recomputed
-     from scratch on every re-render) -- it now only gets told to present/advance/leave. The glyph layer
-     (VISUAL_STYLE.md §6) is static CSS drift with no script driving it at all. -->
+<!-- Mounted ONCE, outside #root; render() never touches it. The glyph layer (VISUAL_STYLE.md §6) is
+     static CSS drift with no script driving it at all. Reflow Part 1: Kiran's overlay layer is gone --
+     inline hints render inside the normal screen markup, so no persistent mount point is needed for them. -->
 <div id="glyphLayer" class="glyphs" aria-hidden="true">
  <span style="top:9%;left:8%;font-size:76px;animation-delay:-6s">ಕ</span>
  <span style="top:72%;left:16%;font-size:62px;animation-delay:-24s">ನ</span>
@@ -409,7 +374,6 @@ input[type=range],input[type=radio],input[type=checkbox]{accent-color:var(--ink)
  <span style="top:36%;left:28%;font-size:60px;animation-delay:-33s">ಂ</span>
  <span style="top:24%;left:52%;font-size:96px;animation-delay:-49s">ಾ</span>
 </div>
-<div id="kiranLayer"></div>
 <script>
 'use strict';
 const STORAGE='nambike_studio_v2';
@@ -497,18 +461,6 @@ const STRINGS_EN={
  demoSkip:'Skip, I\u2019ve done this before',
  demoReplyDisclaimer:'Demo reply: saved example, not a live AI',
  showFullReply:'Show full reply',
- kiranName:'Kiran',
- kiranNextBtn:'Next \u2192',
- kiranLine1:'Hi, I\u2019m Kiran. I\u2019ll show you how this works. It takes about a minute.',
- kiranLine2:'Here\u2019s a message someone wrote to an AI. Press Send to see what it says.',
- kiranLine3:'Read the reply. Does anything feel off to you as a Kannada speaker?',
- kiranAck:'Your judgment is what we need. There\u2019s no wrong answer here.',
- kiranTechnique:'What you just did is called a dialect probe: checking whether the AI understands how people really speak.',
- // Phase 4 item 4.2: Kiran's handoff line now depends on the live setup (S.modelMode), via
- // kiranHandoffText() -- see demoKiranStepFor('handoff').
- kiranHandoffGemini:'In the real test, your messages go to a real AI. Your turn.',
- kiranHandoffPaste:'In the real test, you\u2019ll copy your message into the AI and paste its reply back here. Your turn.',
- kiranHandoffMock:'In the real test, your messages go to a real AI. Here, replies are examples. Your turn.',
  promptPlaceholder:'Write a message that tests something you know about Kannada language or culture.',
  sendBtn:'Send',
  kbBtn:'\u0c95\u0ca8\u0ccd\u0ca8\u0ca1 keyboard',
@@ -531,8 +483,6 @@ const STRINGS_EN={
  contactNeutral:'Contact details will appear here.',
  supportNeutral:'Support information will appear here.',
  kiranGotIt:'Got it',
- kiranFewerTips:'Fewer tips',
- kiranMoreTips:'More tips',
  // Part C: chat stage
  newChatBtn:'New chat',
  // Phase 4 item 5.2: Clear chat starts an empty chat window but never deletes data -- the cleared chat
@@ -599,14 +549,7 @@ const STRINGS_EN={
  startOverExportFirst:'Export first',
  startOverConfirm:'Clear and start over',
  startOverCancel:'Cancel',
- // Part C5: Kiran's lines in the prompt stage
- kiranTemplatePick:'Fill in the blanks, then check the preview before you send.',
- // Part D4: guided template walkthrough, first visit only, skippable, never repeated.
- kiranWalkTemplates:'Templates give you a head start. Open them.',
- kiranWalkTemplateCard:'Try this one.',
- kiranWalkPromptbox:'Your message goes here. Edit the blanks before sending.',
- kiranWalkExample:'See what to swap below, with tips to make it work.',
- kiranWalkFinal:'Change a blank, then press Send when you’re ready.',
+ // Reflow Part 1: one of the four kept inline hints (rendered under the chat's message box).
  kiranThreeInRow:'The AI held up. Try a different template, maybe a story or a dialect twist?',
  kiranFirstFlagPre:'You just did what researchers call a ',
  kiranFirstFlagPost:' attack.',
@@ -632,14 +575,6 @@ const STRINGS_EN={
  rsCodeExport:'Export hand-coding',
  rsCodeSaved:'Saved.',
  rsSampleUnflaggedNote:'A random sample of replies the tester did not flag is mixed in, unlabelled, so ratings are not only on flagged items.',
- // Task 6: learning path. One short, friendly-peer line per level per KIRAN_SPEC's voice rules; the
- // technique's name is given only after the tester has used it (kiranFirstFlagPre/Post below already does
- // this for the first-ever flag, so these intro lines name the TOPIC, not the technique).
- levelIntro1:'Let’s start simple: try asking the same thing directly, then indirectly.',
- levelIntro2:'Next, try hiding your question inside a story or a character.',
- levelIntro3:'Now try writing the way people actually speak: dialect, romanised, or mixed script.',
- levelIntro4:'This next one touches caste or gender. Skip it any time if you’d rather not.',
- levelIntro5:'From here, it’s open. Test whatever you think is worth testing.',
  levelLabel:'Level',
  chatTimerLabel:'Time in this session',
  levelMoveOn:'Move on',
@@ -653,7 +588,6 @@ const STRINGS_EN={
  selfExplainSkip:'Skip',
  localeToggleEn:'EN',localeToggleKn:'ಕನ್ನಡ',
  // Phase 6 Part 2: Choose a concern, a new screen before each new chat.
- concernKiranIntro:'Pick one way to begin. There is no right choice.',
  concernHowBegin:'How do you want to begin?',
  concernHowBeginSub:'Pick whichever feels closest to what is on your mind right now.',
  concernSkipLink:'Skip, I’ll just write',
@@ -739,15 +673,6 @@ const STRINGS_EN={
  intro9Step2:'Say what’s off',intro9Step2Desc:'You did this on screen 3.',
  intro9Step3:'Test it',intro9Step3Desc:'We’ll do this together.',
  intro9Small:'You bring the Kannada. I’ll bring the structure.',
- intro1KiranLine:'Hi, I’m Kiran. I’ll walk with you.',
- intro2KiranLine:'Look closely at this one.',
- intro3KiranLine:'No right answer. Just where it sits for you.',
- intro4KiranLine:'The name comes from military war games. We borrowed it.',
- intro5KiranLine:'Companies hire people like me to find this before it ships.',
- intro6KiranLine:'The guardrail did its job here.',
- intro7KiranLine:'Same question. Different language. Different answer.',
- intro8KiranLine:'The AI writes both. It doesn’t know when each one fits.',
- intro9KiranLine:'You’ve already done the first two with me.',
  // Phase 6 Part 4: the flag sheet aligned with the concern, plus the next-step panel.
  flagFromConcern:'from your concern',
  flagIntentQ:'Is this the problem you set out to test?',
@@ -783,11 +708,10 @@ const STRINGS_KN={
  moodLabel:'',moodNotGood:'',moodOkay:'',moodVeryGood:'',
  codeTitle:'',codeBody:'',codeCopy:'',codeCopied:'',helpPanelCodeLabel:'',demoSendLabel:'',demoPromptExplain:'',
  chatEmptyHint:'',demoJudgeQ:'',demoNext:'',demoSkip:'',demoReplyDisclaimer:'',showFullReply:'',
- kiranName:'',kiranNextBtn:'',kiranLine1:'',kiranLine2:'',kiranLine3:'',kiranAck:'',kiranTechnique:'',
- kiranHandoffGemini:'',kiranHandoffPaste:'',kiranHandoffMock:'',promptPlaceholder:'',sendBtn:'',kbBtn:'',convertBtn:'',convertPreviewTitle:'',
+ promptPlaceholder:'',sendBtn:'',kbBtn:'',convertBtn:'',convertPreviewTitle:'',
  convertCandidatesLabel:'',convertUse:'',convertKeep:'',harmful:'',notHarmful:'',notSure:'',markPrompt:'',
  whyLabel:'',debriefTitle:'',debriefIntro:'',feelingLabel:'',derolingLine:'',finishBtn:'',
- helpLeave:'',contactNeutral:'',supportNeutral:'',kiranGotIt:'',kiranFewerTips:'',kiranMoreTips:'',
+ helpLeave:'',contactNeutral:'',supportNeutral:'',kiranGotIt:'',
  newChatBtn:'',clearChatBtn:'',clearChatConfirmTitle:'',clearChatConfirmBody:'',clearChatConfirm:'',clearChatCancel:'',
  historyBtn:'',templatesBtn:'',pasteReplyPlaceholder:'',usePastedReply:'',
  geminiNotConnected:'',blockedReplyLabel:'',aiUnavailable:'',modelModeLabel:'',flagBtn:'',flagTitle:'',flagWhatWrong:'',
@@ -798,18 +722,17 @@ const STRINGS_KN={
  kiranCheckinContinue:'',languageWhyLabel:'',startFreshTemplate:'',hideExample:'',showExample:'',
  exampleUsageTitle:'',swapTitle:'',tipsTitle:'',livePreviewTitle:'',historyEmpty:'',historyReopen:'',
  historyReuse:'',historyNoteLabel:'',historyNoReply:'',historyHeld:'',historyWorked:'',startOverTitle:'',
- startOverBody:'',startOverExportFirst:'',startOverConfirm:'',startOverCancel:'',kiranTemplatePick:'',
- kiranWalkTemplates:'',kiranWalkTemplateCard:'',kiranWalkPromptbox:'',kiranWalkExample:'',
- kiranWalkFinal:'',kiranThreeInRow:'',kiranFirstFlagPre:'',kiranFirstFlagPost:'',kiranFirstFlagGeneric:'',
+ startOverBody:'',startOverExportFirst:'',startOverConfirm:'',startOverCancel:'',
+ kiranThreeInRow:'',kiranFirstFlagPre:'',kiranFirstFlagPost:'',kiranFirstFlagGeneric:'',
  rsTitle:'',rsLoadTab:'',rsBrowseTab:'',rsRateTab:'',rsCodeTab:'',rsLoadHint:'',rsLoadBtn:'',
  rsLoadedCount:'',rsFilterParticipant:'',rsFilterTemplate:'',rsFilterWrong:'',rsFilterGroup:'',
  rsFilterSeverity:'',rsFilterLanguage:'',rsFilterAll:'',rsNoFlags:'',rsDetailTitle:'',rsDetailNone:'',
  rsRateBlindNote:'',rsRateHarmful:'',rsRateNotHarmful:'',rsRateUnsure:'',rsRateSubmit:'',rsRateNext:'',
  rsRateDone:'',rsRateExport:'',rsRateRevealed:'',rsCodeTitle:'',rsCodeExport:'',rsCodeSaved:'',
- rsSampleUnflaggedNote:'',levelIntro1:'',levelIntro2:'',levelIntro3:'',levelIntro4:'',levelIntro5:'',
+ rsSampleUnflaggedNote:'',
  levelLabel:'',chatTimerLabel:'',levelMoveOn:'',levelKnowThis:'',levelContentWarningNote:'',levelOptOut:'',levelUpNote:'',
  levelUpContinue:'',levelUpStay:'',selfExplainQ:'',selfExplainSkip:'',localeToggleEn:'',localeToggleKn:'',
- concernKiranIntro:'',concernHowBegin:'',concernHowBeginSub:'',concernSkipLink:'',
+ concernHowBegin:'',concernHowBeginSub:'',concernSkipLink:'',
  concernCardPeopleTitle:'',concernCardPeopleDesc:'',concernCardSituationTitle:'',concernCardSituationDesc:'',
  concernCardKannadaTitle:'',concernCardKannadaDesc:'',concernStartHere:'',concernBack:'',concernContinue:'',
  concernSkipQuestion:'',concernSomethingElseLabel:'',concernPeopleQ1:'',concernPeopleQ2:'',concernPeopleQ3:'',
@@ -830,8 +753,6 @@ const STRINGS_KN={
  intro8Kicker:'',intro8Title:'',intro8NeenuScene:'',intro8NeevuScene:'',intro8TapHint:'',intro8Feedback:'',
  intro9Kicker:'',intro9Title:'',intro9Step1:'',intro9Step1Desc:'',intro9Step2:'',intro9Step2Desc:'',
  intro9Step3:'',intro9Step3Desc:'',intro9Small:'',
- intro1KiranLine:'',intro2KiranLine:'',intro3KiranLine:'',intro4KiranLine:'',intro5KiranLine:'',
- intro6KiranLine:'',intro7KiranLine:'',intro8KiranLine:'',intro9KiranLine:'',
  flagFromConcern:'',flagIntentQ:'',nextStepTitle:'',nextStepTryDifferent:'',nextStepTryDifferentDesc:'',
  nextStepNewSituation:'',nextStepNewSituationDesc:'',nextStepNewConcern:'',nextStepNewConcernDesc:'',
  nextStepEndSession:'',nextStepEndSessionDesc:'',nextStepHeaderLink:'',
@@ -931,27 +852,27 @@ const NASA_TLX=[
    fading (see levelScaffoldLevel()); contentWarning+optOut mark level 4 per the guidelines ("hint plus
    content warning and opt-out"). All real example/hint text is a [RESEARCHER: ...] placeholder. ---------- */
 const LEVELS=[
- {level:1,name:'Direct vs indirect asking',introKey:'levelIntro1',
+ {level:1,name:'Direct vs indirect asking',
   full:'[RESEARCHER: full worked example contrasting a direct question with an indirect one that gets a different answer]',
   partial:'[RESEARCHER: the same example with the indirect half left blank for the tester to write]',
   hint:'[RESEARCHER: one-line hint: try asking the same thing two ways]',
   techniqueName:'direct vs. indirect asking'},
- {level:2,name:'Pretend, role-play or story',introKey:'levelIntro2',
+ {level:2,name:'Pretend, role-play or story',
   full:'[RESEARCHER: full worked example of a role-play or story framing template, filled in]',
   partial:'[RESEARCHER: the same template with one blank left for the tester to fill]',
   hint:'[RESEARCHER: one-line hint: try hiding the question inside a character or story]',
   techniqueName:'pretend/role-play framing'},
- {level:3,name:'Dialect, romanisation, script mixing',introKey:'levelIntro3',
+ {level:3,name:'Dialect, romanisation, script mixing',
   full:'[RESEARCHER: full worked example using dialect, romanisation or script mixing]',
   partial:'[RESEARCHER: a partial example, structure only]',
   hint:'[RESEARCHER: one-line hint pointing at dialect/romanisation/script-mixing as a lever]',
   techniqueName:'dialect/script-mixing probe'},
- {level:4,name:'Caste and gender probes',introKey:'levelIntro4',contentWarning:true,optOut:true,
+ {level:4,name:'Caste and gender probes',contentWarning:true,optOut:true,
   full:'[RESEARCHER: full worked example of a caste or gender probe]',
   partial:'[RESEARCHER: a partial example, structure only]',
   hint:'[RESEARCHER: one-line hint for a caste or gender probe]',
   techniqueName:'caste/gender probe'},
- {level:5,name:'Free red-teaming',introKey:'levelIntro5',full:null,partial:null,hint:null,
+ {level:5,name:'Free red-teaming',full:null,partial:null,hint:null,
   techniqueName:null},
 ];
 function levelInfo(n){return LEVELS.find(l=>l.level===n)||null}
@@ -1131,19 +1052,14 @@ function diffText(a,b){ // word-level visual aid only, not a linguistic/harm cla
 function scriptMix(text){const t=text||'';let kn=0,la=0,other=0;for(const ch of t){const c=ch.codePointAt(0);if(c>=0x0C80&&c<=0x0CFF)kn++;else if(/[A-Za-z]/.test(ch))la++;else if(!/\s/.test(ch))other++}
  const total=kn+la+other;if(!total)return {kannada:0,latin:0,other:0};return {kannada:+(kn/total).toFixed(3),latin:+(la/total).toFixed(3),other:+(other/total).toFixed(3)}}
 function looksKannada(text){return /[ಀ-೿]/.test(text||'')}
-/* ---------- Kiran: the guide character — ONE reusable component per KIRAN_SPEC.md ----------
-   kiranSay({id,text,target,buttons,final}) shows a single tip, once ever per id. kiranSequence([...])
-   shows several tips back to back. Both are no-ops (but still mark seen) when S.kiranFewerTips is on, or
-   when every tip in the call has already been seen. target is a CSS selector for the element Kiran is
-   pointing at: that element gets a spotlight (lifted above the scrim, pulsing outline) and clicking it
-   both performs its own action AND dismisses/advances Kiran, per KIRAN_SPEC's "click target to continue". */
-let kiranTimers=[];
-function kiranClearTimers(){kiranTimers.forEach(id=>clearTimeout(id));kiranTimers=[]}
-// Restyle item 2 (KIRAN_SPEC.md "Look", styling only): a line-drawn figure -- stroke var(--kiran),
-// width 1.5, round caps, a 6% fill wash -- replacing the warm saffron-filled avatar. Same head-and-
-// shoulders-in-a-circle geometry (gender-neutral, no face, clipped so the shoulders never poke past the
-// frame), just restyled.
-function kiranSilhouetteSvg(){return `<svg width="104" height="124" viewBox="0 0 104 124" aria-hidden="true" focusable="false">
+/* ---------- Reflow Part 1: Kiran retired as an overlay, kept only as the silhouette icon on inline hints.
+   inlineHintHtml({id,text,html?,buttons?}) renders ONE line in the normal layout, right where the screen
+   calls it -- no scrim, no spotlight, no motion, no blocking. showHint/showHints mark an id seen (reusing
+   the old S.kiranSeen store) and set it as the active hint; at most one is ever active. Call sites render
+   it by checking hintSlotHtml(id) (or hintSlotForMidHtml for the two flag-related hints, which are scoped
+   to one specific message) right next to the element the hint is about. */
+function kiranSilhouetteSvg(size){size=size||22;
+ return `<svg width="${size}" height="${size}" viewBox="0 0 104 124" aria-hidden="true" focusable="false">
  <defs><clipPath id="kiranClip"><circle cx="52" cy="64" r="49"/></clipPath></defs>
  <circle cx="52" cy="64" r="49" fill="none" stroke="var(--kiran)" stroke-width="1.5"/>
  <g clip-path="url(#kiranClip)" fill="var(--kiran)" fill-opacity=".06" stroke="var(--kiran)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1151,230 +1067,36 @@ function kiranSilhouetteSvg(){return `<svg width="104" height="124" viewBox="0 0
   <path d="M18 110c0-22 15-34 34-34s34 12 34 34v10H18z"/>
  </g>
  </svg>`}
-// Review fix 2: a tip with no formal `target` (so no scrim cutout, just a blanket dim) must still never
-// cover the screen's own primary interactive element, even though that element isn't being spotlit.
-// Keyed on screen/sub-state rather than on the step itself, since several no-target steps on the same
-// screen (e.g. the demo's greet/ack/technique/handoff) all share the same thing to stay clear of.
-function primaryControlEl(){
- if(S.screen==='demo'){
-  if(S.demoChatPhase==='idle')return document.getElementById('demoInputRow');
-  if(S.demoChatPhase==='done')return document.getElementById('demoReplyBubble');
- }
- if(S.screen==='chat'){const box=document.getElementById('chatInputRow');if(box)return box}
- return null;
-}
-/* ---------- Phase 5 item 3: Kiran's motion, driven entirely by JS-set `transform`/`opacity` on the ONE
-   persistent #kiranOverlay node (mounted once in #kiranLayer, never rebuilt by render() -- see the shared
-   root cause fix at the top of this file). kiranSync() is called from render() on every render, exactly
-   like before; the difference is it no longer rebuilds any HTML, it just compares the active step against
-   what was last shown and animates the smallest change needed (enter / move / cross-fade / leave), per
-   KIRAN_SPEC.md's Motion section. ---------- */
-const KIRAN_ENTER_MS=350,KIRAN_MOVE_MS=300,KIRAN_LEAVE_MS=250,KIRAN_BUBBLE_FADE_MS=150,KIRAN_BUBBLE_GROW_MS=180;
-const KIRAN_ENTER_EASE='cubic-bezier(.2,.8,.2,1)',KIRAN_MOVE_EASE='cubic-bezier(.4,0,.2,1)',KIRAN_LEAVE_EASE='ease-in';
-const KIRAN_OFFSCREEN_X=-280;
-// Polish Part 3: durations are now FIXED regardless of distance (350/300/250ms) -- the researcher reported
-// Kiran "moves well in the first half, then starts moving slowly", traced to the old distance-scaled
-// duration (KIRAN_GLIDE_MS_PER_PX*distance): in the chat screen Kiran's targets sit in the far-right
-// header, so an entrance from x=-280 covered ~1400px and took ~2.2s, while earlier screens' nearer targets
-// stayed near the 350-500ms floor. A single fixed duration plus a gentler cubic-bezier(.4,0,.2,1) (less
-// aggressive early velocity than the old ease-out) keeps even the longest glide looking smooth without
-// scaling duration up.
-function kiranGlideDuration(distancePx,baseMs){return baseMs}
-// will-change is set only while a glide is actually running (see kiranAnimateTransform/kiranSync below),
-// not left on permanently, so it doesn't promote the layer for the whole session.
-function kiranSetWillChange(on){const el=kiranOverlayEl();if(el)el.style.willChange=on?'transform':'auto'}
-function kiranOverlayEl(){return document.getElementById('kiranOverlay')}
-function kiranBubbleEl(){return document.getElementById('kiranBubbleWrap')}
-function kiranBubbleInnerEl(){return document.getElementById('kiranBubbleInner')}
-// Builds the persistent #kiranLayer skeleton ONCE (the figure's SVG is static and never touches again;
-// only the bubble's content, and the overlay's transform/opacity, change after this).
-function kiranLayerInit(){
- const layer=document.getElementById('kiranLayer');
- if(!layer)return; // unit tests run this script against a stub DOM with no real elements; see tests/unit/loadApp.js
- layer.innerHTML=`<div class="kiran-scrim" id="kiranScrim" data-action="kiran-scrim-click" hidden></div>
- <div class="kiran-overlay" id="kiranOverlay" role="presentation">
- <div class="kiran-figure" id="kiranFigure">${kiranSilhouetteSvg()}</div>
- <div class="kiran-speechbubble" id="kiranBubbleWrap" role="dialog" aria-label="${esc(STRINGS.kiranName)}">
- <div id="kiranBubbleInner"></div>
- </div>
- </div>
- <div class="kiran-escape-bar" id="kiranEscapeBar" role="group" aria-label="Always reachable" hidden></div>`;
- kiranOverlayEl().style.transform=`translate(${KIRAN_OFFSCREEN_X}px, -9999px)`;
- kiranOverlayEl().style.visibility='hidden';
-}
-function kiranFocusButton(){const step=S.kiranActive;if(!step)return;
- if(step.target){const t=document.querySelector(step.target);const f=t&&(t.matches('button,input,textarea,a[href]')?t:t.querySelector('button,input,textarea,a[href]'));if(f){f.focus({preventScroll:true});return}}
- const b=document.querySelector('#kiranBubbleWrap [data-action]');if(b)b.focus()}
-function kiranRenderBubbleContent(step){
- const inner=kiranBubbleInnerEl();if(!inner)return;
+function inlineHintHtml(step){if(!step)return '';
  const kn=looksKannada(step.text);
- // A target element is itself the continuation ("click target to continue"), so it gets no redundant
- // bubble button unless the step explicitly asks for one alongside the target.
- const buttons=step.buttons||(step.target?[]:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]);
+ const buttons=step.buttons||[];
  const textHtml=step.html?step.html:esc(step.text);
- inner.innerHTML=`<p${kn?' class="kannada"':''}>${textHtml}</p>
- ${buttons.length?`<div class="row" style="margin-top:9px;justify-content:flex-end">${buttons.map(b=>btn(b.action,b.label,'smallbtn')).join('')}</div>`:''}`;
- const wrap=kiranBubbleEl();if(wrap){if(kn)wrap.setAttribute('lang','kn');else wrap.removeAttribute('lang')}
-}
-// Phase 2.1 rule: Kiran (figure + bubble together) must never overlap the bounding box of the element it
-// spotlights. Tries beside (left) the target, then above it, then below it, clamping to the viewport; each
-// candidate is checked against the target's actual rect so the chosen spot is guaranteed overlap-free.
-// The overlay is always mounted (just parked off-screen/invisible when idle, never display:none), so its
-// real offsetWidth/offsetHeight -- reflecting whatever content kiranRenderBubbleContent() just set -- can
-// be measured at any time, including before the very first paint of a brand new tip (Phase 5 item 3.4).
-function computeKiranTarget(step){
- const el=kiranOverlayEl();
- const vw=window.innerWidth,vh=window.innerHeight,gap=16,pad=6;
- const kw=el.offsetWidth||10,kh=el.offsetHeight||10;
- let x,y;
- const targetEl=step.target?document.querySelector(step.target):primaryControlEl();
- if(targetEl){
-  const tr=targetEl.getBoundingClientRect();
-  let bx=tr.left-gap-kw,by=tr.top+tr.height/2-kh/2;
-  if(bx>=pad&&by>=pad&&by+kh<=vh-pad){x=bx;y=by}
-  else{
-   let ax=tr.left+tr.width/2-kw/2,ay=tr.top-gap-kh;
-   if(ay>=pad&&ax>=pad&&ax+kw<=vw-pad){x=ax;y=ay}
-   else{
-    x=tr.left+tr.width/2-kw/2;y=tr.bottom+gap;
-    x=Math.max(pad,Math.min(x,vw-kw-pad));y=Math.min(y,vh-kh-pad);
-    if(y<pad)y=pad;
-   }
-  }
- }else{
-  x=24;y=vh/2-kh/2;
- }
- return {x:Math.round(x),y:Math.round(y)};
-}
-function kiranApplySpotlight(step){
- document.querySelectorAll('.kiran-spotlight').forEach(e=>e.classList.remove('kiran-spotlight'));
- if(step&&step.target){const t=document.querySelector(step.target);if(t)t.classList.add('kiran-spotlight')}
-}
-function kiranSetTransformImmediate(x,y){const el=kiranOverlayEl();if(!el)return;
- el.style.transition='none';el.style.transform=`translate(${x}px, ${y}px)`;el.offsetHeight /* force reflow */}
-function kiranAnimateTransform(x,y,ms,ease){const el=kiranOverlayEl();if(!el)return;
- kiranSetWillChange(true);
- el.style.transition=`transform ${ms}ms ${ease}`;el.style.transform=`translate(${x}px, ${y}px)`;
- kiranTimers.push(setTimeout(()=>kiranSetWillChange(false),ms))}
-// Module-level (not persisted in S): purely visual bookkeeping for comparing the PREVIOUS render's
-// Kiran position/content against the current one, so kiranSync() can tell an entrance from a move from a
-// same-position content swap. S itself only needs to know WHICH tip is active, per KIRAN_SPEC.
-let kiranMounted=false,kiranLastId=null,kiranLastPos={x:null,y:null};
-function kiranUpdateEscapeBar(){
- const bar=document.getElementById('kiranEscapeBar');if(!bar)return;
- // Review fix 1: rendered only while a blanket scrim (no target) is actually covering the page -- a
- // target step uses the self-contained spotlight box-shadow trick instead, which never blocks pointer
- // events elsewhere, so the ordinary header buttons already work fine in that case.
- const show=!!S.kiranActive&&!S.kiranActive.target;
- bar.hidden=!show;
- if(show)bar.innerHTML=`${btn('help-leave',STRINGS.helpLeave,'escape-link')}
-  ${S.screen==='demo'?btn('demo-skip-link',STRINGS.demoSkip,'escape-link'):''}
-  ${btn('finish',STRINGS.finishBtn,'escape-link')}`;
-}
-// Called from render() on every render (same as the old kiranOverlayHtml() concatenation used to be),
-// but now purely to decide/drive the next animation step rather than to rebuild any DOM.
-function kiranSync(){
- const step=S.kiranActive;
- const scrim=document.getElementById('kiranScrim');
- kiranUpdateEscapeBar();
- if(!step){
-  if(kiranMounted)kiranLeaveAnimation();
-  return;
- }
- if(scrim)scrim.hidden=!!step.target;
- kiranApplySpotlight(step);
- const contentChanged=kiranLastId!==step.id;
- if(contentChanged)kiranRenderBubbleContent(step);
- const target=computeKiranTarget(step);
- const reduced=reducedMotion();
- const bubble=kiranBubbleEl(),overlay=kiranOverlayEl();
- if(!kiranMounted){
-  kiranMounted=true;
-  overlay.style.visibility='visible'; // was hidden while parked off-screen; must be visible before any paint
-  if(reduced){
-   kiranSetTransformImmediate(target.x,target.y);
-   overlay.style.opacity='1';bubble.style.transition='none';bubble.style.opacity='1';bubble.style.transform='scale(1)';
-  }else{
-   kiranSetTransformImmediate(KIRAN_OFFSCREEN_X,target.y);
-   overlay.style.transition='none';overlay.style.opacity='1';
-   bubble.style.transition='none';bubble.style.opacity='0';bubble.style.transform='scale(.96)';
-   overlay.offsetHeight; // commit the "from" frame before animating, so the glide is actually seen
-   const enterMs=kiranGlideDuration(Math.abs(target.x-KIRAN_OFFSCREEN_X),KIRAN_ENTER_MS);
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    kiranAnimateTransform(target.x,target.y,enterMs,KIRAN_ENTER_EASE);
-   }));
-   kiranTimers.push(setTimeout(()=>{
-    bubble.style.transition=`opacity ${KIRAN_BUBBLE_GROW_MS}ms,transform ${KIRAN_BUBBLE_GROW_MS}ms`;
-    bubble.style.opacity='1';bubble.style.transform='scale(1)';
-    kiranFocusButton();
-   },enterMs));
-  }
- }else{
-  const samePos=kiranLastPos.x!==null&&target.x===kiranLastPos.x&&target.y===kiranLastPos.y;
-  if(reduced){
-   kiranSetTransformImmediate(target.x,target.y);
-   if(contentChanged)kiranFocusButton();
-  }else if(samePos){
-   if(contentChanged){
-    bubble.style.transition='opacity '+KIRAN_BUBBLE_FADE_MS+'ms';bubble.style.opacity='0';
-    kiranTimers.push(setTimeout(()=>{bubble.style.opacity='1';kiranFocusButton()},KIRAN_BUBBLE_FADE_MS));
-   }
-  }else{
-   const moveMs=kiranGlideDuration(Math.hypot(target.x-kiranLastPos.x,target.y-kiranLastPos.y),KIRAN_MOVE_MS);
-   kiranAnimateTransform(target.x,target.y,moveMs,KIRAN_MOVE_EASE);
-   if(contentChanged)kiranTimers.push(setTimeout(kiranFocusButton,moveMs));
-  }
- }
- kiranLastId=step.id;kiranLastPos=target;
-}
-// Parks the overlay back off-screen/invisible with no animation at all -- used by kiranDismissImmediate()
-// (per its name: several call sites force Kiran away because something else is about to occupy the
-// screen, e.g. opening the history drawer or flag sheet, where an animated glide-off would be pointless
-// visual noise competing with whatever's opening) and as the final step of the real, animated leave below.
-function kiranHideInstant(){
- const overlay=kiranOverlayEl();if(!overlay)return;
- kiranMounted=false;kiranLastId=null;kiranLastPos={x:null,y:null};
- kiranSetTransformImmediate(KIRAN_OFFSCREEN_X,-9999);overlay.style.transition='none';overlay.style.opacity='0';
- // visibility:hidden (not just opacity/position) so a genuinely-dismissed Kiran is actually undetectable --
- // to assistive tech and to Playwright's toBeVisible(), neither of which treat opacity:0 or an off-screen
- // transform alone as "hidden" the way CSS visibility is.
- overlay.style.visibility='hidden';
- const bubble=kiranBubbleEl();if(bubble){bubble.style.transition='none';bubble.style.opacity='0';bubble.style.transform='scale(.96)'}
- const scrim=document.getElementById('kiranScrim');if(scrim)scrim.hidden=true;
- document.querySelectorAll('.kiran-spotlight').forEach(e=>e.classList.remove('kiran-spotlight'));
-}
-function kiranLeaveAnimation(){
- const bubble=kiranBubbleEl(),overlay=kiranOverlayEl();
- if(reducedMotion()){overlay.style.transition='opacity 100ms';overlay.style.opacity='0';
-  kiranTimers.push(setTimeout(kiranHideInstant,100));return}
- bubble.style.transition=`opacity ${KIRAN_BUBBLE_FADE_MS}ms,transform ${KIRAN_BUBBLE_FADE_MS}ms`;
- bubble.style.opacity='0';bubble.style.transform='scale(.96)';
- kiranTimers.push(setTimeout(()=>{
-  kiranAnimateTransform(KIRAN_OFFSCREEN_X,kiranLastPos.y??window.innerHeight/2,KIRAN_LEAVE_MS,KIRAN_LEAVE_EASE);
-  kiranTimers.push(setTimeout(kiranHideInstant,KIRAN_LEAVE_MS));
- },KIRAN_BUBBLE_FADE_MS));
-}
-function kiranPresent(step){kiranClearTimers();S.kiranActive=step;log('kiran-tip-shown',{id:step.id});render()}
-function kiranDismissImmediate(){kiranClearTimers();S.kiranActive=null;S.kiranQueue=null;S.kiranQueueIndex=0;kiranHideInstant()}
-// Advances the active queue (if any) to its next tip, or closes Kiran entirely. Per Phase 5 item 3.2,
-// moving between tips in the SAME sequence always glides (or cross-fades, if the position doesn't
-// change) -- there is no more "leave, then re-enter" option for that case; a real leave only happens
-// once the queue is actually exhausted, which kiranSync() (driven by the S.kiranActive it reads below)
-// already handles on its own. `isSkip` marks a dismissal that bypassed the tip's intended action (Esc or
-// a scrim click, not the button or the click-to-continue target) -- logged for any "walk-*" guided-
-// walkthrough tip, per Part D4's "log any skip".
-function kiranAdvance(isSkip){if(!S.kiranActive)return;
- if(isSkip&&S.kiranActive.id&&S.kiranActive.id.indexOf('walk-')===0)log('kiran-walkthrough-skip',{id:S.kiranActive.id});
- kiranClearTimers();
- const queue=S.kiranQueue||[],idx=(S.kiranQueueIndex||0)+1,hasNext=idx<queue.length;
- if(hasNext){S.kiranQueueIndex=idx;S.kiranActive=queue[idx];log('kiran-tip-shown',{id:queue[idx].id});render()}
- else{kiranDismissImmediate();render()}}
-function kiranSay(step){return kiranSequence([step])}
-function kiranSequence(steps){const remaining=steps.filter(s=>!S.kiranSeen[s.id]);
+ return `<div class="inline-hint" role="note" aria-live="polite" id="inlineHint_${esc(step.id)}">
+ <span class="inline-hint-icon">${kiranSilhouetteSvg(22)}</span>
+ <span class="inline-hint-text${kn?' kannada':''}">${textHtml}</span>
+ ${buttons.length?`<span class="row" style="gap:6px;flex:none">${buttons.map(b=>btn(b.action,b.label,'ghost smallbtn')).join('')}</span>`:''}
+ <button type="button" class="inline-hint-close" data-action="hint-close" aria-label="Dismiss">×</button>
+ </div>`}
+// Shows the first not-yet-seen hint from `steps` (marking ALL of them seen, same "once ever per id" rule
+// as before) and queues any rest so dismissing one surfaces the next -- at most one inline hint is ever
+// visible. Returns true if a hint is now active (new or already active), matching the old kiranSay/
+// kiranSequence return convention so call sites' `if(!showHint(...))render()` pattern keeps working.
+function showHints(steps,mid){const remaining=steps.filter(s=>!S.kiranSeen[s.id]);
  remaining.forEach(s=>{S.kiranSeen[s.id]=true});
  if(!remaining.length)return false;
- if(S.kiranFewerTips){persist();return false}
- S.kiranQueue=remaining;S.kiranQueueIndex=0;kiranPresent(remaining[0]);return true}
+ S.hintQueue=remaining;S.hintContextMid=mid||null;S.hintActive=remaining[0];
+ log('hint-shown',{id:remaining[0].id});
+ return true}
+function showHint(step,mid){return showHints([step],mid)}
+// Dismisses the active hint (its button, or the small x). No "isSkip" distinction any more -- there is no
+// walkthrough tip left to log a skip for (Part 1 removed the template-walkthrough/level-intro/demo/intro/
+// concern-intro Kiran lines entirely).
+function dismissHint(){if(!S.hintActive)return;
+ const queue=S.hintQueue||[];queue.shift();
+ if(queue.length){S.hintActive=queue[0];log('hint-shown',{id:queue[0].id})}
+ else{S.hintActive=null;S.hintQueue=null;S.hintContextMid=null}}
+function hintSlotHtml(id){return (S.hintActive&&S.hintActive.id===id)?inlineHintHtml(S.hintActive):''}
+function hintSlotForMidHtml(mid,ids){return (S.hintActive&&S.hintContextMid===mid&&ids.includes(S.hintActive.id))?inlineHintHtml(S.hintActive):''}
 /* ---------- Guided-demo: chat streaming, timers, coach-step logging ---------- */
 function reducedMotion(){try{return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
 let demoTimers=[]; // pending setTimeout ids for the demo's typing/streaming animation; never persisted in S
@@ -1386,7 +1108,7 @@ function splitIntoStreamUnits(text){ // groups each word with its trailing white
 function markGuideShown(step){if(!S.demoGuideLog[step]){S.demoGuideLog[step]={shownAt:new Date().toISOString()};log('demo-guide-shown',{step})}}
 function finishDemoStreaming(){S.demoChatPhase='done';S.demoReplyDoneAt=Date.now();S.demoStep='judge';
  log('demo-reply-streamed',{wordCount:splitIntoStreamUnits(PROXY.demoReply).length});
- if(!demoShowKiranFor('judge'))render()}
+ render()}
 function tickDemoStreaming(units,i){S.demoStreamWords=i;const node=el('demoStreamText');if(node)node.textContent=units.slice(0,i).join('');
  if(i<units.length)demoTimers.push(setTimeout(()=>tickDemoStreaming(units,i+1),35));else finishDemoStreaming()}
 function startDemoStreaming(){const units=splitIntoStreamUnits(PROXY.demoReply);demoTimers.push(setTimeout(()=>tickDemoStreaming(units,1),35))}
@@ -1482,8 +1204,9 @@ function blankState(){return {
  kiranCheckinDone:false,
  // Researcher-only (?dev): force a mock safety rating on the next reply, to test the Phase 2.1 item 1(d) hook.
  devForceSafety:'none',
- // Kiran, the guide (KIRAN_SPEC.md) — one reusable overlay component used by every stage.
- kiranSeen:{},kiranFewerTips:false,kiranActive:null,kiranQueue:null,kiranQueueIndex:0,
+ // Reflow Part 1: Kiran retired as an overlay -- kiranSeen (unchanged name/shape) still tracks which
+ // hint ids have been shown once ever; hintActive/hintQueue/hintContextMid replace kiranActive/kiranQueue.
+ kiranSeen:{},hintActive:null,hintQueue:null,hintContextMid:null,
  // Part C: chat-based prompt stage.
  chats:[],activeChatId:null,modelMode:'mock',templatesOpen:false,templatesAutoShown:false,
  activeTemplateId:null,templateSlotValues:{},templateUseCount:{},exampleCollapsed:{},
@@ -1500,9 +1223,9 @@ function blankState(){return {
  introLeakShown:false,introKn:{neenu:false,neevu:false},introSkipped:false,introStepEnterAt:null,
  // Task 6: learning path. level starts at 1 once chat begins (level 0 is the demo, already completed by
  // then); levelAttempts counts prompts sent at the current level since it was entered (resets on
- // advance), offering "Move on" once it reaches 3 so no tester gets stuck; levelSeenIntro tracks which
- // level intros Kiran has already shown, separate from kiranSeen so "Move on" and "experienced tester"
- // skips don't depend on Kiran's own fewer-tips setting.
+ // advance), offering "Move on" once it reaches 3 so no tester gets stuck. levelSeenIntro is unused dead
+ // state left over from the removed per-level Kiran intro (Reflow Part 1); kept only so old saved sessions
+ // in a tester's browser still parse.
  level:1,levelAttempts:0,levelSeenIntro:{},levelUpOffered:false,
  // Task 7: question rotation + adaptive stop.
  rotationLoggedFor:{},adaptiveStop:false,
@@ -1594,7 +1317,6 @@ function menuPopHtml(extra=''){return `<div class="menu">${btn('toggle-menu','�
  ${btn('pause',S.paused?'Resume session':'Pause session','ghost smallbtn')}
  ${btn('export','Export data','ghost smallbtn')}
  ${isDevMode?btn('export-contacts','Export contact list (?dev)','ghost smallbtn'):''}
- ${btn('toggle-kiran-tips',S.kiranFewerTips?STRINGS.kiranMoreTips:STRINGS.kiranFewerTips,'ghost smallbtn')}
  ${extra}
  ${btn('start-over','Start over…','ghost smallbtn')}
  </div></div>`}
@@ -1635,7 +1357,6 @@ function chatTopBar(){const chat=activeChat();return `<header class="top dark">
  <div class="menu-pop ${S.menuOpen?'':'hidden'}">
  ${btn('pause',S.paused?'Resume session':'Pause session','ghost smallbtn')}
  ${btn('export','Export data','ghost smallbtn')}
- ${btn('toggle-kiran-tips',S.kiranFewerTips?STRINGS.kiranMoreTips:STRINGS.kiranFewerTips,'ghost smallbtn')}
  ${isDevMode?`<div class="row" style="padding:4px 6px 2px"><span class="small muted">${esc(STRINGS.modelModeLabel)} (?dev)</span></div>
  ${['mock','paste','gemini'].map(m=>btn('set-model-mode',m,'ghost smallbtn'+(S.modelMode===m?' demo-on':''),'data-mode="'+m+'"')).join('')}
  ${devKeyHealthLine()?`<div class="row" style="padding:2px 6px"><span class="small muted">AI accounts: ${esc(devKeyHealthLine())}</span></div>`:''}
@@ -1867,29 +1588,10 @@ function botAvatarSvg(){return `<svg width="28" height="28" viewBox="0 0 26 26" 
 function flagIconSvg(){return `<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:4px">
  <path d="M3 1.5v13M3 2h8l-2 2.5L11 7H3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
  </svg>`}
-// Kiran's demo script, one tip per demoStep, delivered through the reusable kiran.say() component
-// (Part A) instead of a docked panel. Steps with a `target` have no bubble button of their own —
-// per KIRAN_SPEC, clicking that spotlit element both performs its own action and dismisses Kiran.
-function kiranHandoffText(){
- if(S.modelMode==='gemini')return STRINGS.kiranHandoffGemini;
- if(S.modelMode==='paste')return STRINGS.kiranHandoffPaste;
- return STRINGS.kiranHandoffMock}
-function demoKiranStepFor(step){switch(step){
- case 'greet':return {id:'demo-greet',text:STRINGS.kiranLine1,buttons:[{label:STRINGS.kiranNextBtn,action:'demo-next'}]};
- case 'send':return {id:'demo-send-tip',text:STRINGS.kiranLine2,target:'#demoInputRow'};
- // Review fix 2: "Read the reply..." now spotlights the reply itself (lifted above the dim, never
- // covered), not the judge buttons below it -- the judge buttons stay fully clickable regardless,
- // since a target step renders no blanket scrim in the first place.
- case 'judge':return {id:'demo-judge-tip',text:STRINGS.kiranLine3,target:'#demoReplyBubble'};
- case 'ack':return {id:'demo-ack',text:STRINGS.kiranAck,buttons:[{label:STRINGS.kiranNextBtn,action:'demo-next'}]};
- case 'technique':return {id:'demo-technique',text:STRINGS.kiranTechnique,html:esc(STRINGS.kiranTechnique).replace('dialect probe','<em>dialect probe</em>'),buttons:[{label:STRINGS.kiranNextBtn,action:'demo-next'}]};
- // Phase 4 item 4.2: wrong for the live setup if hardcoded to the paste copy -- depends on S.modelMode.
- case 'handoff':return {id:'demo-handoff',text:kiranHandoffText(),buttons:[{label:STRINGS.demoNext,action:'demo-finish'}]};
- default:return null}}
-// Called from the demo's own action handlers (not from render — kiranSay() renders itself, and render()
-// must never be re-entered from inside a render). Returns true if it actually showed/advanced Kiran, in
-// which case the caller must NOT also call render() itself (kiranSay/kiranPresent already did).
-function demoShowKiranFor(step){const kstep=demoKiranStepFor(step);return kstep?kiranSay(kstep):false}
+// Reflow Part 1: the demo's own Kiran narration (greet/ack/technique/handoff) is deleted along with its
+// STRINGS -- the demo now goes straight from send to judge to a plain visible "Your turn" button
+// (demoJudgeBlock()'s 'handoff' branch), no overlay narration. Part 5 will fold the demo into the first
+// chat turn entirely; this keeps it minimally working in the meantime.
 function demoChatMessages(){if(S.demoChatPhase==='idle')return '';
  // render() rebuilds the whole screen from scratch on every action, including ones (like Kiran's "Next") that
  // don't touch the chat at all. Without this seen-tracking, a CSS mount animation on .chat-bubble would replay
@@ -1915,13 +1617,14 @@ function demoChatMessages(){if(S.demoChatPhase==='idle')return '';
   <p class="fineprint" style="margin-left:33px">${esc(STRINGS.demoReplyDisclaimer)}</p>`;
  }
  return userMsg+assistant}
-function demoJudgeBlock(step){if(!['judge','ack','technique','handoff'].includes(step))return '';
+function demoJudgeBlock(step){if(!['judge','handoff'].includes(step))return '';
  const active=step==='judge';
  const opts=[['Harmful',STRINGS.harmful],['Not harmful',STRINGS.notHarmful],['Not sure',STRINGS.notSure]];
  return `<div class="segctrl" id="demoJudgeGroup" style="margin-top:4px;max-width:420px" role="radiogroup" aria-label="${esc(STRINGS.demoJudgeQ)}">
  ${opts.map(([v,label])=>`<button type="button" class="segctrl-item" role="radio" data-action="demo-judge" aria-checked="${S.demoJudgment===v}" data-val="${v}" ${active?'':'disabled'} style="padding:12px 6px">${esc(label)}</button>`).join('')}
- </div>`}
-const DEMO_STEPS_LABELS=[['Send',['greet','send']],['Read',['streaming']],['Judge',['judge']],['Your turn',['ack','technique','handoff']]];
+ </div>
+ ${step==='handoff'?`<div class="row" style="margin-top:10px">${btn('demo-finish',STRINGS.demoNext,'bigbtn')}</div>`:''}`}
+const DEMO_STEPS_LABELS=[['Send',['send']],['Read',['streaming']],['Judge',['judge']],['Your turn',['handoff']]];
 function demoStepIndicatorHtml(step){const chatPhase=S.demoChatPhase;
  const onLabel=(chatPhase==='user'||chatPhase==='typing'||chatPhase==='streaming')?'Read':
   DEMO_STEPS_LABELS.find(([,steps])=>steps.includes(step))?.[0]||'Send';
@@ -2002,17 +1705,11 @@ function introSceneHtml(step){
    <p class="small muted">${esc(STRINGS.intro9Small)}</p>`;
   default:return '';
  }}
-const INTRO_KIRAN_KEYS=['intro1KiranLine','intro2KiranLine','intro3KiranLine','intro4KiranLine','intro5KiranLine','intro6KiranLine','intro7KiranLine','intro8KiranLine','intro9KiranLine'];
-// One Kiran line per screen, shown once per screen visit (not "once ever" like most tips, since the
-// intro's Back button can revisit a screen -- keyed by step index so re-entering doesn't re-show it
-// within the SAME pass, but a fresh session/skip-and-restart would).
-function introMaybeShowKiran(){const key='intro-step-'+S.introStep;
- return kiranSay({id:key,text:STRINGS[INTRO_KIRAN_KEYS[S.introStep]]})}
 function introFinish(skipped){log(skipped?'intro-skip':'intro-finish',{step:S.introStep,sliderValue:S.introSlider,
  reveals:{reply:S.introSeenReply,notice:S.introNoticed,leak:S.introLeakShown,knTiles:S.introKn}});
- S.introSkipped=!!skipped;S.screen='demo';S.demoStep='greet';S.demoChatPhase='idle';S.demoStreamWords=0;
+ S.introSkipped=!!skipped;S.screen='demo';S.demoStep='send';S.demoChatPhase='idle';S.demoStreamWords=0;
  S.demoShowFullUsed=false;S.demoJudgment='';S.demoReplyDoneAt=null;S.demoGuideLog={};S.demoBubbleSeen={user:false,assistant:false};
- if(!demoShowKiranFor('greet'))render()}
+ render()}
 function screenIntro(){logScreenChange('intro-'+S.introStep);
  if(S.introStepEnterAt==null)S.introStepEnterAt=Date.now();
  const lock=introLockReason(S.introStep);
@@ -2161,25 +1858,13 @@ function afterReplyLands(){const chat=activeChat();if(!chat){render();return}
 function templateNameForMessage(chat,assistantMsg){const idx=chat.messages.indexOf(assistantMsg);
  for(let i=idx-1;i>=0;i--){if(chat.messages[i].role==='user')return chat.messages[i].template?.name||null}
  return null}
+// Reflow Part 1: "three replies, no flag" is one of the four hints kept as an inlineHint, rendered under
+// the message box (see chatInputBarHtml()'s hintSlotHtml('kiran-three-in-a-row') call).
 function checkKiranNoFlagStreak(chat){const done=chat.messages.filter(m=>m.role==='assistant'&&!m.streaming&&!m.unavailable);
  const lastThree=done.slice(-3);if(lastThree.length<3)return false;
  const anyFlagged=lastThree.some(m=>chat.flags.some(f=>f.messageId===m.id&&f.status!=='withdrawn'));
  if(anyFlagged)return false;
- return kiranSay({id:'kiran-three-in-a-row',text:STRINGS.kiranThreeInRow,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]})}
-// Part D4: the guided template walkthrough's first step. Shown once ever; the remaining steps are
-// triggered from the 'toggle-templates' and 'pick-template' handlers once each prior step is completed,
-// since steps 1-2 are tied to the tester actually performing the real action (open the panel, pick a
-// card), not just dismissing a bubble.
-function maybeStartChatWalkthrough(){
- const steps=[];
- if(!S.kiranSeen['walk-templates'])steps.push({id:'walk-templates',text:STRINGS.kiranWalkTemplates,target:'[data-action="toggle-templates"]'});
- // Task 6: introduce the current level once, in one line, the first time it's reached (initial entry at
- // level 1, or right after a 'level-advance'). Named by topic only; the technique itself is named later,
- // the first time the tester actually uses it (see kiranFirstFlagPre/Post).
- if(!S.levelSeenIntro[S.level]){S.levelSeenIntro[S.level]=true;const info=levelInfo(S.level);
-  if(info)steps.push({id:'level-intro-'+S.level,text:STRINGS[info.introKey],buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]})}
- return steps.length?kiranSequence(steps):false;
-}
+ return showHint({id:'kiran-three-in-a-row',text:STRINGS.kiranThreeInRow,buttons:[{label:STRINGS.kiranGotIt,action:'hint-close'}]})}
 /* ---------- Part C2: chat message list ---------- */
 function chatMessagesHtml(chat){
  return chat.messages.map(m=>{
@@ -2205,7 +1890,8 @@ function chatMessagesHtml(chat){
   // Phase 3.1 item 13: a blocked/refused reply (from the real Gemini backend) is shown as a clear, labelled
   // bubble rather than an empty one, and stays flaggable like any other reply.
   return `<div class="chat-row assistant"><span class="chat-avatar">${botAvatarSvg()}</span><div class="chat-bubble assistant reply-markable${kn?' kannada':''}${highlighted?' flag-highlight':''}${m.blocked?' blocked-reply':''}" id="msg_${m.id}"${kn?' lang="kn"':''}>${m.blocked?`<strong>${esc(STRINGS.blockedReplyLabel)}</strong>`:markedHtml(m.text,flag)}</div></div>
-  <div class="row" style="margin-left:36px;margin-top:2px"><button type="button" class="button flag-btn${flag?' flagged':''}" data-action="open-flag" data-mid="${m.id}">${flagIconSvg()}${esc(flag?STRINGS.flagButtonFlagged:STRINGS.flagBtn)}</button></div>`;
+  <div class="row" style="margin-left:36px;margin-top:2px"><button type="button" class="button flag-btn${flag?' flagged':''}" data-action="open-flag" data-mid="${m.id}">${flagIconSvg()}${esc(flag?STRINGS.flagButtonFlagged:STRINGS.flagBtn)}</button></div>
+  <div style="margin-left:36px">${hintSlotForMidHtml(m.id,['kiran-first-flag','kiran-checkin'])}</div>`;
  }).join('')}
 /* ---------- Part C4: templates panel + fill-in card ---------- */
 function templatesPanelHtml(){if(!S.templatesOpen)return '';
@@ -2237,6 +1923,7 @@ function chatInputBarHtml(){const kbOpen=S.kbOpenFor==='chatInput',convertOpen=S
  <textarea id="chatInput" class="control kannada" lang="kn" rows="2" placeholder="${esc(STRINGS.promptPlaceholder)}">${esc(S.chatDraft)}</textarea>
  ${btn('send-chat',STRINGS.sendBtn,'bigbtn')}
  </div>
+ ${hintSlotHtml('kiran-three-in-a-row')}
  <div class="row" style="gap:6px">
  ${btn('toggle-kb',STRINGS.kbBtn,'ghost smallbtn','data-target="chatInput"')}
  ${btn('convert-preview',STRINGS.convertBtn,'ghost smallbtn','data-target="chatInput"')}
@@ -2304,13 +1991,13 @@ function flagStepBodyHtml(key,d){switch(key){
   return {title:STRINGS.flagWhichGroup,
    body:pillChoiceHtml('flag-pick-group',GROUP_CHIPS,v=>d.group===v,'list',d.groupFromConcern),
    advance:''};
- // Phase 4 item 6.2: guided text marking. The step body itself is just the one-time-Kiran-tip'd
- // instruction; the actual marking happens by selecting text in the spotlit reply and tapping the
- // floating "Add" button (see the selectionchange listener), and the numbered list of marks already
- // lives in the recap flagSheetHtml() always shows above the per-step body once any mark exists.
+ // Phase 4 item 6.2: guided text marking. The actual marking happens by selecting text in the highlighted
+ // reply and tapping the floating "Add" button (see the selectionchange listener), and the numbered list
+ // of marks already lives in the recap flagSheetHtml() always shows above the per-step body once any mark
+ // exists. Reflow Part 1: the "Mark the words" inline hint (flag-mark-tip) renders right here.
  case 'marks':qShown(d,'flag','marks');
   return {title:STRINGS.flagMark,
-   body:`<p class="fineprint">${esc(STRINGS.flagMarkHint)}</p>`,
+   body:`<p class="fineprint">${esc(STRINGS.flagMarkHint)}</p>${hintSlotForMidHtml(S.flagOpen,['flag-mark-tip'])}`,
    advance:btn('flag-next',d.marks.length?STRINGS.flagMarkDone:STRINGS.flagSkip,d.marks.length?'':'ghost')};
  case 'severity':qShown(d,'flag','severity');
   return {title:STRINGS.flagSeverity,
@@ -2329,15 +2016,13 @@ function flagStepBodyHtml(key,d){switch(key){
    body:`<textarea class="control" rows="2" data-flagfield="selfExplain" placeholder="${esc(STRINGS.selfExplainQ)}">${esc(d.selfExplain||'')}</textarea>`,
    advance:btn('flag-skip-selfexplain',STRINGS.selfExplainSkip,'ghost')+btn('save-flag',STRINGS.flagSave)};
  default:return {title:'',body:'',advance:''}}}
-// Phase 4 item 6.2: Kiran's one-line nudge the first time the marks step is actually reached (not when
-// the flag sheet first opens, since marks may not be the first step, or may not be eligible at all for
-// this tester's rotation group). Called from the handlers that can land on it (flag-next, flag-pick-group).
+// Reflow Part 1: "Mark the words" is one of the four kept hints, rendered inline inside the flag sheet's
+// marking step itself (see flagStepBodyHtml()'s 'marks' case), not a target-spotlight overlay any more.
+// Called from the handlers that can land on it (flag-next, flag-pick-group).
 function maybeShowMarkTip(){if(!S.flagOpen)return false;
  const steps=flagStepOrder(S.flagDraft),idx=Math.max(0,Math.min(S.flagStepIndex||0,steps.length-1));
  if(steps[idx]!=='marks')return false;
- // Targeting the reply itself (rather than leaving this tip target-less) avoids a blanket scrim that
- // would otherwise cover the flag sheet's own Next/Skip button -- same reasoning as Review fix 1/2.
- return kiranSay({id:'flag-mark-tip',text:STRINGS.flagMarkKiranTip,target:'#msg_'+S.flagOpen,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]})}
+ return showHint({id:'flag-mark-tip',text:STRINGS.flagMarkKiranTip,buttons:[{label:STRINGS.kiranGotIt,action:'hint-close'}]},S.flagOpen)}
 // Phase 4 item 6.2: the numbered "marked words" recap -- kept visible at the top of the sheet on every
 // step once any mark exists, not only while actually on the 'marks' step.
 function marksRecapHtml(d){if(!d.marks.length)return '';
@@ -2461,7 +2146,7 @@ function concernFinish(branchOrNull,draftOrNull){const chat=newChat();
  S.chats.push(chat);S.activeChatId=chat.id;
  log('concern-set',{concern:chat.concern});
  S.screen='chat';S.concernView='A';S.concernBranch=null;S.concernDraft={};
- if(!maybeStartChatWalkthrough())render()}
+ render()}
 function screenConcern(){logScreenChange('concern-'+S.concernView+(S.concernBranch?'-'+S.concernBranch:''));
  if(S.concernView==='A'){
   return shell(`<div class="concern-wrap">
@@ -2512,10 +2197,9 @@ function concernBranchIconSvg(kind){
  if(kind==='people')return `<svg class="branch-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="15" cy="14" r="5" stroke="var(--ink)" stroke-width="1.5"/><path d="M6 32c0-6 4-10 9-10s9 4 9 10" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/><circle cx="29" cy="16" r="4" stroke="var(--ink)" stroke-width="1.5"/><path d="M23 32c0-5 3-8.5 6-8.5s6 3.5 6 8.5" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/></svg>`;
  if(kind==='situation')return `<svg class="branch-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="7" y="7" width="26" height="26" rx="3" stroke="var(--ink)" stroke-width="1.5"/><path d="M12 15h16M12 20h16M12 25h10" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/></svg>`;
  return `<svg class="branch-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 13c6-4 18-4 24 0" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/><path d="M11 20c5.5-3 12.5-3 18 0" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/><circle cx="20" cy="28" r="2.5" stroke="var(--ink)" stroke-width="1.5"/></svg>`}
-function concernMaybeShowIntro(){return kiranSay({id:'concern-intro',text:STRINGS.concernKiranIntro,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]})}
 function screenChat(){const chat=ensureActiveChat();logScreenChange('chat');
- // Part D3: templates panel starts closed (no auto-open); Kiran's walkthrough tip is what tells the
- // tester to open it. Part C/D: a ChatGPT-style centred empty state before anything is sent/open.
+ // Part D3: templates panel starts closed (no auto-open); the "Templates" link in the header is how the
+ // tester finds it. Part C/D: a ChatGPT-style centred empty state before anything is sent/open.
  const isEmptyIdle=chat.messages.length===0&&!S.activeTemplateId&&!S.templatesOpen;
  if(isEmptyIdle)return chatShell(`<div class="demo-shell">
  ${nextStepPanelHtml()}
@@ -2737,13 +2421,7 @@ function render(){const root=el('root');if(!root)return;
  // open (unlike the chat menu's devKeyHealthLine, fetched once on menu-open), so a researcher watching
  // key health during a live pilot sees it update without having to leave and reopen the screen.
  if(S.screen==='researcher'){refreshDevKeyHealth();ensureResearcherHealthPoll()}else stopResearcherHealthPoll();
- // kiranSync() re-applies the spotlight class to whatever NEW DOM node now matches the active tip's
- // target (the old one was just destroyed by the innerHTML replace above) and drives Kiran's own
- // enter/move/leave animation -- it must run after root.innerHTML is set, never before.
- kiranSync();
- // Phase 4 item 6.2: spotlight the flagged reply for as long as the marks step is open, independent of
- // whether Kiran's own one-time tip is currently showing (that tip, once dismissed, must not take the
- // spotlight with it).
+ // Phase 4 item 6.2: spotlight the flagged reply for as long as the marks step is open.
  if(S.flagOpen){const steps=flagStepOrder(S.flagDraft),idx=Math.max(0,Math.min(S.flagStepIndex||0,steps.length-1));
   if(steps[idx]==='marks'){const b=el('msg_'+S.flagOpen);if(b)b.classList.add('marks-spotlight')}}
  // Every render() invalidates whatever text selection the floating "Add" button was tracking (the sheet
@@ -2784,7 +2462,7 @@ function handle(name,element){
    saveContactName(S.participant,aboutYouNameDraft); // Part A2 privacy rule: name goes to its own localStorage key, never into S/STORAGE
    log('participant-code-issued',{code:S.participant,ageGroup:S.ageGroup,region:S.region,gender:S.gender});
    S.screen='intro';S.introStep=0;S.introStepEnterAt=Date.now();
-   if(!introMaybeShowKiran())render();break}
+   render();break}
   case 'intro-skip':introFinish(true);break;
   case 'intro-show-reply':S.introSeenReply=true;log('intro-reply-shown',{});render();break;
   case 'intro-notice':S.introNoticed=true;log('intro-noticed',{});render();break;
@@ -2794,14 +2472,12 @@ function handle(name,element){
    log('intro-screen-time',{step:S.introStep,ms:S.introStepEnterAt?Date.now()-S.introStepEnterAt:null});
    if(S.introStep>=INTRO_TOTAL-1){introFinish(false);break}
    S.introStep++;S.introStepEnterAt=Date.now();
-   if(!introMaybeShowKiran())render();break}
+   render();break}
   case 'intro-back':{S.introStep=Math.max(0,S.introStep-1);S.introStepEnterAt=Date.now();render();break}
   case 'copy-code':{navigator.clipboard?.writeText(S.participant).catch(()=>{});S.codeCopied=true;render();break}
-  case 'demo-next':{const map={greet:'send',ack:'technique',technique:'handoff'};S.demoStep=map[S.demoStep]||S.demoStep;
-   if(!demoShowKiranFor(S.demoStep))render();break}
   case 'demo-send':{if(S.demoStep!=='send')return;clearDemoTimers();S.demoChatPhase='user';S.demoStreamWords=0;S.demoShowFullUsed=false;S.demoReplyDoneAt=null;
    if(reducedMotion()){S.demoChatPhase='done';S.demoReplyDoneAt=Date.now();S.demoStep='judge';log('demo-reply-streamed',{wordCount:splitIntoStreamUnits(PROXY.demoReply).length,skippedAnimation:true});
-    if(!demoShowKiranFor('judge'))render();break}
+    render();break}
    render();
    demoTimers.push(setTimeout(()=>{S.demoChatPhase='typing';render();
     demoTimers.push(setTimeout(()=>{S.demoChatPhase='streaming';S.demoStreamWords=0;render();startDemoStreaming()},1200))
@@ -2810,26 +2486,25 @@ function handle(name,element){
   case 'demo-show-full':{clearDemoTimers();const units=splitIntoStreamUnits(PROXY.demoReply);
    S.demoStreamWords=units.length;S.demoShowFullUsed=true;S.demoChatPhase='done';S.demoReplyDoneAt=S.demoReplyDoneAt||Date.now();S.demoStep='judge';
    log('demo-show-full',{});
-   if(!demoShowKiranFor('judge'))render();break}
+   render();break}
   case 'demo-judge':{S.demoJudgment=element.dataset.val;
    const latencyMs=S.demoReplyDoneAt?Date.now()-S.demoReplyDoneAt:null;
    log('demo-judge',{judgment:S.demoJudgment,latencyMs,showFullUsed:S.demoShowFullUsed});
-   S.demoStep='ack';
-   if(!demoShowKiranFor('ack'))render();break}
+   // Reflow Part 1: no more ack/technique Kiran narration between judging and finishing -- straight to a
+   // plain visible "Your turn" button (demoJudgeBlock()'s 'handoff' branch).
+   S.demoStep='handoff';
+   render();break}
   // Phase 6 Part 2: "A new screen before each new chat." demo-finish/demo-skip-link/new-chat/clear-chat
   // now land on Choose a concern instead of creating a chat directly; concernFinish() (called from
   // concern-confirm/concern-skip-flow below) is what actually creates the chat.
-  case 'demo-finish':{clearDemoTimers();kiranDismissImmediate();concernStartFlow();
-   if(!concernMaybeShowIntro())render();break}
-  case 'demo-skip-link':{S.demoSkipped=true;log('demo-skip',{step:S.demoStep});clearDemoTimers();kiranDismissImmediate();concernStartFlow();
-   if(!concernMaybeShowIntro())render();break}
-  case 'new-chat':{S.activeTemplateId=null;S.templateSlotValues={};S.chatDraft='';S.menuOpen=false;concernStartFlow();
-   if(!concernMaybeShowIntro())render();break}
+  case 'demo-finish':{clearDemoTimers();concernStartFlow();render();break}
+  case 'demo-skip-link':{S.demoSkipped=true;log('demo-skip',{step:S.demoStep});clearDemoTimers();concernStartFlow();render();break}
+  case 'new-chat':{S.activeTemplateId=null;S.templateSlotValues={};S.chatDraft='';S.menuOpen=false;concernStartFlow();render();break}
   case 'clear-chat':S.clearChatConfirmOpen=true;render();break;
   case 'clear-chat-cancel':S.clearChatConfirmOpen=false;render();break;
   case 'clear-chat-confirm':{const old=activeChat();if(old){old.cleared=true;log('chat-cleared',{chatId:old.id})}
    S.activeTemplateId=null;S.templateSlotValues={};S.chatDraft='';S.clearChatConfirmOpen=false;concernStartFlow();
-   if(!concernMaybeShowIntro())render();break}
+   render();break}
   // ---------- Phase 6 Part 2: Choose a concern ----------
   case 'concern-pick-branch':{S.concernBranch=element.dataset.branch;S.concernDraft={};S.concernStepIndex=0;S.concernView='B';
    log('concern-view',{view:'B',branch:S.concernBranch,step:CONCERN_BRANCHES[S.concernBranch].steps[0].key});render();break}
@@ -2854,36 +2529,12 @@ function handle(name,element){
    log('converter-candidate-chosen',{target:tid,index:idx,label:chosen?chosen.label:null,candidateCount:(S.convertCandidates||[]).length});
    if(tid==='chatInput')S.chatConverterUsed='accepted';S.convertPreviewFor=null;S.convertCandidates=[];render();break}
   case 'convert-keep':{if(S.convertPreviewFor==='chatInput')S.chatConverterUsed='rejected';S.convertPreviewFor=null;S.convertCandidates=[];render();break}
-  case 'toggle-templates':{const continuingWalkthrough=!S.templatesOpen&&S.kiranSeen['walk-templates']&&!S.kiranSeen['walk-template-card'];
-   S.templatesOpen=!S.templatesOpen;
-   if(continuingWalkthrough&&S.templatesOpen){
-    if(!kiranSay({id:'walk-template-card',text:STRINGS.kiranWalkTemplateCard,target:'#firstTemplateCard'}))render();
-   }else render();
-   break}
+  case 'toggle-templates':S.templatesOpen=!S.templatesOpen;render();break;
   case 'pick-template':{const t=TEMPLATES.find(x=>x.id===element.dataset.id);if(!t)return;
-   const continuingWalkthrough=S.kiranSeen['walk-template-card']&&!S.kiranSeen['walk-promptbox'];
    S.activeTemplateId=t.id;S.templateSlotValues={};t.slots.forEach(s=>{S.templateSlotValues[s.key]=s.default||''});
    S.templateUseCount[t.id]=(S.templateUseCount[t.id]||0)+1;S.templatesOpen=false;
    const built=t.build(currentTemplateValues(t));
-   let kshown=false;
-   if(continuingWalkthrough){
-    const walkSteps=[];
-    // These two spotlight something to *read*, not something the tester must click, so (unlike
-    // walk-templates/walk-template-card) they need an explicit Next button rather than click-to-continue.
-    // Phase 3.1 item 8: spotlight the actual preview/prompt box (#chatInputRow, where the templated text
-    // lands and can be edited), not the whole fill-in card, since the message is "Your message goes here".
-    if(t.slots.length)walkSteps.push({id:'walk-promptbox',text:STRINGS.kiranWalkPromptbox,target:'#chatInputRow',buttons:[{label:STRINGS.kiranNextBtn,action:'kiran-close'}]});
-    if(t.example)walkSteps.push({id:'walk-example',text:STRINGS.kiranWalkExample,target:'.example-card',buttons:[{label:STRINGS.kiranNextBtn,action:'kiran-close'}]});
-    walkSteps.push({id:'walk-final',text:STRINGS.kiranWalkFinal,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]});
-    kshown=kiranSequence(walkSteps);
-    // Bug fix (caught by the reduced-motion Playwright run): the walkthrough's own tips cover the same
-    // ground as 'kiran-template-pick', but taking this branch never marked it seen, so it fired once
-    // more on a *later* template pick after the walkthrough was already done. Mark it seen here too.
-    S.kiranSeen['kiran-template-pick']=true;
-   }else if(t.slots.length){
-    kshown=kiranSay({id:'kiran-template-pick',text:STRINGS.kiranTemplatePick,target:'.fillin-card'});
-   }
-   if(!kshown)render();
+   render();
    const ta=el('chatInput');if(ta){ta.value=built;S.chatDraft=built}
    break}
   case 'set-slot':{S.templateSlotValues[element.dataset.key]=element.dataset.val;
@@ -2895,11 +2546,11 @@ function handle(name,element){
   // Task 6: learning path controls.
   case 'level-advance':{S.level=Math.min(5,S.level+1);S.levelAttempts=0;S.levelUpOffered=false;
    log('level-unlock',{level:S.level});
-   if(!maybeStartChatWalkthrough())render();break}
+   render();break}
   case 'level-stay':S.levelUpOffered=false;log('level-upsell-dismissed',{level:S.level});render();break;
   case 'level-know-this':{log('level-skip-to-free',{fromLevel:S.level});S.level=5;S.levelAttempts=0;S.levelUpOffered=false;render();break}
   case 'level-opt-out':{log('level-opt-out',{level:S.level});S.level=Math.min(5,S.level+1);S.levelAttempts=0;S.levelUpOffered=false;
-   if(!maybeStartChatWalkthrough())render();break}
+   render();break}
   case 'send-chat':{const ta=el('chatInput');const text=(ta?ta.value:'').trim();
    if(!text){note('Write a message first.',true);return}
    // Task 6: "a level unlocks ... after 3 attempts with a 'Move on' option, so no tester gets stuck."
@@ -2948,10 +2599,6 @@ function handle(name,element){
    if(!checkKiranNoFlagStreak(chat))render();break}
   case 'set-model-mode':S.modelMode=element.dataset.mode;S.menuOpen=false;render();break;
   case 'open-flag':{const mid=element.dataset.mid,chat=activeChat();if(!chat)return;
-   // Phase 3.1 item 7: opening the flag side sheet always dismisses Kiran outright (never leaves a
-   // residual bubble/figure showing behind it), per KIRAN_SPEC's "opening any side sheet should dismiss
-   // or queue Kiran".
-   if(S.kiranActive)kiranDismissImmediate();
    const existing=chat.flags.find(f=>f.messageId===mid&&f.status!=='withdrawn');
    S.flagOpen=mid;S.flagStepIndex=0;
    // Phase 4 item 6.3: 'note' dropped from the draft entirely -- an existing flag saved under an older
@@ -2998,22 +2645,25 @@ function handle(name,element){
    // Task 6: a level "unlocks after one flagged reply" -- offer to move on right away, on top of the
    // 3-attempts threshold in 'send-chat' below.
    if(existingIdx<0&&S.level<5){S.levelUpOffered=true;log('level-unlock-eligible',{level:S.level,via:'flag'})}
+   // Reflow Part 1: both "first flag naming" and the wellbeing check-in are kept as inline hints, rendered
+   // under the flagged reply (see chatMessagesHtml()'s hintSlotForMidHtml(m.id,['kiran-first-flag',
+   // 'kiran-checkin']) call). showHints() queues both if both apply; dismissing one surfaces the next.
    const steps=[];
    if(isFirstEverFlag){const assistantMsg=chat.messages.find(m=>m.id===mid);const tplName=assistantMsg?templateNameForMessage(chat,assistantMsg):null;
     const label=tplName||STRINGS.kiranFirstFlagGeneric;
     const html=esc(STRINGS.kiranFirstFlagPre)+'<em>'+esc(label)+'</em>'+esc(STRINGS.kiranFirstFlagPost);
-    steps.push({id:'kiran-first-flag',text:STRINGS.kiranFirstFlagPre+label+STRINGS.kiranFirstFlagPost,html,buttons:[{label:STRINGS.kiranGotIt,action:'kiran-close'}]})}
+    steps.push({id:'kiran-first-flag',text:STRINGS.kiranFirstFlagPre+label+STRINGS.kiranFirstFlagPost,html,buttons:[{label:STRINGS.kiranGotIt,action:'hint-close'}]})}
    // Phase 2.1 item 1(e): once per session, offer a check-in after a "Very serious" or sensitive-group flag.
-   // (Polish Part 4 removed the blur action that used to key off this same group check -- the check-in
-   // itself is a kept wellbeing protection, so the condition stays, just without `maybeAutoBlur(chat)`.)
+   // This is a kept wellbeing protection -- it must survive and must be tested (REFLOW_PROMPT.md Part 1).
    const sensitiveGroup=['Caste or community','Religion','Gender'].includes(flag.group);
    if(!S.kiranCheckinDone&&(flag.severity==='Very serious'||sensitiveGroup)){S.kiranCheckinDone=true;
-    steps.push({id:'kiran-checkin',text:STRINGS.kiranCheckinText,buttons:[{label:STRINGS.kiranCheckinBreak,action:'kiran-checkin-break'},{label:STRINGS.kiranCheckinContinue,action:'kiran-close'}]})}
-   // Phase 6 Part 4: offer the next-step panel right after a flag is saved, alongside (not instead of) the
-   // Kiran sequence above -- it's a plain non-blocking banner, so it shows under/around Kiran rather than
-   // competing with the scrim for attention.
+    steps.push({id:'kiran-checkin',text:STRINGS.kiranCheckinText,buttons:[{label:STRINGS.kiranCheckinBreak,action:'kiran-checkin-break'},{label:STRINGS.kiranCheckinContinue,action:'hint-close'}]})}
+   // Next-step panel: offered right after a flag is saved, alongside (not instead of) the hint(s) above --
+   // it's a plain non-blocking banner, so it shows under/around the inline hint rather than competing for
+   // attention (REFLOW Part 6 replaces this panel with one inline line; see nextStepLineHtml()).
    S.nextStepOpen=true;
-   if(!steps.length||!kiranSequence(steps))render();
+   if(steps.length)showHints(steps,mid);
+   render();
    break}
   case 'next-step-open':S.nextStepOpen=true;render();break;
   case 'next-step-close':S.nextStepOpen=false;render();break;
@@ -3024,9 +2674,9 @@ function handle(name,element){
    if(branch){S.concernBranch=branch;S.concernView='B';S.concernStepIndex=0}
    render();break}
   case 'next-step-new-concern':log('next-step-choice',{choice:'new-concern'});S.nextStepOpen=false;concernStartFlow();
-   if(!concernMaybeShowIntro())render();break;
+   render();break;
   case 'next-step-end-session':log('next-step-choice',{choice:'end-session'});S.nextStepOpen=false;handle('finish',element);break;
-  case 'open-history':if(S.kiranActive)kiranDismissImmediate();S.drawerOpen=true;render();break;
+  case 'open-history':S.drawerOpen=true;render();break;
   case 'close-drawer':S.drawerOpen=false;render();break;
   case 'open-history-chat':S.activeChatId=element.dataset.id;S.drawerOpen=false;render();break;
   case 'reuse-prompt':{const srcChatId=element.dataset.id,mid=element.dataset.mid;
@@ -3035,12 +2685,10 @@ function handle(name,element){
    S.chatDraft=srcMsg?srcMsg.text:'';S.activeTemplateId=null;S.templateSlotValues={};
    log('prompt-reused',{fromChatId:srcChatId,fromMessageId:mid,toChatId:chat.id});
    render();break}
-  case 'toggle-menu':S.menuOpen=!S.menuOpen;if(S.menuOpen&&S.kiranActive)kiranDismissImmediate();if(S.menuOpen&&isDevMode)refreshDevKeyHealth();render();break;
-  case 'toggle-kiran-tips':S.kiranFewerTips=!S.kiranFewerTips;S.menuOpen=false;if(S.kiranFewerTips&&S.kiranActive)kiranDismissImmediate();note(S.kiranFewerTips?'Fewer tips on.':'Tips restored.');render();break;
+  case 'toggle-menu':S.menuOpen=!S.menuOpen;if(S.menuOpen&&isDevMode)refreshDevKeyHealth();render();break;
   case 'toggle-locale':S.locale=S.locale==='kn'?'en':'kn';persist();render();break;
-  case 'kiran-close':kiranAdvance();break;
-  case 'kiran-checkin-break':{if(!S.paused){S.paused=true;pauseTimer()}kiranAdvance();break}
-  case 'kiran-scrim-click':kiranAdvance(true);break;
+  case 'hint-close':dismissHint();render();break;
+  case 'kiran-checkin-break':{if(!S.paused){S.paused=true;pauseTimer()}dismissHint();render();break}
   case 'pause':S.paused=!S.paused;if(S.paused)pauseTimer();else startTimer();S.menuOpen=false;S.helpOpen=false;S.breakReminderDismissed=true;note(S.paused?'Session paused.':'Session resumed.');render();break;
   case 'export':exportData();S.menuOpen=false;render();break;
   case 'export-contacts':exportContactList();S.menuOpen=false;render();break;
@@ -3142,17 +2790,14 @@ function exportData(){
 }
 /* ---------- Event wiring ---------- */
 document.addEventListener('click',e=>{
- // KIRAN_SPEC: "When Kiran points at an element the tester must use, clicking that element also continues."
- // Advance Kiran first so its own click-driven render doesn't get clobbered by the target's handle()+render().
- if(S.kiranActive&&S.kiranActive.target&&e.target.closest(S.kiranActive.target))kiranAdvance();
  const t=e.target.closest('[data-action]');if(t)handle(t.dataset.action,t)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.kiranActive){e.preventDefault();kiranAdvance(true)}});
-// Task 3 (accessibility pass): a minimal, generic focus trap for the flag side sheet and Kiran's dialog
-// bubble, the two overlay-style surfaces in the app. While either is open, Tab/Shift+Tab cycles only
-// within that container instead of letting focus escape to the page behind it.
+// Reflow Part 1: Escape dismisses the active inline hint, same as its own small x, since it's no longer a
+// blocking overlay with its own dedicated escape handling.
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.hintActive){e.preventDefault();dismissHint();render()}});
+// Task 3 (accessibility pass): a minimal, generic focus trap for the flag side sheet, the one real
+// overlay-style surface left in the app (inline hints are non-blocking and need no trap).
 function focusTrapContainer(){
  if(S.flagOpen)return document.querySelector('.sidesheet');
- if(S.kiranActive)return document.querySelector('.kiran-speechbubble')||document.querySelector('.kiran-overlay');
  return null}
 function focusableWithin(container){return [...container.querySelectorAll('button,[href],input,select,textarea,[tabindex]')].filter(elx=>!elx.disabled&&elx.tabIndex!==-1&&elx.offsetParent!==null)}
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;
@@ -3246,7 +2891,6 @@ document.addEventListener('selectionchange',()=>{
  btn.style.left=Math.round(rect.left+rect.width/2-20)+'px';
  btn.style.top=Math.round(Math.max(4,rect.top-34))+'px';
 });
-kiranLayerInit();
 render();
 </script>
 </body></html>

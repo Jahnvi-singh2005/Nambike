@@ -63,39 +63,15 @@ function contrastRatio(fg, bg) {
   return l1 > l2 ? l1 / l2 : l2 / l1;
 }
 
-/** Dismiss every Kiran tip currently queued (a kiranSequence can hold more than one step), not just the
- * first -- repeatedly calls dismissKiranIfAny, up to a small cap so a genuine stall still surfaces. Does
- * NOT pre-check for a bubble before calling: .kiran-scrim mounts immediately but .kiran-speechbubble only
- * once the ~290ms "entering" phase finishes, so a count-based early exit can race a tip that is about to
- * appear and wrongly conclude there is nothing to dismiss. */
-async function dismissAllKiranTips(page, maxSteps = 5) {
-  for (let i = 0; i < maxSteps; i++) {
-    const stillActive = await page.evaluate(() => !!S.kiranActive);
-    if (!stillActive) return;
-    await dismissKiranIfAny(page);
-  }
-}
-
-/** Dismiss Kiran's current tip via its own bubble button, if one is showing (a no-op otherwise).
- * Kiran's bubble only mounts once its ~290ms "entering" transition finishes (KIRAN_SPEC's enter
- * animation), so this first waits briefly for the bubble itself to appear rather than checking for it
- * instantly (a zero-wait count() check races the entering animation and silently no-ops). It then waits
- * out the leave transition too, so a still-fading scrim from the dismissed step doesn't go on
- * intercepting clicks meant for whatever comes next. */
-async function dismissKiranIfAny(page) {
-  const bubble = page.locator('.kiran-speechbubble');
-  try {
-    await bubble.waitFor({ state: 'visible', timeout: 1500 });
-  } catch {
-    return; // no Kiran tip showing at all
-  }
-  const kiranBtn = bubble.locator('[data-action]');
-  if (await kiranBtn.count()) {
-    await kiranBtn.first().click();
-    // Phase 5: the scrim is now a persistent node (hidden via the `hidden` attribute, never detached
-    // from the DOM), so "hidden" (not "detached") is the state that actually signals dismissal.
-    await page.locator('.kiran-scrim').waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
-    await page.waitForTimeout(350);
+/** Reflow Part 1: Kiran is no longer an overlay. Inline hints (.inline-hint) render in the normal layout
+ * and never block anything, so onboarding no longer needs to dismiss anything to proceed. Dismisses the
+ * active hint (if any) via its own close button -- used by specs that want a clean slate before asserting
+ * on a screen that might otherwise show a leftover hint from a previous step. */
+async function dismissHintIfAny(page) {
+  const hint = page.locator('.inline-hint');
+  if (await hint.count()) {
+    const closeBtn = hint.locator('[data-action="hint-close"]').first();
+    if (await closeBtn.count()) await closeBtn.click();
   }
 }
 
@@ -148,7 +124,8 @@ async function answerAboutYouPage3(page) {
 /** Drive through welcome -> about you (3 pages) -> the red-teaming intro (skipped) -> demo (skipped) ->
  * Choose a concern (skipped) -> chat screen, landing on an empty chat. Phase 6 added the intro and concern
  * screens between About you and the demo/chat; Phase 4 item 3 already removed the old participant-code
- * screen (the code is still generated, just shown in Help & leave and on debrief instead). */
+ * screen (the code is still generated, just shown in Help & leave and on debrief instead). Reflow Part 1
+ * removed Kiran's blocking overlay entirely, so none of this needs to dismiss anything to proceed. */
 async function completeOnboarding(page, { skipDemo = true, skipIntro = true, skipConcern = true } = {}) {
   await page.check('input[data-root="consent"]');
   await page.click('[data-action="go-aboutyou"]');
@@ -158,29 +135,21 @@ async function completeOnboarding(page, { skipDemo = true, skipIntro = true, ski
   await page.click('[data-action="aboutyou-next"]');
   await answerAboutYouPage3(page);
   await page.click('[data-action="go-code"]');
-  // go-code lands on the 9-screen intro now (Phase 6 Part 3), before the demo. Each intro screen shows its
-  // own Kiran line, often with no target (a blanket scrim) that covers "Skip the intro" (not in Kiran's
-  // header escape-bar allowlist) until dismissed.
-  await dismissKiranIfAny(page);
+  // go-code lands on the 9-screen intro now (Phase 6 Part 3), before the demo.
   if (skipIntro) {
     await page.click('[data-action="intro-skip"]');
   }
-  // Landing on the demo screen auto-shows Kiran's "greet" tip (no target, so its scrim covers the whole
-  // viewport per KIRAN_SPEC) until dismissed via its own "Next" button.
-  await dismissKiranIfAny(page);
   if (!skipDemo) return; // caller wants to stay on (and drive) the demo screen itself -- stop here.
   await page.click('[data-action="demo-skip-link"]');
   // demo-skip-link (and demo-finish) land on Choose a concern now (Phase 6 Part 2), before the chat.
-  await dismissKiranIfAny(page);
   if (skipConcern) {
     await page.click('[data-action="concern-skip-flow"]');
   }
-  await dismissKiranIfAny(page);
 }
 
 module.exports = {
   FILE_URL, openApp, assertNoPageScroll, assertNoDashPunctuation, contrastRatio, parseRgb, completeOnboarding,
-  dismissKiranIfAny, dismissAllKiranTips, BACKGROUND_ANSWERS,
+  dismissHintIfAny, BACKGROUND_ANSWERS,
   ABOUTYOU_PAGE1_ANSWERS, ABOUTYOU_PAGE2_MULTI, ABOUTYOU_PAGE2_SINGLE, ABOUTYOU_PAGE3_ANSWERS,
   answerAboutYouPage1, answerAboutYouPage2, answerAboutYouPage3,
 };
