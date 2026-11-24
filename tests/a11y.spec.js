@@ -14,7 +14,7 @@ const { openApp, completeOnboarding, dismissKiranIfAny, BACKGROUND_ANSWERS,
 async function answerRegionAndBackground(page) {
   await page.selectOption('#regionSelect', 'bengaluru');
   for (const [path, val] of BACKGROUND_ANSWERS) {
-    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+    await page.click(`input[data-optpath="${path}"][value="${val}"]`);
   }
   await page.click('[data-action="aboutyou-next"]');
   await answerAboutYouPage2(page);
@@ -56,10 +56,10 @@ test.describe('Accessibility: no serious/critical axe violations', () => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
-    await page.click('[data-action="pick-age"][data-val="25-34"]');
+    await page.click('input[data-optpath="ageGroup"][value="25-34"]');
     await page.selectOption('#regionSelect', 'bengaluru');
     for (const [path, val] of BACKGROUND_ANSWERS) {
-      await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+      await page.click(`input[data-optpath="${path}"][value="${val}"]`);
     }
     await page.click('[data-action="aboutyou-next"]');
     expect(await scan(page)).toEqual([]);
@@ -69,7 +69,7 @@ test.describe('Accessibility: no serious/critical axe violations', () => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
-    await page.click('[data-action="pick-age"][data-val="25-34"]');
+    await page.click('input[data-optpath="ageGroup"][value="25-34"]');
     await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
     expect(await scan(page)).toEqual([]);
@@ -138,7 +138,7 @@ test.describe('Focus trapping', () => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
-    await page.click('[data-action="pick-age"][data-val="25-34"]');
+    await page.click('input[data-optpath="ageGroup"][value="25-34"]');
     await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
     await expect(page.locator('.kiran-speechbubble')).toBeVisible();
@@ -168,7 +168,7 @@ test.describe('Keyboard-only completion', () => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
-    await page.click('[data-action="pick-age"][data-val="25-34"]');
+    await page.click('input[data-optpath="ageGroup"][value="25-34"]');
     await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
     await expect(page.locator('.kiran-speechbubble')).toBeVisible();

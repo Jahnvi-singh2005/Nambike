@@ -71,7 +71,7 @@ test.describe('Phase 4 section 2: About you', () => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
-    const order = await page.evaluate(() => Array.from(document.querySelectorAll('[data-action="pick-age"]')).map((b) => b.dataset.val));
+    const order = await page.evaluate(() => Array.from(document.querySelectorAll('input[data-optpath="ageGroup"]')).map((b) => b.dataset.val));
     expect(order).toEqual(['under18', '18-24', '25-34', '35-44', '45-54', '55+']);
   });
 
@@ -100,13 +100,13 @@ test.describe('Phase 4 section 2: About you', () => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
-    await page.click('[data-action="pick-age"][data-val="25-34"]');
+    await page.click('input[data-optpath="ageGroup"][value="25-34"]');
     await page.selectOption('#regionSelect', 'bengaluru');
     await assertNoPageScroll(page);
     for (let i = 0; i < BACKGROUND_ANSWERS.length; i++) {
       expect(await page.evaluate(() => document.querySelector('[data-action="aboutyou-next"]').disabled)).toBe(true);
       const [path, val] = BACKGROUND_ANSWERS[i];
-      await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+      await page.click(`input[data-optpath="${path}"][value="${val}"]`);
     }
     expect(await page.evaluate(() => document.querySelector('[data-action="aboutyou-next"]').disabled)).toBe(false);
     await page.click('[data-action="aboutyou-next"]');

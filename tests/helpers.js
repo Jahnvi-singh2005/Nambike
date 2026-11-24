@@ -119,32 +119,37 @@ const ABOUTYOU_PAGE3_ANSWERS = [['unfairTreatment', 'Never']];
 // Kept for any spec that still imports the old name (single-select "pick-answer" clicks on page 1).
 const BACKGROUND_ANSWERS = ABOUTYOU_PAGE1_ANSWERS;
 
+// Polish Part 1 (POLISH_PROMPT.md) replaced every pill chip with the one option system: single-select
+// options are now real `<input type=radio data-optpath="...">`, multi-select are
+// `<input type=checkbox data-optpath-multi="...">`, both read by the shared 'change' listener (not the
+// old 'pick-answer'/'pick-answer-multi'/'pick-answer-num'/'pick-age' click actions, all removed).
 async function answerAboutYouPage1(page) {
-  await page.click('[data-action="pick-age"][data-val="25-34"]');
+  await page.click('input[data-optpath="ageGroup"][value="25-34"]');
   await page.selectOption('#regionSelect', 'bengaluru');
   for (const [path, val] of ABOUTYOU_PAGE1_ANSWERS) {
-    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+    await page.click(`input[data-optpath="${path}"][value="${val}"]`);
   }
 }
 async function answerAboutYouPage2(page) {
   for (const [path, val] of ABOUTYOU_PAGE2_MULTI) {
-    await page.click(`[data-action="pick-answer-multi"][data-path="${path}"][data-val="${val}"]`);
+    await page.click(`input[data-optpath-multi="${path}"][value="${val}"]`);
   }
   for (const [path, val] of ABOUTYOU_PAGE2_SINGLE) {
-    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+    await page.click(`input[data-optpath="${path}"][value="${val}"]`);
   }
 }
 async function answerAboutYouPage3(page) {
   for (const [path, val] of ABOUTYOU_PAGE3_ANSWERS) {
-    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+    await page.click(`input[data-optpath="${path}"][value="${val}"]`);
   }
-  await page.click('[data-action="pick-answer-num"][data-path="moodBefore"][data-val="4"]');
+  await page.click('input[data-optpath="moodBefore"][value="4"]');
 }
 
-/** Drive through welcome -> about you (3 pages) -> demo (skipped) -> chat screen, landing on an empty
- * chat. Phase 4 item 3: there is no participant-code screen any more -- About you's final Continue goes
- * straight to the demo (the code is still generated, just shown in Help & leave and on debrief instead). */
-async function completeOnboarding(page, { skipDemo = true } = {}) {
+/** Drive through welcome -> about you (3 pages) -> the red-teaming intro (skipped) -> demo (skipped) ->
+ * Choose a concern (skipped) -> chat screen, landing on an empty chat. Phase 6 added the intro and concern
+ * screens between About you and the demo/chat; Phase 4 item 3 already removed the old participant-code
+ * screen (the code is still generated, just shown in Help & leave and on debrief instead). */
+async function completeOnboarding(page, { skipDemo = true, skipIntro = true, skipConcern = true } = {}) {
   await page.check('input[data-root="consent"]');
   await page.click('[data-action="go-aboutyou"]');
   await answerAboutYouPage1(page);
@@ -153,12 +158,21 @@ async function completeOnboarding(page, { skipDemo = true } = {}) {
   await page.click('[data-action="aboutyou-next"]');
   await answerAboutYouPage3(page);
   await page.click('[data-action="go-code"]');
+  // go-code lands on the 9-screen intro now (Phase 6 Part 3), before the demo.
+  if (skipIntro) {
+    await page.click('[data-action="intro-skip"]');
+  }
   // Landing on the demo screen auto-shows Kiran's "greet" tip (no target, so its scrim covers the whole
   // viewport per KIRAN_SPEC) until dismissed via its own "Next" button.
   await dismissKiranIfAny(page);
-  if (skipDemo) {
-    await page.click('[data-action="demo-skip-link"]');
+  if (!skipDemo) return; // caller wants to stay on (and drive) the demo screen itself -- stop here.
+  await page.click('[data-action="demo-skip-link"]');
+  // demo-skip-link (and demo-finish) land on Choose a concern now (Phase 6 Part 2), before the chat.
+  await dismissKiranIfAny(page);
+  if (skipConcern) {
+    await page.click('[data-action="concern-skip-flow"]');
   }
+  await dismissKiranIfAny(page);
 }
 
 module.exports = {

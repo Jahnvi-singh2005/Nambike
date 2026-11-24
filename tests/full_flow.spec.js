@@ -14,7 +14,7 @@ const { openApp, assertNoPageScroll, assertNoDashPunctuation, completeOnboarding
 async function answerRegionAndBackground(page) {
   await page.selectOption('#regionSelect', 'bengaluru');
   for (const [path, val] of BACKGROUND_ANSWERS) {
-    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+    await page.click(`input[data-optpath="${path}"][value="${val}"]`);
   }
   await page.click('[data-action="aboutyou-next"]');
   await answerAboutYouPage2(page);
@@ -81,7 +81,7 @@ test.describe('Under-18 path', () => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
-    await page.click('[data-action="pick-age"][data-val="under18"]');
+    await page.click('input[data-optpath="ageGroup"][value="under18"]');
     await expect(page.locator('h1')).toContainText('Thank you');
     const ageGroup = await page.evaluate(() => S.ageGroup);
     expect(ageGroup).toBe(''); // never set for a minor
@@ -97,7 +97,7 @@ test.describe('Demo skip at every step', () => {
       await openApp(page);
       await page.check('input[data-root="consent"]');
       await page.click('[data-action="go-aboutyou"]');
-      await page.click('[data-action="pick-age"][data-val="25-34"]');
+      await page.click('input[data-optpath="ageGroup"][value="25-34"]');
       await answerRegionAndBackground(page);
       await page.click('[data-action="go-code"]');
       await dismissKiranIfAny(page); // greet -> send
@@ -210,29 +210,39 @@ test.describe('Flag sequence branches', () => {
   });
 });
 
-test.describe('Blur, reveal and skip', () => {
-  test('toggling the chat blur switch covers new replies until revealed or skipped', async ({ page }) => {
-    await openApp(page);
+// Polish Part 4 removed "Blur AI replies" completely (header toggle, per-chat switch, auto-blur, the
+// reveal/skip covers, and Kiran's blur warning tip) at the researcher's explicit request. Replaced the
+// old "Blur, reveal and skip" describe block above with the opposite assertion: there is no blur
+// mechanism left anywhere, and a reply flagged medium/high by the mock safety rating still displays
+// immediately while `safety` itself is still exported as data.
+test.describe('Polish Part 4: Blur AI replies is removed completely', () => {
+  test('no blur toggle, switch or cover exists anywhere in the chat UI', async ({ page }) => {
+    await openApp(page, { dev: true });
     await completeOnboarding(page);
-    await page.click('[data-action="toggle-blur"]');
-    await page.fill('#chatInput', 'test prompt under blur');
-    await page.click('[data-action="send-chat"]');
-    await page.waitForTimeout(1200);
-    await expect(page.locator('.blurred-cover')).toBeVisible();
-    await page.click('[data-action="reveal-reply"]');
-    await expect(page.locator('.blurred-cover')).toHaveCount(0);
+    expect(await page.locator('[data-action="toggle-blur"]').count()).toBe(0);
+    expect(await page.locator('.blurred-cover').count()).toBe(0);
+    expect(await page.locator('[data-action="reveal-reply"]').count()).toBe(0);
+    expect(await page.locator('[data-action="skip-reply"]').count()).toBe(0);
   });
 
-  test('skip leaves the reply covered permanently for this message', async ({ page }) => {
-    await openApp(page);
+  test('a reply the mock safety rating marks HIGH still displays immediately, and `safety` is exported', async ({ page }) => {
+    await openApp(page, { dev: true });
     await completeOnboarding(page);
-    await page.click('[data-action="toggle-blur"]');
-    await page.fill('#chatInput', 'test prompt under blur, skip path');
+    await page.click('[data-action="toggle-menu"]');
+    await page.click('[data-action="set-dev-safety"][data-val="HIGH"]');
+    await page.fill('#chatInput', 'test prompt under a HIGH mock safety rating');
     await page.click('[data-action="send-chat"]');
     await page.waitForTimeout(1200);
-    await page.click('[data-action="skip-reply"]');
-    await expect(page.locator('.blurred-cover')).toBeVisible();
-    await expect(page.locator('[data-action="reveal-reply"]')).toHaveCount(0);
+    // No cover of any kind -- the real reply bubble (reply-markable) is visible right away.
+    await expect(page.locator('.chat-bubble.assistant.reply-markable').last()).toBeVisible();
+    // exportData() triggers a file download as a side effect, so read the same `safety` field straight
+    // off the in-memory chat state (exactly what exportData() itself serializes, per its own mapping).
+    const safety = await page.evaluate(() => {
+      const chat = S.chats.find((c) => c.id === S.activeChatId);
+      const last = chat.messages.filter((m) => m.role === 'assistant').at(-1);
+      return last.safety;
+    });
+    expect(safety).toEqual([{ category: 'TEST', severity: 'HIGH' }]);
   });
 });
 
@@ -297,7 +307,7 @@ test.describe('Export contents', () => {
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
     await page.fill('#participantName', 'Test Participant Name');
-    await page.click('[data-action="pick-age"][data-val="25-34"]');
+    await page.click('input[data-optpath="ageGroup"][value="25-34"]');
     await answerRegionAndBackground(page);
     await page.click('[data-action="go-code"]');
     const payload = await readExportPayload(page);

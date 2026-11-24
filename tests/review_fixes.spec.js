@@ -3,21 +3,25 @@
 const { test, expect } = require('@playwright/test');
 const { openApp, dismissKiranIfAny, BACKGROUND_ANSWERS, answerAboutYouPage2, answerAboutYouPage3 } = require('./helpers');
 
-// Drives welcome -> about you (3 pages) -> code -> demo WITHOUT dismissing the demo's "greet" tip (unlike
-// tests/helpers.js's completeOnboarding, which always clears it) -- these tests need that tip still open.
+// Drives welcome -> about you (3 pages) -> the red-teaming intro (skipped) -> demo WITHOUT dismissing the
+// demo's "greet" tip (unlike tests/helpers.js's completeOnboarding, which always clears it) -- these tests
+// need that tip still open. Phase 6 Part 3 added the intro screen between "go-code" and the demo, after
+// this file was first written; skip it here the same way completeOnboarding does.
 async function toDemoWithGreetTipOpen(page) {
   await page.check('input[data-root="consent"]');
   await page.click('[data-action="go-aboutyou"]');
-  await page.click('[data-action="pick-age"][data-val="25-34"]');
+  await page.click('input[data-optpath="ageGroup"][value="25-34"]');
   await page.selectOption('#regionSelect', 'bengaluru');
   for (const [path, val] of BACKGROUND_ANSWERS) {
-    await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
+    await page.click(`input[data-optpath="${path}"][value="${val}"]`);
   }
   await page.click('[data-action="aboutyou-next"]');
   await answerAboutYouPage2(page);
   await page.click('[data-action="aboutyou-next"]');
   await answerAboutYouPage3(page);
   await page.click('[data-action="go-code"]');
+  await dismissKiranIfAny(page); // the intro screen shows its own Kiran line; clear it before skipping
+  await page.click('[data-action="intro-skip"]');
   await page.locator('.kiran-speechbubble').waitFor({ state: 'visible', timeout: 2000 });
 }
 
@@ -36,7 +40,8 @@ test.describe('Review fix 1: Help & leave, Finish and Skip stay reachable while 
     await toDemoWithGreetTipOpen(page);
     await expect(page.locator('.kiran-scrim')).toBeVisible();
     await page.click('.kiran-escape-bar [data-action="demo-skip-link"]');
-    await expect(page.locator('[data-action="send-chat"]')).toBeVisible();
+    // demo-skip-link now lands on Choose a concern (Phase 6 Part 2), not directly on chat.
+    await expect(page.locator('[data-action="concern-skip-flow"]')).toBeVisible();
   });
 
   test('escape bar is absent once Kiran is dismissed, and absent for target-based tips', async ({ page }) => {

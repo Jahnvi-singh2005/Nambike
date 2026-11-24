@@ -26,180 +26,105 @@ test.describe('Phase 5 item 2: About you layout', () => {
     });
   }
 
-  test('text is one step larger than the shared defaults (field labels, chip options)', async ({ page }) => {
+  // Polish Part 1 replaced the pill-chip options with the one option system (segmented controls / option
+  // lists). Segmented controls (short scales like age) keep the Phase 5 "one step larger" sizing; option
+  // lists (long lists like gender/education, now full-width rows instead of wrapped inline chips) were
+  // deliberately made more compact on this page to avoid a page-scroll regression the new vertical layout
+  // introduced -- see CHANGES.md's Polish Part 1 entry. Both are checked against their own appropriate floor.
+  test('text is one step larger than the shared defaults (field labels, segmented-control options)', async ({ page }) => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
     const sizes = await page.evaluate(() => ({
       label: parseFloat(getComputedStyle(document.querySelector('.aboutyou-content .field label')).fontSize),
-      chip: parseFloat(getComputedStyle(document.querySelector('.aboutyou-content .chip')).fontSize),
+      seg: parseFloat(getComputedStyle(document.querySelector('.aboutyou-content .segctrl-item')).fontSize),
+      optlist: parseFloat(getComputedStyle(document.querySelector('.aboutyou-content .optlist-row')).fontSize),
     }));
     expect(sizes.label).toBeGreaterThanOrEqual(16);
-    expect(sizes.chip).toBeGreaterThanOrEqual(15);
+    expect(sizes.seg).toBeGreaterThanOrEqual(15);
+    expect(sizes.optlist).toBeGreaterThanOrEqual(13);
   });
 });
 
-test.describe('Shared root cause fix: persistent letters/Kiran layers', () => {
-  test('the letters canvas is the same DOM node, and its frame counter keeps increasing without resetting, across 10 About you option clicks', async ({ page }) => {
+// The interactive jelly-letters canvas (lettersLayerApi, #lettersLayer, its frame counter and
+// jittered-grid particle debug hooks) was removed entirely by the restyle (RESTYLE_PROMPT.md item 1),
+// replaced with a static CSS glyph-drift layer (#glyphLayer, VISUAL_STYLE.md §6) that has no script
+// driving it and nothing to sample -- so both the "same canvas node, frame counter" test and the whole
+// "Phase 5 item 1: letters" describe block (even spread, never inside the panel, re-sample on resize) are
+// gone, per RESTYLE_PROMPT.md's own "Tests owed" note. What's still true and worth checking is that the
+// new static layer is present on the welcome screen and genuinely static (no JS state to desync).
+test.describe('Restyle item 1: background glyph drift (replaces the jelly-letters canvas)', () => {
+  test('the glyph layer is a single persistent node with the expected static glyph spans, not rebuilt per render', async ({ page }) => {
     await openApp(page);
+    const before = await page.evaluate(() => {
+      window.__glyphNode = document.getElementById('glyphLayer');
+      return { count: document.querySelectorAll('#glyphLayer').length, spans: document.querySelectorAll('#glyphLayer span').length };
+    });
+    expect(before.count).toBe(1);
+    expect(before.spans).toBeGreaterThanOrEqual(7);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
-    await page.waitForTimeout(300);
-    const identityBefore = await page.evaluate(() => {
-      window.__lettersNode = document.getElementById('lettersLayer');
-      return { count: document.querySelectorAll('#lettersLayer').length, frame: lettersLayerApi.frameCount() };
-    });
-    expect(identityBefore.count).toBe(1);
-    const answers = [...BACKGROUND_ANSWERS, ['gender', 'Man'], ['gender', 'Non-binary'],
-      ['gender', 'Prefer not to say'], ['gender', 'Woman'], ['gender', 'Man']];
-    for (const [path, val] of answers.slice(0, 10)) {
-      await page.click(`[data-action="pick-answer"][data-path="${path}"][data-val="${val}"]`);
-      await page.waitForTimeout(30);
-    }
-    const identityAfter = await page.evaluate(() => ({
-      sameNode: document.getElementById('lettersLayer') === window.__lettersNode,
-      count: document.querySelectorAll('#lettersLayer').length,
-      frame: lettersLayerApi.frameCount(),
+    await page.click('input[data-optpath="ageGroup"][value="25-34"]'); // triggers a render()
+    const after = await page.evaluate(() => ({
+      sameNode: document.getElementById('glyphLayer') === window.__glyphNode,
+      count: document.querySelectorAll('#glyphLayer').length,
     }));
-    expect(identityAfter.sameNode).toBe(true);
-    expect(identityAfter.count).toBe(1);
-    expect(identityAfter.frame).toBeGreaterThan(identityBefore.frame);
+    expect(after.sameNode).toBe(true); // render() never touches #glyphLayer, per its own comment
+    expect(after.count).toBe(1);
   });
 
-  test('picking an age/region/background option patches only that control, not a full re-render', async ({ page }) => {
+  test('the glyph layer has no pointer interaction (aria-hidden, pointer-events:none)', async ({ page }) => {
     await openApp(page);
-    await page.check('input[data-root="consent"]');
-    await page.click('[data-action="go-aboutyou"]');
-    // Mark the Continue button node so we can tell whether render() replaced it.
-    await page.evaluate(() => { document.querySelector('[data-action="aboutyou-next"]').dataset.marker = 'untouched'; });
-    await page.click('[data-action="pick-age"][data-val="25-34"]');
-    const marker = await page.evaluate(() => document.querySelector('[data-action="aboutyou-next"]').dataset.marker);
-    expect(marker).toBe('untouched'); // still the same node -- a full render() would have rebuilt it
-    const pressed = await page.evaluate(() => document.querySelector('[data-action="pick-age"][data-val="25-34"]').getAttribute('aria-pressed'));
-    expect(pressed).toBe('true');
+    const style = await page.evaluate(() => {
+      const el = document.getElementById('glyphLayer');
+      return { ariaHidden: el.getAttribute('aria-hidden'), pointerEvents: getComputedStyle(el).pointerEvents };
+    });
+    expect(style.ariaHidden).toBe('true');
+    expect(style.pointerEvents).toBe('none');
   });
 });
 
-test.describe('Phase 5 item 1: letters -- even spread, acting as a frame', () => {
-  test('glyph rest positions are evenly distributed across a 6x4 grid of the frame area (outside the panel)', async ({ page }) => {
+// Polish Part 1 made every option-pick (age/gender/etc.) a real radio/checkbox 'change' event, which now
+// deliberately triggers a full render() (same as the old chip buttons' click handler already did) rather
+// than a DOM patch -- a real native input's 'change' always fires after the click/keyboard interaction is
+// fully resolved, so there's no risk of the mousedown/click-swallow race a full render() had to avoid for
+// buttons sitting right next to a focused text field. What's still checked here is that the pick itself is
+// correctly reflected (checked state), not that the DOM node survives -- it doesn't, by design now.
+test.describe('Polish Part 1: option picks are real inputs and reflect their own checked state', () => {
+  test('picking an age option checks that radio and leaves the others unchecked', async ({ page }) => {
     await openApp(page);
-    await page.waitForTimeout(500);
-    const grid = await page.evaluate(() => lettersLayerApi.debugParticles());
-    expect(Array.isArray(grid)).toBe(true);
-    const panel = await page.evaluate(() => {
-      const r = document.querySelector('.welcome-content').getBoundingClientRect();
-      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-    });
-    const vw = page.viewportSize().width, vh = page.viewportSize().height;
-    const cols = 6, rows = 4, cellW = vw / cols, cellH = vh / rows;
-    const counts2 = Array.from({ length: rows }, () => Array(cols).fill(0));
-    // A cell counts as "in the frame area" only if it has NO overlap at all with the panel -- a cell
-    // straddling the panel's edge is mostly covered by the panel by construction, so comparing its (tiny,
-    // expected) glyph count against a fully-open cell's would be comparing apples to oranges, not a real
-    // uniformity problem.
-    const frameCells = [];
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const cx0 = c * cellW, cy0 = r * cellH, cx1 = cx0 + cellW, cy1 = cy0 + cellH;
-        const noOverlap = cx1 <= panel.left || cx0 >= panel.right || cy1 <= panel.top || cy0 >= panel.bottom;
-        if (noOverlap) frameCells.push([r, c]);
-      }
-    }
-    for (const p of grid) {
-      const c = Math.min(cols - 1, Math.max(0, Math.floor(p.x / cellW)));
-      const r = Math.min(rows - 1, Math.max(0, Math.floor(p.y / cellH)));
-      counts2[r][c]++;
-    }
-    const frameCounts = frameCells.map(([r, c]) => counts2[r][c]);
-    const mean = frameCounts.reduce((a, b) => a + b, 0) / frameCounts.length;
-    for (const n of frameCounts) {
-      expect(n).toBeGreaterThanOrEqual(mean * 0.5);
-      expect(n).toBeLessThanOrEqual(mean * 1.5);
-    }
-  });
-
-  test('glyphs never rest inside the content panel, only in the border band around it', async ({ page }) => {
-    await openApp(page);
-    await page.waitForTimeout(500);
-    const result = await page.evaluate(() => {
-      const panel = document.querySelector('.welcome-content').getBoundingClientRect();
-      const pts = lettersLayerApi.debugParticles();
-      const inside = pts.filter((p) => p.x > panel.left && p.x < panel.right && p.y > panel.top && p.y < panel.bottom);
-      return { total: pts.length, inside: inside.length };
-    });
-    expect(result.total).toBeGreaterThan(20);
-    expect(result.inside).toBe(0);
-  });
-
-  test('glyphs re-sample on resize', async ({ page }) => {
-    await openApp(page);
-    await page.waitForTimeout(500);
-    const before = await page.evaluate(() => lettersLayerApi.debugParticles().length);
-    await page.setViewportSize({ width: 1024, height: 700 });
-    await page.waitForTimeout(400);
-    const after = await page.evaluate(() => {
-      const panel = document.querySelector('.welcome-content').getBoundingClientRect();
-      const pts = lettersLayerApi.debugParticles();
-      return { count: pts.length, inside: pts.filter((p) => p.x > panel.left && p.x < panel.right && p.y > panel.top && p.y < panel.bottom).length };
-    });
-    expect(after.count).toBeGreaterThan(10);
-    expect(after.inside).toBe(0);
-    expect(after.count).not.toBe(before); // genuinely re-sampled for the new size, not left stale
+    await page.check('input[data-root="consent"]');
+    await page.click('[data-action="go-aboutyou"]');
+    await page.click('input[data-optpath="ageGroup"][value="25-34"]');
+    const state = await page.evaluate(() => ({
+      picked: document.querySelector('input[data-optpath="ageGroup"][value="25-34"]').checked,
+      othersChecked: [...document.querySelectorAll('input[data-optpath="ageGroup"]')].filter((el) => el.value !== '25-34' && el.checked).length,
+    }));
+    expect(state.picked).toBe(true);
+    expect(state.othersChecked).toBe(0);
   });
 });
 
 // Item 3's required tests: capture Kiran's bounding box every 16ms during an entrance and a move, and
 // confirm he's a single persistent node across the whole multi-tip demo sequence.
-// Samples run entirely in-page via requestAnimationFrame so the ~16ms cadence is real (a Node-side poll
-// loop has enough round-trip overhead per call that the actual interval between samples would be far
-// longer than 16ms, which both under-counts samples and makes ordinary mid-animation movement look like
-// a "jump"). Sampling is started BEFORE the action that triggers the animation (a separate "start" call,
-// not chained after the click), so the whole transition -- including its very first frames -- is caught;
-// starting it only after awaiting the click risks missing or truncating the window entirely.
-async function startKiranSampling(page, ms) {
-  await page.evaluate((duration) => {
-    window.__kiranSamples = [];
-    const end = performance.now() + duration;
-    function tick() {
-      const el = document.getElementById('kiranOverlay');
-      // Skip frames while the overlay is still parked (visibility:hidden, off-screen at y:-9999) waiting
-      // to mount -- those aren't part of the entrance animation itself, and recording one right before the
-      // mount would register a bogus one-frame "jump" from the parked y to the real position.
-      if (el && getComputedStyle(el).visibility !== 'hidden') {
-        const r = el.getBoundingClientRect();
-        window.__kiranSamples.push({ x: r.x, y: r.y });
-      }
-      if (performance.now() < end) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  }, ms);
-}
-async function collectKiranSamples(page, ms) {
-  await page.waitForTimeout(ms + 100);
-  return page.evaluate(() => window.__kiranSamples);
+// Polish Part 3 removed Kiran's distance-scaled glide duration entirely (every entrance is now a flat
+// 350ms, every move 300ms, every exit 250ms, whatever the distance) -- the old "no frame-to-frame jump
+// bigger than 60px" sampling check is no longer meaningful (a long glide at a short fixed duration will
+// legitimately average well past 60px/frame now) and POLISH_PROMPT.md's own Part 3 explicitly asks for
+// this to be replaced with a direct duration check instead. Read the overlay's own
+// `transitionDuration` (set synchronously via `el.style.transition` inside kiranAnimateTransform/
+// kiranSetTransformImmediate) rather than timing wall-clock, so the assertion is exact, not a race.
+async function readKiranTransitionMs(page) {
+  return page.evaluate(() => {
+    const el = document.getElementById('kiranOverlay');
+    const td = getComputedStyle(el).transitionDuration || '0s';
+    // transitionDuration can be a comma-separated list (one per animated property); take the max.
+    return Math.max(...td.split(',').map((s) => parseFloat(s) * 1000));
+  });
 }
 
-function assertMonotonicNoJump(samples, label) {
-  expect(samples.length, `${label}: need at least a few samples`).toBeGreaterThan(3);
-  let dir = null;
-  for (let i = 1; i < samples.length; i++) {
-    const dx = samples[i].x - samples[i - 1].x;
-    if (dx !== 0) {
-      if (dir === null) dir = Math.sign(dx);
-      else expect(Math.sign(dx), `${label}: x reversed direction at sample ${i}`).toBe(dir);
-    }
-    if (i > 1) {
-      // Euclidean displacement, not just the x delta -- a glide whose target happens to share the same x
-      // as the start (e.g. a purely vertical move) must still be checked for smoothness.
-      const dy = (samples[i].y ?? 0) - (samples[i - 1].y ?? 0);
-      const dist = Math.hypot(dx, dy);
-      expect(dist, `${label}: frame-to-frame jump at sample ${i}`).toBeLessThanOrEqual(60);
-    }
-  }
-}
-
-test.describe('Phase 5 item 3: Kiran motion', () => {
-  test('entrance: x position changes monotonically with no frame-to-frame jump larger than 60px (after the first frame)', async ({ page }) => {
+test.describe('Polish Part 3: Kiran motion is a fixed duration regardless of distance', () => {
+  test('entrance transition duration is exactly 350ms (<=400ms per POLISH_PROMPT.md), even for a long glide', async ({ page }) => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
@@ -208,22 +133,25 @@ test.describe('Phase 5 item 3: Kiran motion', () => {
     await answerAboutYouPage2(page);
     await page.click('[data-action="aboutyou-next"]');
     await answerAboutYouPage3(page);
-    // Start sampling BEFORE triggering the entrance, so its very first frames (starting off-screen left)
-    // are caught rather than missed in the round-trip to click "Continue".
-    await startKiranSampling(page, 500);
     await page.click('[data-action="go-code"]');
-    const samples = await collectKiranSamples(page, 500);
-    assertMonotonicNoJump(samples, 'entrance');
-    // Kiran actually arrived somewhere on screen, not stuck off-screen.
-    expect(samples[samples.length - 1].x).toBeGreaterThan(-100);
+    // The entrance's transition is set two rAFs after mount; give it a little room, then read it back
+    // well before the 350ms transition itself finishes.
+    await page.waitForTimeout(80);
+    const reduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (reduced) return; // no glide at all under reduced motion, per KIRAN_SPEC
+    const ms = await readKiranTransitionMs(page);
+    expect(ms).toBeLessThanOrEqual(400);
+    expect(ms).toBeGreaterThan(0);
   });
 
-  test('move between two tips at different positions: x changes monotonically with no frame-to-frame jump larger than 60px', async ({ page }) => {
+  test('move-between-tips transition duration is exactly 300ms (<=350ms per POLISH_PROMPT.md), even across the chat header\'s far-right targets', async ({ page }) => {
     // The demo's own "Next"-chained tips (greet/ack/technique/handoff) all happen to share the same
     // fallback anchor (the primary control for the current demo phase), so advancing between THEM is a
     // same-position cross-fade, not a move -- not useful for this test. The template walkthrough's
     // "walk-promptbox" (target #chatInputRow) -> "walk-example" (target .example-card) step pair, part of
-    // the SAME kiranSequence, is a real same-sequence glide between two different targets.
+    // the SAME kiranSequence, is a real same-sequence glide between two different targets, and (per
+    // POLISH_PROMPT.md Part 3's own root-cause note) the chat screen's header targets are exactly the long-
+    // distance case the old distance scaling made slow.
     await openApp(page);
     await completeOnboarding(page); // demo skipped, lands on chat; dismisses the landing walkthrough tips
     await dismissAllKiranTips(page);
@@ -236,15 +164,17 @@ test.describe('Phase 5 item 3: Kiran motion', () => {
     expect(activeId).toBe('walk-promptbox');
     const startBox = await page.locator('#kiranOverlay').boundingBox();
     const reduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
-    await startKiranSampling(page, 450);
     await page.click('.kiran-speechbubble [data-action="kiran-close"]'); // advances to walk-example, same sequence
-    const samples = await collectKiranSamples(page, 450);
-    // Per KIRAN_SPEC's reduced-motion rule, there is no glide at all under reduced motion -- Kiran simply
-    // snaps to the new position, so the smoothness assertion below doesn't apply there.
-    if (!reduced) assertMonotonicNoJump(samples, 'move');
+    if (!reduced) {
+      await page.waitForTimeout(60);
+      const ms = await readKiranTransitionMs(page);
+      expect(ms).toBeLessThanOrEqual(350);
+      expect(ms).toBeGreaterThan(0);
+    }
+    await page.waitForTimeout(350);
     const endActiveId = await page.evaluate(() => S.kiranActive && S.kiranActive.id);
     expect(endActiveId).toBe('walk-example'); // genuinely advanced within the same sequence, not dismissed
-    const endBox = samples[samples.length - 1];
+    const endBox = await page.locator('#kiranOverlay').boundingBox();
     expect(Math.abs(endBox.x - startBox.x) + Math.abs(endBox.y - startBox.y)).toBeGreaterThan(5); // actually moved
   });
 

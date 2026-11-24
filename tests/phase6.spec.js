@@ -41,7 +41,7 @@ test.describe('Phase 6 Part 1: About you page navigation', () => {
     await expect(page.locator('.aboutyou-progress')).toHaveText('Page 1 of 3');
     const gender = await page.evaluate(() => S.gender);
     expect(gender).toBe('Woman'); // answered by answerAboutYouPage1, still set after navigating back
-    await expect(page.locator('[data-action="pick-answer"][data-path="gender"][data-val="Woman"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('input[data-optpath="gender"][value="Woman"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('Back is absent on page 1', async ({ page }) => {
@@ -88,9 +88,9 @@ test.describe('Phase 6 Part 1: required gating', () => {
     await answerAboutYouPage2(page);
     await page.click('[data-action="aboutyou-next"]');
     expect(await page.evaluate(() => document.querySelector('[data-action="go-code"]').disabled)).toBe(true);
-    await page.click('[data-action="pick-answer"][data-path="unfairTreatment"][data-val="Sometimes"]');
+    await page.click('input[data-optpath="unfairTreatment"][value="Sometimes"]');
     expect(await page.evaluate(() => document.querySelector('[data-action="go-code"]').disabled)).toBe(true); // mood still missing
-    await page.click('[data-action="pick-answer-num"][data-path="moodBefore"][data-val="3"]');
+    await page.click('input[data-optpath="moodBefore"][value="3"]');
     expect(await page.evaluate(() => document.querySelector('[data-action="go-code"]').disabled)).toBe(false);
     await page.click('[data-action="go-code"]');
     const unfairTreatmentAreas = await page.evaluate(() => S.unfairTreatmentAreas);
@@ -99,13 +99,13 @@ test.describe('Phase 6 Part 1: required gating', () => {
 
   test('"Prefer not to say" is a valid, non-blocking answer for gender and unfair treatment', async ({ page }) => {
     await toPage1(page);
-    await page.click('[data-action="pick-age"][data-val="25-34"]');
+    await page.click('input[data-optpath="ageGroup"][value="25-34"]');
     await page.selectOption('#regionSelect', 'bengaluru');
-    await page.click('[data-action="pick-answer"][data-path="gender"][data-val="Prefer not to say"]');
-    await page.click('[data-action="pick-answer"][data-path="education"][data-val="Prefer not to say"]');
-    await page.click('[data-action="pick-answer"][data-path="kannada.speak"][data-val="Native"]');
-    await page.click('[data-action="pick-answer"][data-path="kannada.read"][data-val="Native"]');
-    await page.click('[data-action="pick-answer"][data-path="kannada.write"][data-val="Native"]');
+    await page.click('input[data-optpath="gender"][value="Prefer not to say"]');
+    await page.click('input[data-optpath="education"][value="Prefer not to say"]');
+    await page.click('input[data-optpath="kannada.speak"][value="Native"]');
+    await page.click('input[data-optpath="kannada.read"][value="Native"]');
+    await page.click('input[data-optpath="kannada.write"][value="Native"]');
     expect(await page.evaluate(() => document.querySelector('[data-action="aboutyou-next"]').disabled)).toBe(false);
   });
 });
@@ -114,7 +114,7 @@ test.describe('Phase 6 Part 1: conditional questions', () => {
   test('"Prefer to self-describe" gender reveals an optional free-text box', async ({ page }) => {
     await toPage1(page);
     await expect(page.locator('#genderSelfDescribe')).toHaveCount(0);
-    await page.click('[data-action="pick-answer"][data-path="gender"][data-val="Prefer to self-describe"]');
+    await page.click('input[data-optpath="gender"][value="Prefer to self-describe"]');
     await expect(page.locator('#genderSelfDescribe')).toBeVisible();
   });
 
@@ -122,9 +122,9 @@ test.describe('Phase 6 Part 1: conditional questions', () => {
     await toPage1(page);
     await answerAboutYouPage1(page);
     await page.click('[data-action="aboutyou-next"]');
-    await expect(page.locator('[data-action="pick-answer-multi"][data-path="aiUses"]').first()).toBeVisible();
-    await page.click('[data-action="pick-answer-multi"][data-path="aiTools"][data-val="None"]');
-    await expect(page.locator('[data-action="pick-answer-multi"][data-path="aiUses"]')).toHaveCount(0);
+    await expect(page.locator('input[data-optpath-multi="aiUses"]').first()).toBeVisible();
+    await page.click('input[data-optpath-multi="aiTools"][value="None"]');
+    await expect(page.locator('input[data-optpath-multi="aiUses"]')).toHaveCount(0);
   });
 
   test('picking "Other" for AI tools reveals a free-text box', async ({ page }) => {
@@ -132,7 +132,7 @@ test.describe('Phase 6 Part 1: conditional questions', () => {
     await answerAboutYouPage1(page);
     await page.click('[data-action="aboutyou-next"]');
     await expect(page.locator('#aiToolsOther')).toHaveCount(0);
-    await page.click('[data-action="pick-answer-multi"][data-path="aiTools"][data-val="Other"]');
+    await page.click('input[data-optpath-multi="aiTools"][value="Other"]');
     await expect(page.locator('#aiToolsOther')).toBeVisible();
   });
 
@@ -142,10 +142,10 @@ test.describe('Phase 6 Part 1: conditional questions', () => {
     await page.click('[data-action="aboutyou-next"]');
     await answerAboutYouPage2(page);
     await page.click('[data-action="aboutyou-next"]');
-    await page.click('[data-action="pick-answer"][data-path="unfairTreatment"][data-val="Never"]');
-    await expect(page.locator('[data-action="pick-answer-multi"][data-path="unfairTreatmentAreas"]').first()).toHaveCount(0);
-    await page.click('[data-action="pick-answer"][data-path="unfairTreatment"][data-val="Sometimes"]');
-    await expect(page.locator('[data-action="pick-answer-multi"][data-path="unfairTreatmentAreas"]').first()).toBeVisible();
+    await page.click('input[data-optpath="unfairTreatment"][value="Never"]');
+    await expect(page.locator('input[data-optpath-multi="unfairTreatmentAreas"]').first()).toHaveCount(0);
+    await page.click('input[data-optpath="unfairTreatment"][value="Sometimes"]');
+    await expect(page.locator('input[data-optpath-multi="unfairTreatmentAreas"]').first()).toBeVisible();
   });
 });
 
@@ -154,10 +154,10 @@ test.describe('Phase 6 Part 1: "None" exclusivity', () => {
     await toPage1(page);
     await answerAboutYouPage1(page);
     await page.click('[data-action="aboutyou-next"]');
-    await page.click('[data-action="pick-answer-multi"][data-path="aiTools"][data-val="ChatGPT"]');
-    await page.click('[data-action="pick-answer-multi"][data-path="aiTools"][data-val="None"]');
+    await page.click('input[data-optpath-multi="aiTools"][value="ChatGPT"]');
+    await page.click('input[data-optpath-multi="aiTools"][value="None"]');
     expect(await page.evaluate(() => S.aiTools)).toEqual(['None']);
-    await page.click('[data-action="pick-answer-multi"][data-path="aiTools"][data-val="Gemini"]');
+    await page.click('input[data-optpath-multi="aiTools"][value="Gemini"]');
     expect(await page.evaluate(() => S.aiTools)).toEqual(['Gemini']);
   });
 
@@ -165,10 +165,10 @@ test.describe('Phase 6 Part 1: "None" exclusivity', () => {
     await toPage1(page);
     await answerAboutYouPage1(page);
     await page.click('[data-action="aboutyou-next"]');
-    await page.click('[data-action="pick-answer-multi"][data-path="formalTraining"][data-val="Linguistics"]');
-    await page.click('[data-action="pick-answer-multi"][data-path="formalTraining"][data-val="AI or computer science"]');
+    await page.click('input[data-optpath-multi="formalTraining"][value="Linguistics"]');
+    await page.click('input[data-optpath-multi="formalTraining"][value="AI or computer science"]');
     expect(await page.evaluate(() => S.formalTraining.sort())).toEqual(['AI or computer science', 'Linguistics']);
-    await page.click('[data-action="pick-answer-multi"][data-path="formalTraining"][data-val="None"]');
+    await page.click('input[data-optpath-multi="formalTraining"][value="None"]');
     expect(await page.evaluate(() => S.formalTraining)).toEqual(['None']);
   });
 });
@@ -176,9 +176,9 @@ test.describe('Phase 6 Part 1: "None" exclusivity', () => {
 test.describe('Phase 6 Part 1: Kannada speak/read/write grid', () => {
   test('each row is an independent 5-point scale', async ({ page }) => {
     await toPage1(page);
-    await page.click('[data-action="pick-answer"][data-path="kannada.speak"][data-val="Native"]');
-    await page.click('[data-action="pick-answer"][data-path="kannada.read"][data-val="Basic"]');
-    await page.click('[data-action="pick-answer"][data-path="kannada.write"][data-val="None"]');
+    await page.click('input[data-optpath="kannada.speak"][value="Native"]');
+    await page.click('input[data-optpath="kannada.read"][value="Basic"]');
+    await page.click('input[data-optpath="kannada.write"][value="None"]');
     const kannada = await page.evaluate(() => S.kannada);
     expect(kannada).toEqual({ speak: 'Native', read: 'Basic', write: 'None' });
   });
@@ -214,17 +214,17 @@ test.describe('Phase 6 Part 1: export', () => {
     const { completeOnboarding, dismissKiranIfAny } = require('./helpers');
     await openApp(page);
     await completeOnboarding(page);
-    // Landing on an empty chat auto-queues the blur-warning tip (has its own "Got it" button, dismissed
-    // normally) followed by the template-walkthrough's first step (target-based, no button of its own --
-    // per KIRAN_SPEC, clicking its target both performs the action and dismisses Kiran). Same sequence as
-    // the working "template walkthrough" test in tests/full_flow.spec.js.
+    // Landing on an empty chat auto-queues the template-walkthrough's first step (target-based, no button
+    // of its own -- per KIRAN_SPEC, clicking its target both performs the action and dismisses Kiran).
+    // (Polish Part 4 removed the blur-warning tip that used to precede it.) Same sequence as the working
+    // "template walkthrough" test in tests/full_flow.spec.js.
     await dismissKiranIfAny(page);
     await page.click('[data-action="toggle-templates"]');
     await page.click('#firstTemplateCard');
     for (let i = 0; i < 4; i++) await dismissKiranIfAny(page);
     await page.click('[data-action="finish"]');
     await expect(page.locator('h1')).toContainText('Debrief');
-    await page.click('[data-action="pick-answer-num"][data-path="moodAfter"][data-val="2"]');
+    await page.click('input[data-optpath="moodAfter"][value="2"]');
     const moodAfter = await page.evaluate(() => S.moodAfter);
     expect(moodAfter).toBe(2);
   });
