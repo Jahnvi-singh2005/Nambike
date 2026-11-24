@@ -84,7 +84,10 @@ button.optlist-row[aria-pressed=true]::before{background:var(--ink);border-color
 /* Restyle item 3: the header's step/phase label, VISUAL_STYLE.md §3's header-bar row ("sans for step").
    Used by topBar()/chatTopBar() on the right, and inline on welcome/about-you/underage which don't go
    through shell(). */
-.phase-label{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);opacity:.75;white-space:nowrap}
+/* Test pass fix: dropping the opacity -- --ink-faint is already darkened specifically to clear AA 4.5:1
+   on --bg (VISUAL_STYLE.md §2's own note); stacking opacity:.75 on top of it pushed contrast back under
+   the threshold, caught by tests/a11y.spec.js's axe scan (color-contrast, serious, on .phase-label). */
+.phase-label{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);white-space:nowrap}
 .entrywrap>.brand{display:flex;justify-content:center;font-size:40px;margin-bottom:4px}
 .brand-tagline{text-align:center;font-family:var(--serif);font-size:13px;color:var(--muted);margin:2px 0 10px}
 .app{min-height:calc(100vh - 48px);display:flex;flex-direction:column}

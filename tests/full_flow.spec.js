@@ -131,6 +131,10 @@ test.describe('Templates', () => {
     // exact test caught).
     for (let i = 0; i < 4; i++) await dismissKiranIfAny(page);
     await page.click('[data-action="new-chat"]');
+    // Phase 6 Part 2: new-chat now lands on Choose a concern first, not directly on a fresh chat.
+    await dismissKiranIfAny(page);
+    await page.click('[data-action="concern-skip-flow"]');
+    await dismissKiranIfAny(page);
     await page.click('[data-action="toggle-templates"]');
     await page.click('#firstTemplateCard');
     // Phase 5: the bubble is a persistent node now (hidden via opacity/transform, never removed).

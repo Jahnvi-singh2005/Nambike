@@ -242,6 +242,8 @@ test.describe('Phase 4 section 5: chat screen', () => {
     expect(await page.evaluate(() => S.activeChatId)).toBe(oldChatId); // cancel changed nothing
     await page.click('[data-action="clear-chat"]');
     await page.click('[data-action="clear-chat-confirm"]');
+    // Phase 6 Part 2: clear-chat-confirm now lands on Choose a concern first, not a fresh chat directly.
+    await page.click('[data-action="concern-skip-flow"]');
     const result = await page.evaluate((oldId) => {
       const newId = S.activeChatId;
       const oldChat = S.chats.find((c) => c.id === oldId);

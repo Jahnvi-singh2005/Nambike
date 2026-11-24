@@ -158,7 +158,10 @@ async function completeOnboarding(page, { skipDemo = true, skipIntro = true, ski
   await page.click('[data-action="aboutyou-next"]');
   await answerAboutYouPage3(page);
   await page.click('[data-action="go-code"]');
-  // go-code lands on the 9-screen intro now (Phase 6 Part 3), before the demo.
+  // go-code lands on the 9-screen intro now (Phase 6 Part 3), before the demo. Each intro screen shows its
+  // own Kiran line, often with no target (a blanket scrim) that covers "Skip the intro" (not in Kiran's
+  // header escape-bar allowlist) until dismissed.
+  await dismissKiranIfAny(page);
   if (skipIntro) {
     await page.click('[data-action="intro-skip"]');
   }
