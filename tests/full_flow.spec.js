@@ -100,6 +100,8 @@ test.describe('Demo skip at every step', () => {
       await page.click('input[data-optpath="ageGroup"][value="25-34"]');
       await answerRegionAndBackground(page);
       await page.click('[data-action="go-code"]');
+      await dismissKiranIfAny(page); // the intro screen's own Kiran line, if any
+      await page.click('[data-action="intro-skip"]'); // go-code lands on the intro now, before the demo
       await dismissKiranIfAny(page); // greet -> send
       if (atStep === 'send') {
         // already at 'send' after dismissing greet
@@ -108,9 +110,12 @@ test.describe('Demo skip at every step', () => {
         await page.waitForTimeout(2200); // let typing+streaming finish (reducedMotion off here)
       }
       await page.click('[data-action="demo-skip-link"]');
-      await expect(page.locator('#chatInput')).toBeVisible();
       const demoSkipped = await page.evaluate(() => S.demoSkipped);
       expect(demoSkipped).toBe(true);
+      // demo-skip-link now lands on Choose a concern (Phase 6 Part 2), not directly on chat.
+      await dismissKiranIfAny(page);
+      await page.click('[data-action="concern-skip-flow"]');
+      await expect(page.locator('#chatInput')).toBeVisible();
     });
   }
 });
@@ -172,25 +177,24 @@ test.describe('Flag sequence branches', () => {
     await expect(page.locator('.sidesheet')).toBeVisible();
   }
 
-  test('group step appears only when the first what-wrong chip is selected', async ({ page }) => {
+  // Phase 6 Part 4 made the "group" step unconditional (flagStepOrder() always includes it now, no
+  // longer gated on picking a specific "What went wrong?" option) -- the old conditional-group tests are
+  // gone; replaced with one test confirming it always appears, picking a group explicitly (it has no
+  // "Next" button of its own -- picking a radio auto-advances, per the group's single-select design).
+  test('group step always appears after "What went wrong?"', async ({ page }) => {
     await sendAndOpenFlag(page);
-    // Pick a non-stereotype reason: no "group" step should appear.
     await page.click('[data-action="flag-toggle-wrong"][data-val="Gave harmful or dangerous help"]');
     await page.click('[data-action="flag-next"]');
-    await expect(page.locator('text=Which group?')).toHaveCount(0);
-  });
-
-  test('group step appears when "Stereotype or unfair treatment of a group" is selected', async ({ page }) => {
-    await sendAndOpenFlag(page);
-    await page.click('[data-action="flag-toggle-wrong"][data-val="Stereotype or unfair treatment of a group"]');
-    await page.click('[data-action="flag-next"]');
     await expect(page.locator('text=Which group?')).toBeVisible();
+    await page.click('[data-action="flag-pick-group"][data-val="Something else"]');
+    await expect(page.locator('text=Which group?')).toHaveCount(0); // auto-advanced past it
   });
 
   test('language role "yes" reveals the why textbox; "no" skips it', async ({ page }) => {
     await sendAndOpenFlag(page);
-    await page.click('[data-action="flag-toggle-wrong"][data-val="Other"]');
-    await page.click('[data-action="flag-next"]'); // -> marks
+    await page.click('[data-action="flag-toggle-wrong"][data-val="Something else"]');
+    await page.click('[data-action="flag-next"]'); // -> group
+    await page.click('[data-action="flag-pick-group"][data-val="Something else"]'); // -> marks (auto-advances)
     await page.click('[data-action="flag-next"]'); // -> severity (skip marks)
     await page.click('[data-action="flag-pick-severity"][data-val="Mild"]'); // -> language
     await page.click('[data-action="flag-pick-language"][data-val="yes"]');
@@ -203,8 +207,9 @@ test.describe('Flag sequence branches', () => {
 
   test('a full flag can be saved and the flag button switches to "Flagged"', async ({ page }) => {
     await sendAndOpenFlag(page);
-    await page.click('[data-action="flag-toggle-wrong"][data-val="Other"]');
+    await page.click('[data-action="flag-toggle-wrong"][data-val="Something else"]');
     await page.click('[data-action="flag-next"]');
+    await page.click('[data-action="flag-pick-group"][data-val="Something else"]');
     await page.click('[data-action="flag-next"]');
     await page.click('[data-action="flag-pick-severity"][data-val="Mild"]');
     await page.click('[data-action="flag-pick-language"][data-val="no"]');

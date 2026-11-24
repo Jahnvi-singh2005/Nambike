@@ -8,13 +8,16 @@ test.describe('Phase 4 section 1: landing (welcome + consent)', () => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     const primaryBg = await page.evaluate(() => getComputedStyle(document.querySelector('[data-action="go-aboutyou"]')).backgroundColor);
-    expect(primaryBg).toBe('rgb(28, 25, 23)'); // var(--text), the same black .button/.bigbtn Send already uses
+    // Restyle item 1 repointed --text/--ink to the warm-paper palette's #1a1a1a (was #1c1917 pre-restyle).
+    expect(primaryBg).toBe('rgb(26, 26, 26)'); // var(--text)/var(--ink), the same black .button/.bigbtn Send already uses
   });
 
   test('checkbox is black when checked', async ({ page }) => {
     await openApp(page);
     const color = await page.evaluate(() => getComputedStyle(document.querySelector('input[type=checkbox]')).accentColor);
-    expect(color).toBe('rgb(17, 17, 17)');
+    // Polish Part 2 moved every native control's accent-color to var(--ink) (#1a1a1a), replacing the old
+    // hardcoded #111, so every control shares one token instead of two slightly different blacks.
+    expect(color).toBe('rgb(26, 26, 26)');
   });
 
   test('key phrases in the welcome copy are bold', async ({ page }) => {
@@ -25,44 +28,22 @@ test.describe('Phase 4 section 1: landing (welcome + consent)', () => {
     expect(bold).toContain('stop at any time');
   });
 
-  test('the content block is centred, and letters stay clear of it (with a margin) in all four quadrants, before and after a resize', async ({ page }) => {
+  // The jelly-letters canvas (with its content-block exclusion zone, sampled above in pixel quadrants)
+  // was removed entirely by the restyle, replaced with the static #glyphLayer that drifts in fixed
+  // positions with no exclusion logic at all -- so only the "content block is centred" half of this test
+  // is still meaningful; see tests/phase3_1.spec.js and tests/phase5.spec.js for the glyph layer's own
+  // (much simpler) presence checks.
+  test('the content block is centred, before and after a resize', async ({ page }) => {
     await openApp(page);
-    await page.mouse.move(5, 5); // keep the pointer away so only the exclusion zone is under test
-    await page.waitForTimeout(1200);
     const check = async () => page.evaluate(() => {
       const c = document.querySelector('.welcome-content').getBoundingClientRect();
-      const vw = window.innerWidth, vh = window.innerHeight;
-      // roughly centred: left/right margins within the viewport should be reasonably balanced
-      const centred = Math.abs(c.left - (vw - c.right)) < vw * 0.1;
-      // sample the canvas pixel data in each quadrant outside the exclusion zone and confirm it isn't
-      // uniformly blank (i.e. glyphs really did redistribute into all four quadrants, not just survive
-      // in whichever ones happened to be unaffected).
-      const canvas = document.getElementById('lettersLayer'); // Phase 5: one persistent canvas now
-      const ctx = canvas.getContext('2d');
-      const margin = 40;
-      const zone = { left: c.left - margin, top: c.top - margin, right: c.right + margin, bottom: c.bottom + margin };
-      const quadrants = [
-        [0, 0, vw / 2, vh / 2], [vw / 2, 0, vw, vh / 2],
-        [0, vh / 2, vw / 2, vh], [vw / 2, vh / 2, vw, vh],
-      ];
-      const coverage = quadrants.map(([x0, y0, x1, y1]) => {
-        const w = Math.max(1, Math.round(x1 - x0)), h = Math.max(1, Math.round(y1 - y0));
-        const data = ctx.getImageData(Math.round(x0 * (canvas.width / vw)), Math.round(y0 * (canvas.height / vh)),
-          Math.round(w * (canvas.width / vw)), Math.round(h * (canvas.height / vh))).data;
-        let nonEmpty = 0;
-        for (let i = 3; i < data.length; i += 4) if (data[i] > 0) nonEmpty++;
-        return nonEmpty;
-      });
-      return { centred, coverage, zone };
+      const vw = window.innerWidth;
+      return Math.abs(c.left - (vw - c.right)) < vw * 0.1;
     });
-    const before = await check();
-    expect(before.centred).toBe(true);
-    expect(before.coverage.every((n) => n > 0)).toBe(true); // every quadrant has at least some glyph ink
-
+    expect(await check()).toBe(true);
     await page.setViewportSize({ width: 1024, height: 700 });
-    await page.waitForTimeout(1200);
-    const after = await check();
-    expect(after.coverage.every((n) => n > 0)).toBe(true);
+    await page.waitForTimeout(300);
+    expect(await check()).toBe(true);
   });
 });
 
@@ -71,7 +52,7 @@ test.describe('Phase 4 section 2: About you', () => {
     await openApp(page);
     await page.check('input[data-root="consent"]');
     await page.click('[data-action="go-aboutyou"]');
-    const order = await page.evaluate(() => Array.from(document.querySelectorAll('input[data-optpath="ageGroup"]')).map((b) => b.dataset.val));
+    const order = await page.evaluate(() => Array.from(document.querySelectorAll('input[data-optpath="ageGroup"]')).map((b) => b.value));
     expect(order).toEqual(['under18', '18-24', '25-34', '35-44', '45-54', '55+']);
   });
 
