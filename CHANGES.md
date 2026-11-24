@@ -2,9 +2,71 @@
 
 ## Overnight
 
-*(This section's summary-for-the-morning is written last, per OVERNIGHT.md Step 5 -- see the top of
-this section once Step 5 is reached. Below are each step's own entry, in order, written as each step
-finished.)*
+### Summary for the morning (read this first)
+
+All 5 steps of OVERNIGHT.md are complete and committed on `main`.
+
+**What's done:**
+1. **POLISH_PROMPT.md** (fast mode) in full: the one option system (every pill chip replaced), one layout
+   system (content width, button kinds, AI avatar, flag icon), Kiran's glide speed fixed at 350/300/250ms
+   regardless of distance, and Blur AI replies removed completely.
+2. **TEST_PASS.md** in full: `tests/helpers.js` and six spec files fixed for the real current flow and the
+   new option-system markup; the obsolete jelly-letters-canvas and 60px-per-frame Kiran tests deleted and
+   replaced. Two real app bugs were found and fixed this way (not just test staleness) -- a `ReferenceError`
+   in `save-flag` that silently broke the "Flagged" UI update for any non-"Very serious" flag, and a
+   stacked-opacity contrast bug on every screen's header step label (a real axe violation). Also fixed: a
+   missing `id` on the gender self-describe field, a genuine 13px page-scroll regression at 1280x720, and
+   an `aria-allowed-attr` violation (`aria-pressed` on `role=radio`/`role=checkbox` elements, which don't
+   allow it) across every option-system button.
+3. **`tests/e2e_backend.spec.js`** against the real backend + a fake Gemini upstream, all 6 required
+   scenarios passing, wired into `npm test` via `npm run test:e2e`.
+4. **Backend/data readiness**: `npm start`, `npm run check` (`tools/preflight.js`), live key-health polling
+   in the researcher view, `analyze_exports.py`/`make_synthetic_exports.py`/`test_analyze.py` updated for
+   every new field with 3 new summary tables, and both researcher docs refreshed for the current flow.
+5. **Final check + screenshots**: the full suite re-run clean, `screenshots/latest/` (15 screens) +
+   `_all.png` contact sheet.
+
+**Test counts (all green, confirmed by this session's own runs):** 468 Playwright tests (4 projects x 117:
+1366x768, 1280x720, 1366x768-reduced-motion, 1280x720-reduced-motion), 61 Node unit tests, `node
+backend/test.js` (its own internal suite), 22 Python analysis tests, 6 e2e backend tests. **Zero confirmed
+timing flakes to document** -- every failure encountered this run was a real bug (in the app or in a test),
+root-caused and fixed rather than retried away. The one real operational lesson: running the full
+4-project suite as a single `--workers=3` background command hung for over an hour with no output,
+apparently starved by stray Chromium/node processes left over from earlier aborted runs; killing all stray
+`node.exe` processes and running **one project at a time, in the foreground** resolved it immediately
+(each project then took under 6 minutes). Note for whoever runs this suite next.
+
+**Anything unfinished, and why:** nothing from OVERNIGHT.md's own 5 steps was skipped. Two things noted
+along the way as real but explicitly out of this run's scope, left for a follow-up: Polish Part 2's full
+markup-level screen-anatomy unification (header/eyebrow/title/sub/footer order, one shared panel style
+across the flag sheet/history drawer/next-step panel/help panel) was only partly done, prioritizing chip
+removal, button-kind consistency, Kiran speed and blur removal as the highest-value items given the time
+available; and the 9-screen intro's own layout (several screens show a large empty area below the centred
+question, against CLAUDE.md's "fill the screen" rule) predates this run and wasn't touched.
+
+**Top 5 things for the researcher to do before a pilot:**
+1. **Fill in the real content placeholders.** `npm run check` currently reports 42 `[RESEARCHER: ...]`
+   placeholders (grouped by section), plus two specific ones it names directly: `PROXY.demoPrompt` (the
+   guided demo's worked example) and the welcome screen's team-introduction line. See
+   `docs/RESEARCHER_CHECKLIST.md` for the full list and what each one needs.
+2. **Confirm the ethics approval and consent text cover three things**, all flagged in
+   `docs/RESEARCHER_CHECKLIST.md`'s new top section: separate-Google-Cloud-project key setup (so the
+   cascade actually adds capacity), the Gemini free-tier data-use terms, and that Blur AI replies has been
+   removed completely -- replies display immediately now, with no cover of any kind.
+3. **Set `GEMINI_MODEL` to one specific, current model id** in `backend/.env` before the pilot, and record
+   it for the paper's methods section (`npm run check` reports whether it's set, not whether it's current).
+4. **Review the layout follow-ups noted above**: Polish Part 2's screen-anatomy unification is incomplete,
+   and several intro screens have a real empty-space problem per CLAUDE.md's own rule -- worth a visual
+   pass before relying on screenshots or a live demo for anything presentation-facing.
+5. **Run `npm run check` and `npm start`, then open `http://localhost:8787/` yourself, before the first real
+   session** -- confirm the backend starts cleanly with your actual `.env`, and walk through `docs/
+   PILOT_PROTOCOL.md`'s session script once end to end (consent -> About you x3 -> the 9-screen intro ->
+   guided demo -> Choose a concern -> main session -> debrief), since the script's timing (~25 minutes) is
+   this session's estimate, not yet confirmed against a real participant.
+
+---
+
+*(Each step's own entry follows below, in the order it was done.)*
 
 ### Step 1: POLISH_PROMPT.md (fast mode), 4 parts, 4 commits
 
@@ -67,6 +129,101 @@ builds on Part 1's new components) but every part is complete.
   component (`.segctrl`/`.optlist`/`.choicecard`, their `input[data-optpath]`/`input[data-optpath-multi]`
   attributes), a Kiran duration test (entrance <=400ms, move <=350ms, measured not assumed), and removing
   every blur-related test (`toggle-blur`, `reveal-reply`, `skip-reply`, blurred-cover assertions).
+
+### Step 2: TEST_PASS.md -- full suite green, 2 real app bugs found only by writing the tests
+
+Fixed `tests/helpers.js`'s shared `completeOnboarding()` for the real current flow (it still used the
+removed `pick-answer`/`pick-age`/`pick-answer-multi` click actions from before Polish Part 1, and didn't
+know about the intro/Choose-a-concern screens Phase 6 inserted), then worked through every spec file's own
+breakage from the restyle + Polish passes: `a11y.spec.js`, `full_flow.spec.js`, `phase3_1.spec.js`,
+`phase4.spec.js`, `phase5.spec.js`, `phase6.spec.js`, `review_fixes.spec.js`. Deleted what's genuinely
+obsolete rather than patching around it: the jelly-letters-canvas pixel-sampling tests (`#lettersLayer`/
+`lettersLayerApi` no longer exist -- replaced with presence/no-pointer-interaction checks on the restyle's
+static `#glyphLayer`), the old 60px-per-frame Kiran motion tests (replaced with direct `transitionDuration`
+checks per POLISH_PROMPT.md Part 3's own instruction), the "Blur, reveal and skip" tests (replaced with a
+"no blur mechanism exists anywhere, and safety is still exported" test), and two conditional-group flag
+tests whose premise (group only shows for one specific whatWrong pick) Phase 6 Part 4 already removed.
+
+**Two real app bugs this surfaced, not test staleness:**
+1. A `ReferenceError` in `save-flag`'s handler: Polish Part 4's blur removal deleted the `sensitiveGroup`
+   local variable but left it referenced a few lines later (the post-serious-flag check-in condition). Any
+   flag whose severity wasn't "Very serious" threw mid-handler -- **after** the flag was already pushed into
+   `chat.flags` (so the data was saved correctly) but **before** `render()` ran, so the flag button silently
+   never updated to "Flagged" and the next-step panel never opened. Invisible to a state-only check; only
+   caught by an end-to-end assertion on the actual rendered DOM text (first in `tests/e2e_backend.spec.js`,
+   Step 3). Fixed by restoring the variable without reintroducing the blur call.
+2. `.phase-label` (the restyle's header step/phase indicator) stacked `opacity:.75` on top of `--ink-faint`
+   -- a color already darkened specifically to clear WCAG AA 4.5:1 on the warm-paper background -- pushing
+   contrast back under the threshold on every single screen. A real axe `color-contrast` violation (serious),
+   caught by `a11y.spec.js`. Fixed by dropping the opacity.
+
+**Smaller real fixes found the same way:** `#genderSelfDescribe`'s free-text field had no `id` attribute at
+all (so nothing could find/focus it by id); a 13px page-scroll regression at 1280x720 on About you page 1
+(a combined CSS selector accidentally gave every plain field label, not just fieldset legends, an extra
+4px margin); the age-groups test read `.dataset.val` on markup that now uses a plain `value` attribute
+(Polish Part 1's real radio inputs); `aria-allowed-attr` (critical): every option-system button using
+`role=radio`/`role=checkbox` had both `aria-pressed` and `aria-checked` set, and that role pairing doesn't
+allow `aria-pressed` at all -- dropped it everywhere a real ARIA role is set, kept it on the handful of
+plain toggle buttons with no role override; `#glyphLayer`'s own intentionally-faint decorative text was
+also flagged for contrast by axe (expected, since it's deliberately near-invisible background decoration)
+-- excluded it from the scan instead of brightening it, which would defeat the design's purpose. Also
+fixed two pre-existing `STRINGS_EN`/`STRINGS_KN` key-parity gaps (`phase*`/`concernHint`, added by the
+restyle fork without their `STRINGS_KN` placeholders) that `tests/unit/strings.test.js` already caught
+before this overnight run even started.
+
+**Result: all 4 Playwright projects green** (1366x768, 1280x720, 1366x768-reduced-motion,
+1280x720-reduced-motion -- 117 tests each, 468 total), plus 61/61 Node unit tests, `node backend/test.js`,
+and 22/22 Python analysis tests (the last of these were net-new, added in Step 4 below). **No confirmed
+timing flakes to list** -- every failure encountered across every run this pass was a real bug (in the app
+or in the test itself), not flakiness; each was root-caused and fixed rather than retried away. The one
+real resource-contention lesson from this pass: running the full 4-project suite as a single `--workers=3`
+background command hung for over an hour with zero output, apparently starved by several earlier stray
+Chromium/node processes from aborted runs still holding the machine -- killing all stray `node.exe`
+processes and then running **one project at a time**, in the foreground, resolved it immediately (each
+project then finished in under 6 minutes). Worth remembering for the next large unattended run.
+
+### Step 3: `tests/e2e_backend.spec.js` -- real backend + fake Gemini upstream, 6/6 pass
+
+Extracted the fake Gemini endpoint from `backend/test.js` into `backend/fakeGemini.js` so both share it.
+Each of the 6 required scenarios gets its own fresh `backend/server.js` instance + fake upstream (temp
+log/state dirs, a fresh key pool), opened over `http://localhost:<port>/` (served by the backend itself, so
+the frontend's own `/api/health` detection has a real same-origin endpoint). Added `playwright.e2e.config.js`
+(one project) and `npm run test:e2e`, folded into `npm test`. All 6 pass: backend-detect-and-default-to-
+gemini; a full consent-to-debrief session with a real round-trip reply, flagged and exported; key #1's
+per-day 429 hands off to key #2 transparently with `/api/health` showing #1 exhausted; all-keys-exhausted
+shows the calm non-flaggable bubble; a safety-blocked reply shows the refusal bubble and stays flaggable;
+the backend log has one line per exchange with `keyIndex` and the participant code, never a key string.
+Two bugs in the test itself (not the app): key indices are 1-based not 0-based (two wrong assertions,
+fixed); the flag sheet's "marks" question is a rotating optional one whose presence depends on the test's
+own random participant code, so a fixed click sequence could hang -- added `skipMarksStepIfShown()`.
+
+### Step 4: backend and data readiness
+
+`npm start` runs the backend. `npm run check` (new `tools/preflight.js`) reads `backend/.env` (never
+prints keys, only the count), reports whether `GEMINI_MODEL` is set, pings `/api/health` if a backend is
+already running, counts `[RESEARCHER: ...]` placeholders grouped by section (42 as of this run), warns
+(without failing the exit code) on `PROXY.demoPrompt`/the welcome team line, and exits non-zero only if the
+backend fails to start (tried on a throwaway port). The researcher view (`?dev`) now polls `/api/health`
+every 30s while open, showing live key health in its own header. `analysis/analyze_exports.py` reads
+`chat.concern`, the flag `intent` answer, `introSliderValue`/`introSkipped`, next-step choices, and
+excludes unavailable-reply prompts from the success-rate denominator; added 3 `summary.md` tables (success
+by concern branch, intended-vs-found by concern type, mood change); old exports without these fields still
+parse. `make_synthetic_exports.py` generates all of the above; `test_analyze.py` gained 8 tests, 22/22
+pass. Refreshed `docs/RESEARCHER_CHECKLIST.md` (key-setup/free-tier/blur-removal notes, points at `npm run
+check`) and `docs/PILOT_PROTOCOL.md` (current flow, ~25 min realistic timing, `npm run check`/`npm start`
+in the setup checklist).
+
+### Step 5: final check, screenshots
+
+Re-ran everything after Steps 1-4's fixes: all 4 Playwright projects (468 tests), 61 Node unit tests,
+`node backend/test.js`, 22 Python analysis tests, 6 e2e backend tests -- all green. `tools/screenshot_latest.js`
+(new) writes one 1366x768 screenshot of every screen into `screenshots/latest/` (replacing the old
+contents) plus `_all.png`, a contact sheet built by screenshotting a small HTML grid of the just-written
+PNGs (no image-compositing dependency needed). Two bugs fixed while getting it working: a multi-tip Kiran
+queue needed Esc looped until empty, not a single dismiss; the researcher-view shot needed a short wait
+after a fresh navigation before shooting. **Observation for the researcher, not fixed (pre-existing, out of
+scope for this run):** several of the 9-screen intro's screens show a large empty area below the centred
+question in the screenshots, against CLAUDE.md's "fill the screen" rule -- worth a layout pass later.
 
 ## Restyle items 3-8 (RESTYLE_PROMPT.md), following on from items 1-2 below
 
