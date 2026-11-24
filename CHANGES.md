@@ -188,6 +188,61 @@ reveal, zero page scroll, zero console errors, and `intro-skip` still reaches th
 Playwright spec coverage for the 9-screen intro (lock conditions per screen, `intro-skip` at every step,
 slider export) is obsolete for a 3-screen intro and is rewritten in the Tests pass at the end, not here.
 
+### Part 4: Concern pick, one tap
+
+One tap on a card (`concern-pick-branch`) now calls `concernFinish(branch,{})` directly -- an empty-draft
+chat is created immediately and the tester lands on the chat screen right away, instead of entering the
+old View B step-by-step workflow. The three cards and "Skip, I'll just write" (`concern-skip-flow`,
+unchanged, still produces `concern:null`) are otherwise untouched. View B (the per-step "who/what/benefit"
+or "situation/relationship/Kannada" workflow) and View C (the confirm-and-warn summary screen) are removed
+from `screenConcern()` entirely -- it only ever renders the 3-card picker now -- along with their
+now-dead handlers (`concern-pick-option`, `concern-set-mode`, `concern-advance`, `concern-back`,
+`concern-change`, `concern-confirm`) and renderers (`concernOptionsStepHtml`, `concernChoiceOrListStepHtml`,
+`concernOptionsListHtml`, `concernOtherBoxHtml`, `concernPatchField`, `concernGoToConfirm`,
+`concernStepAdvance`).
+
+**The branch's own follow-up questions are now an optional collapsed "Add detail" row on the chat's empty
+state** (`concernDetailPanelHtml()`, action `toggle-concern-detail`), built from the exact same
+`CONCERN_BRANCHES` config (who/what/benefit for "a concern about people"; the situation/relationship or
+Kannada own-text-vs-list pattern for the other two branches) but rendered flat (every step visible at
+once when expanded), not as a required one-at-a-time sequence. Answers still export: each pick
+(`concern-detail-pick`) or free-text edit (`data-concerndetailfield`, handled in the existing `change`
+listener) calls `concernDetailRecompute()`, which re-derives the already-created chat's
+`concern.fields`/`concern.parts`/`concern.summary` in place from `S.concernDetailDraft` -- the exact same
+two keys (`fields`/`summary`) the flag sheet's pre-tick and `exportData()` already read, so nothing
+downstream needed to change. The sensitive-value content warning (`concernSensitiveWarning`, for caste/
+religion/caste-and-community-practice values) is preserved: a new `chat.concern.sensitive` flag,
+recomputed the same way, shows the warning inside the detail row once a sensitive value is picked (it
+used to only show on View C's confirm screen, which no longer exists). The "Add detail" draft
+(`S.concernDetailDraft`/`S.concernDetailOpen`) is scoped per chat via `S.concernDetailForChat`, resetting
+collapsed and empty whenever the active chat changes.
+
+"Same concern, new situation" (the next-step panel's route) now one-taps straight to a fresh chat on the
+same branch too (`next-step-new-situation` calls `concernFinish(branch,{})` directly), since there is no
+View B left to re-enter.
+
+**Real bug found and fixed while building this**: `.empty-state-center` (the chat's and demo's centred
+empty-state container) used `align-items:center` on an `overflow:auto` flex row -- a known flexbox
+issue where content taller than the container has its top portion clipped and permanently unreachable by
+scroll (not a visible page-scroll violation, since the outer page never grows, but the content was simply
+inaccessible). Opening "Add detail" on a narrower viewport hit this immediately: the "who" option buttons
+rendered above the visible/scrollable area and could never be clicked. Fixed by moving the centring from
+`align-items:center` on the parent to `margin:auto 0` on `.empty-state-box` itself, which centres short
+content identically but degrades to an ordinary, fully-scrollable top-anchored block once content is
+taller than the panel -- fixing it for both the chat's detail row and (structurally) the demo screen's own
+empty state, even though the demo's own content never actually got tall enough to trigger it.
+
+**Flagged per REFLOW_PROMPT.md: this is Jahnvi's screen -- confirm the one-tap change and the "Add detail"
+row's exact shape with her before relying on it for a real pilot.**
+
+**Tests**: verified with a throwaway Playwright smoke script (not committed) at 1366x768 and 1280x720: one
+tap on each card lands in chat with `concern.summary` set to just the branch title; "Add detail" opens,
+picks update `chat.concern.fields`/`summary` live; the sensitive-value warning appears inside the row when
+a sensitive value is picked; `concern-skip-flow` still produces `concern:null`; zero page scroll (including
+the bug above, now fixed) and zero console errors throughout. `node --test tests/unit/*.test.js` (61/61)
+and `node backend/test.js` stay green. Dedicated Playwright coverage for the one-tap flow and the "Add
+detail" row (not yet written) is left for the Tests pass at the end, same reasoning as Parts 1-3.
+
 ## Overnight
 
 ### Summary for the morning (read this first)

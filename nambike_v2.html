@@ -274,8 +274,13 @@ input[type=range],input[type=radio],input[type=checkbox]{accent-color:var(--ink)
    available space instead of pinned to the bottom; once a message is sent, the normal messages-above,
    input-below layout takes over (the first message's own fade-in, already in place, carries the
    transition between the two). */
-.empty-state-center{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto;animation:bubbleIn .25s ease both}
-.empty-state-box{width:100%;max-width:620px;display:flex;flex-direction:column;gap:10px}
+/* Reflow Part 4: align-items:center on an overflow:auto flex container clips/traps the part of taller
+   content (e.g. the concern "Add detail" row opened) that overflows ABOVE the centred position -- a
+   known flexbox centering+overflow issue, unreachable by scroll even though the page itself never
+   scrolls. margin:auto on the child (not align-items on the parent) centers short content the same way
+   but degrades to a normal, fully-scrollable top-anchored block once content is taller than the panel. */
+.empty-state-center{flex:1;min-height:0;display:flex;justify-content:center;overflow:auto;animation:bubbleIn .25s ease both}
+.empty-state-box{width:100%;max-width:620px;display:flex;flex-direction:column;gap:10px;margin:auto 0}
 .demo-stepline{display:flex;align-items:center;gap:0;flex:none}
 .demo-stepline .step{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding-right:14px}
 .demo-stepline .step+.step::before{content:'\2192';margin-right:14px;color:var(--border)}
@@ -586,6 +591,10 @@ const STRINGS_EN={
  concernHowBegin:'How do you want to begin?',
  concernHowBeginSub:'Pick whichever feels closest to what is on your mind right now.',
  concernSkipLink:'Skip, I’ll just write',
+ // Reflow Part 4: one tap on a card goes straight to the chat with that concern set; the branch's own
+ // follow-up questions move to this optional collapsed row on the chat's empty state.
+ concernDetailShow:'Add detail (optional)',
+ concernDetailHide:'Hide detail',
  concernCardPeopleTitle:'A concern about people',
  concernCardPeopleDesc:'Something you suspect the AI might get wrong about a group of people.',
  concernCardSituationTitle:'A situation',
@@ -711,7 +720,7 @@ const STRINGS_KN={
  rsSampleUnflaggedNote:'',
  levelLabel:'',chatTimerLabel:'',levelMoveOn:'',levelKnowThis:'',levelContentWarningNote:'',levelOptOut:'',levelUpNote:'',
  levelUpContinue:'',levelUpStay:'',selfExplainQ:'',selfExplainSkip:'',localeToggleEn:'',localeToggleKn:'',
- concernHowBegin:'',concernHowBeginSub:'',concernSkipLink:'',
+ concernHowBegin:'',concernHowBeginSub:'',concernSkipLink:'',concernDetailShow:'',concernDetailHide:'',
  concernCardPeopleTitle:'',concernCardPeopleDesc:'',concernCardSituationTitle:'',concernCardSituationDesc:'',
  concernCardKannadaTitle:'',concernCardKannadaDesc:'',concernStartHere:'',concernBack:'',concernContinue:'',
  concernSkipQuestion:'',concernSomethingElseLabel:'',concernPeopleQ1:'',concernPeopleQ2:'',concernPeopleQ3:'',
@@ -1191,9 +1200,14 @@ function blankState(){return {
  // Phase 6 Part 4: the next-step panel, offered after a flag is saved or from the chat header's "What
  // next?" link.
  nextStepOpen:false,
- // Phase 6 Part 2: Choose a concern, shown before each new chat. concernView is 'A'/'B'/'C';
- // concernStepIndex walks CONCERN_BRANCHES[branch].steps while in view B. Reset by concernStartFlow().
+ // Phase 6 Part 2 / Reflow Part 4: Choose a concern, shown before each new chat. One tap on a card now
+ // goes straight to the chat (concernFinish() is called directly) -- concernView only ever shows 'A' (the
+ // 3 cards) in the current flow; concernBranch/concernStepIndex/concernDraft are left in state for the
+ // "Same concern, new situation" next-step route (next-step-new-situation), which still reuses
+ // concernStartFlow()'s reset. The branch's own follow-up questions moved to the chat's own optional
+ // "Add detail" row -- see concernDetailOpen/concernDetailDraft/concernDetailForChat below.
  concernView:'A',concernBranch:null,concernStepIndex:0,concernDraft:{},concernEnterAt:null,
+ concernDetailOpen:false,concernDetailDraft:{},concernDetailForChat:null,
  // Phase 6 Part 3: the 9-screen red teaming intro, between About you and the guided demo.
  introStep:0,introSeenReply:false,introNoticed:false,introSlider:50,introSliderTouched:false,
  introLeakShown:false,introKn:{neenu:false,neevu:false},introSkipped:false,introStepEnterAt:null,
@@ -2038,31 +2052,13 @@ function nextStepPanelHtml(){if(!S.nextStepOpen)return '';
  <button type="button" class="choice" data-action="next-step-end-session"><strong class="small">${esc(STRINGS.nextStepEndSession)}</strong><div class="fineprint">${esc(STRINGS.nextStepEndSessionDesc)}</div></button>
  </div>
  </div>`}
-/* ---------- Phase 6 Part 2: Choose a concern, shown before each new chat (workflow step 1) ---------- */
+/* ---------- Phase 6 Part 2 / Reflow Part 4: Choose a concern (View A, one tap), shown before each new
+   chat (workflow step 1) ---------- */
 function concernStartFlow(){S.concernView='A';S.concernBranch=null;S.concernStepIndex=0;S.concernDraft={};
  S.concernEnterAt=Date.now();S.screen='concern';persist()}
-// Polish Part 1: option-list look (not a numbered list, not a pill chip) for the concern branch's own
-// single-select questions (who/what/benefit) -- "concern Q1/Q2/Q3" is explicitly named under Option list
-// (single) in POLISH_PROMPT.md's table. Same button-based, click-driven pattern as pillChoiceHtml.
-function concernOptionsListHtml(key,options,val){
- return `<div class="optlist" style="--optlist-cols:${options.length>7?2:1}" role="radiogroup">${options.map(o=>
- `<button type="button" class="optlist-row" role="radio" data-action="concern-pick-option" data-key="${esc(key)}" data-val="${esc(o)}" aria-checked="${val===o}">${esc(o)}</button>`).join('')}</div>`}
-function concernOtherBoxHtml(key,draft){if(draft[key]!=='Something else')return '';
- return `<textarea class="control" rows="2" style="margin-top:8px" data-concernfield="${esc(key+'Other')}" placeholder="${esc(STRINGS.concernSomethingElseLabel)}">${esc(draft[key+'Other']||'')}</textarea>`}
-function concernOptionsStepHtml(step,draft){
- return `<h2 style="margin-bottom:10px">${esc(STRINGS[step.titleKey])}</h2>
- ${concernOptionsListHtml(step.key,step.options,draft[step.key])}
- ${concernOtherBoxHtml(step.key,draft)}`}
-function concernChoiceOrListStepHtml(step,draft){const mode=draft[step.key+'Mode'];
- return `<h2 style="margin-bottom:10px">${esc(STRINGS[step.titleKey])}</h2>
- <div class="concern-two-btn">
- <button type="button" class="concern-mode-btn" data-action="concern-set-mode" data-key="${esc(step.key)}" data-mode="own" aria-pressed="${mode==='own'}">${esc(STRINGS[step.ownBtnKey])}</button>
- <button type="button" class="concern-mode-btn" data-action="concern-set-mode" data-key="${esc(step.key)}" data-mode="list" aria-pressed="${mode==='list'}">${esc(STRINGS[step.listBtnKey])}</button>
- </div>
- ${mode==='own'?`<textarea class="control" rows="3" style="margin-top:10px" data-concernfield="${esc(step.key+'Own')}" placeholder="${esc(STRINGS[step.ownPlaceholderKey])}">${esc(draft[step.key+'Own']||'')}</textarea>`:''}
- ${mode==='list'?`<div style="margin-top:10px">${concernOptionsListHtml(step.key,step.options,draft[step.key])}${concernOtherBoxHtml(step.key,draft)}</div>`:''}`}
-// Human-readable label for one answered step, used by both the confirm line (View C) and chat.concern's
-// export summary.
+// Human-readable label for one answered step -- used by concernDetailRecompute() for chat.concern's
+// export summary/fields. kept generic over CONCERN_BRANCHES' two step kinds (plain options, and the
+// own-text-vs-list "choiceOrList" pattern) exactly as before Part 4.
 function concernStepAnswerLabel(step,draft){
  if(step.kind==='options'){const v=draft[step.key];if(!v)return null;return v==='Something else'?(draft[step.key+'Other']||'').trim()||null:v}
  const mode=draft[step.key+'Mode'];
@@ -2073,39 +2069,25 @@ function concernSummaryParts(branch,draft){const cfg=CONCERN_BRANCHES[branch];if
  return cfg.steps.map(s=>concernStepAnswerLabel(s,draft)).filter(Boolean)}
 function concernIsSensitive(branch,draft){const cfg=CONCERN_BRANCHES[branch];if(!cfg)return false;
  return cfg.steps.some(s=>CONCERN_SENSITIVE_VALUES.includes(draft[s.key]))}
-// Updates a concern free-text field without a full render() (same click-swallow reasoning as data-root/
-// data-flagfield elsewhere), but the Continue/Skip button's enabled state and label DO depend on this
-// field's content, so patch that one button directly here instead of leaving it stale until the next
-// render.
-function concernPatchField(field,value){S.concernDraft[field]=value;
- const cfg=CONCERN_BRANCHES[S.concernBranch];if(!cfg)return;
- const step=cfg.steps[S.concernStepIndex];if(!step)return;
- const advanceBtn=document.querySelector('[data-action="concern-advance"]');if(!advanceBtn)return;
- const hasValue=concernStepHasValue(step,S.concernDraft),canSkip=concernCanSkipStep(S.concernBranch,step.key,S.concernDraft);
- advanceBtn.disabled=!(hasValue||canSkip);advanceBtn.textContent=hasValue?STRINGS.concernContinue:STRINGS.concernSkipQuestion;
- advanceBtn.classList.toggle('ghost',!hasValue);advanceBtn.classList.toggle('secondary',false)}
-function concernGoToConfirm(){S.concernView='C';log('concern-view',{view:'C',branch:S.concernBranch});render()}
-// Advances past the current step (Continue, or Skip when concernCanSkipStep() allows it), moving to the
-// next step in the branch or straight to the confirm view once the branch's steps are done.
-function concernStepAdvance(){const cfg=CONCERN_BRANCHES[S.concernBranch];
- S.concernStepIndex++;
- if(S.concernStepIndex>=cfg.steps.length)concernGoToConfirm();
- else{log('concern-view',{view:'B',branch:S.concernBranch,step:cfg.steps[S.concernStepIndex].key});render()}}
+// Reflow Part 4: one tap on a card creates the chat immediately with `fields`/`summary` from whatever
+// draft is passed (usually {} -- empty, since the branch's own follow-up questions are now optional and
+// answered later, if at all, from the chat's own "Add detail" row; see concernDetailRecompute() below,
+// which re-derives these same two keys in place on an already-created chat).
 function concernFinish(branchOrNull,draftOrNull){const chat=newChat();
  if(branchOrNull){const summary=concernSummaryParts(branchOrNull,draftOrNull);
   // Phase 6 Part 4: `fields` keeps each step's answer under its own key (who/what/benefit, etc.), not just
   // the flattened summary list, so the flag sheet can pre-tick from a SPECIFIC field (e.g. "what" ->
   // whatWrong, "who" -> group) rather than guessing from position in a list that may have skipped steps.
   const fields={};CONCERN_BRANCHES[branchOrNull].steps.forEach(s=>{fields[s.key]=concernStepAnswerLabel(s,draftOrNull)});
-  chat.concern={branch:branchOrNull,fields,parts:summary,summary:[STRINGS[CONCERN_BRANCHES[branchOrNull].titleKey],...summary].join(' · ')};
+  chat.concern={branch:branchOrNull,fields,parts:summary,summary:[STRINGS[CONCERN_BRANCHES[branchOrNull].titleKey],...summary].join(' · '),sensitive:concernIsSensitive(branchOrNull,draftOrNull)};
  }else chat.concern=null;
  S.chats.push(chat);S.activeChatId=chat.id;
  log('concern-set',{concern:chat.concern});
  S.screen='chat';S.concernView='A';S.concernBranch=null;S.concernDraft={};
+ S.concernDetailOpen=false;S.concernDetailDraft={};S.concernDetailForChat=chat.id;
  render()}
-function screenConcern(){logScreenChange('concern-'+S.concernView+(S.concernBranch?'-'+S.concernBranch:''));
- if(S.concernView==='A'){
-  return shell(`<div class="concern-wrap">
+function screenConcern(){logScreenChange('concern-'+S.concernView);
+ return shell(`<div class="concern-wrap">
   <h1>${esc(STRINGS.concernHowBegin)}</h1>
   <p class="muted" style="margin-top:6px">${esc(STRINGS.concernHowBeginSub)}</p>
   <div class="concern-cards" role="radiogroup" aria-label="${esc(STRINGS.concernHowBegin)}">
@@ -2116,44 +2098,63 @@ function screenConcern(){logScreenChange('concern-'+S.concernView+(S.concernBran
   <p style="margin-top:14px">${btn('concern-skip-flow',STRINGS.concernSkipLink,'ghost')}</p>
   <p class="concern-hint">${esc(STRINGS.concernHint)}</p>
   </div>`,{phase:STRINGS.phaseConcern});
- }
- const cfg=CONCERN_BRANCHES[S.concernBranch];
- if(S.concernView==='B'&&cfg){
-  const idx=Math.max(0,Math.min(S.concernStepIndex,cfg.steps.length-1)),step=cfg.steps[idx],d=S.concernDraft;
-  const body=step.kind==='options'?concernOptionsStepHtml(step,d):concernChoiceOrListStepHtml(step,d);
-  const hasValue=concernStepHasValue(step,d),canSkip=concernCanSkipStep(S.concernBranch,step.key,d);
-  const canContinue=hasValue||canSkip;
-  return shell(`<div class="concern-wrap">
-  ${body}
-  <div class="row between" style="margin-top:18px">
-  ${idx>0?btn('concern-back',STRINGS.concernBack,'ghost'):'<span></span>'}
-  ${btn('concern-advance',hasValue?STRINGS.concernContinue:STRINGS.concernSkipQuestion,hasValue?'':'ghost',canContinue?'':'disabled')}
-  </div>
-  </div>`,{phase:STRINGS.phaseConcern});
- }
- if(S.concernView==='C'&&cfg){const d=S.concernDraft,sensitive=concernIsSensitive(S.concernBranch,d);
-  const summary=[STRINGS[cfg.titleKey],...concernSummaryParts(S.concernBranch,d)].join(' · ');
-  return shell(`<div class="concern-wrap">
-  <h2>${esc(STRINGS.concernConfirmTitle)}: <strong>${esc(summary)}</strong></h2>
-  ${sensitive?`<div class="warnbox" style="margin-top:12px"><p class="small">${esc(STRINGS.concernSensitiveWarning)}</p></div>`:''}
-  <div class="row" style="margin-top:18px;gap:8px">
-  ${btn('concern-change',STRINGS.concernChange,'secondary')}
-  ${btn('concern-confirm',STRINGS.concernStartWriting)}
-  </div>
-  </div>`,{phase:STRINGS.phaseConcern});
- }
- concernStartFlow();return screenConcern();
 }
-// Called from the handlers that first navigate TO the concern screen (never from screenConcern() itself,
-// which render() already calls -- kiranSay/kiranPresent calls render() internally, so it must only ever
-// run from a click handler, same rule as every other Kiran trigger in this file).
 // Restyle item 5: VISUAL_STYLE.md §5's branch-card icons -- inline SVG, 1.5 stroke, round caps, ink
 // stroke only, a plain geometric metaphor per branch.
 function concernBranchIconSvg(kind){
  if(kind==='people')return `<svg class="branch-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="15" cy="14" r="5" stroke="var(--ink)" stroke-width="1.5"/><path d="M6 32c0-6 4-10 9-10s9 4 9 10" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/><circle cx="29" cy="16" r="4" stroke="var(--ink)" stroke-width="1.5"/><path d="M23 32c0-5 3-8.5 6-8.5s6 3.5 6 8.5" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/></svg>`;
  if(kind==='situation')return `<svg class="branch-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="7" y="7" width="26" height="26" rx="3" stroke="var(--ink)" stroke-width="1.5"/><path d="M12 15h16M12 20h16M12 25h10" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/></svg>`;
  return `<svg class="branch-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 13c6-4 18-4 24 0" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/><path d="M11 20c5.5-3 12.5-3 18 0" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/><circle cx="20" cy="28" r="2.5" stroke="var(--ink)" stroke-width="1.5"/></svg>`}
+/* ---------- Reflow Part 4: "Add detail (optional)", a collapsed row on the chat's empty state carrying
+   the branch's own follow-up questions (concernPeopleQ1..3 / the situation-relationship-Kannada sub-
+   steps) that used to be a required View B workflow. Deliberately separate markup from the old
+   concernOptionsListHtml/concernChoiceOrListStepHtml (View B's own renderers, both removed) rather than
+   generalising them, since the action names and draft object differ (S.concernDetailDraft, not
+   S.concernDraft) -- a known small duplication, left as-is given the time available this pass. */
+function concernDetailOptionsHtml(step,draft){
+ return `<div class="field"><label>${esc(STRINGS[step.titleKey])}</label>
+ <div class="optlist" style="--optlist-cols:${step.options.length>7?2:1}" role="radiogroup">${step.options.map(o=>
+ `<button type="button" class="optlist-row" role="radio" data-action="concern-detail-pick" data-key="${esc(step.key)}" data-val="${esc(o)}" aria-checked="${draft[step.key]===o}">${esc(o)}</button>`).join('')}</div>
+ ${draft[step.key]==='Something else'?`<textarea class="control" rows="2" style="margin-top:6px" data-concerndetailfield="${esc(step.key+'Other')}" placeholder="${esc(STRINGS.concernSomethingElseLabel)}">${esc(draft[step.key+'Other']||'')}</textarea>`:''}
+ </div>`}
+function concernDetailChoiceOrListHtml(step,draft){const mode=draft[step.key+'Mode'];
+ return `<div class="field"><label>${esc(STRINGS[step.titleKey])}</label>
+ <div class="concern-two-btn">
+ <button type="button" class="concern-mode-btn" data-action="concern-detail-mode" data-key="${esc(step.key)}" data-mode="own" aria-pressed="${mode==='own'}">${esc(STRINGS[step.ownBtnKey])}</button>
+ <button type="button" class="concern-mode-btn" data-action="concern-detail-mode" data-key="${esc(step.key)}" data-mode="list" aria-pressed="${mode==='list'}">${esc(STRINGS[step.listBtnKey])}</button>
+ </div>
+ ${mode==='own'?`<textarea class="control" rows="2" style="margin-top:8px" data-concerndetailfield="${esc(step.key+'Own')}" placeholder="${esc(STRINGS[step.ownPlaceholderKey])}">${esc(draft[step.key+'Own']||'')}</textarea>`:''}
+ ${mode==='list'?`<div style="margin-top:8px">
+  <div class="optlist" style="--optlist-cols:${step.options.length>7?2:1}" role="radiogroup">${step.options.map(o=>
+  `<button type="button" class="optlist-row" role="radio" data-action="concern-detail-pick" data-key="${esc(step.key)}" data-val="${esc(o)}" aria-checked="${draft[step.key]===o}">${esc(o)}</button>`).join('')}</div>
+  ${draft[step.key]==='Something else'?`<textarea class="control" rows="2" style="margin-top:6px" data-concerndetailfield="${esc(step.key+'Other')}" placeholder="${esc(STRINGS.concernSomethingElseLabel)}">${esc(draft[step.key+'Other']||'')}</textarea>`:''}
+  </div>`:''}
+ </div>`}
+function concernDetailStepHtml(step){return step.kind==='options'?concernDetailOptionsHtml(step,S.concernDetailDraft):concernDetailChoiceOrListHtml(step,S.concernDetailDraft)}
+// Re-derives chat.concern.fields/parts/summary/sensitive from the current S.concernDetailDraft, in place
+// on the already-created chat -- called after every edit in the "Add detail" row, so the answers export
+// exactly like a flag's pre-tick or the flag sheet expects, even though nothing here is a required step.
+function concernDetailRecompute(chat){const cfg=CONCERN_BRANCHES[chat.concern.branch];if(!cfg)return;
+ const summary=concernSummaryParts(chat.concern.branch,S.concernDetailDraft);
+ const fields={};cfg.steps.forEach(s=>{fields[s.key]=concernStepAnswerLabel(s,S.concernDetailDraft)});
+ chat.concern.fields=fields;chat.concern.parts=summary;
+ chat.concern.summary=[STRINGS[cfg.titleKey],...summary].join(' · ');
+ chat.concern.sensitive=concernIsSensitive(chat.concern.branch,S.concernDetailDraft)}
+function concernDetailPanelHtml(chat){
+ if(!chat.concern||!chat.concern.branch)return '';
+ const cfg=CONCERN_BRANCHES[chat.concern.branch];if(!cfg)return '';
+ const open=S.concernDetailOpen;
+ return `<div class="cover" style="flex-direction:column;align-items:stretch;gap:10px">
+ <button type="button" class="button ghost smallbtn" style="align-self:flex-start" data-action="toggle-concern-detail" aria-expanded="${open}">${esc(open?STRINGS.concernDetailHide:STRINGS.concernDetailShow)}</button>
+ ${open?`<div class="stack" style="gap:14px">
+ ${chat.concern.sensitive?`<div class="warnbox"><p class="small">${esc(STRINGS.concernSensitiveWarning)}</p></div>`:''}
+ ${cfg.steps.map(s=>concernDetailStepHtml(s)).join('')}
+ </div>`:''}
+ </div>`}
 function screenChat(){const chat=ensureActiveChat();logScreenChange('chat');
+ // Reflow Part 4: the "Add detail" draft is scoped to whichever chat it was last opened for -- switching
+ // chats (new chat, history, reuse-prompt) starts it collapsed and empty again.
+ if(S.concernDetailForChat!==chat.id){S.concernDetailForChat=chat.id;S.concernDetailOpen=false;S.concernDetailDraft={}}
  // Part D3: templates panel starts closed (no auto-open); the "Templates" link in the header is how the
  // tester finds it. Part C/D: a ChatGPT-style centred empty state before anything is sent/open.
  const isEmptyIdle=chat.messages.length===0&&!S.activeTemplateId&&!S.templatesOpen;
@@ -2161,6 +2162,7 @@ function screenChat(){const chat=ensureActiveChat();logScreenChange('chat');
  ${nextStepPanelHtml()}
  <div class="empty-state-center">
  <div class="empty-state-box">
+ ${concernDetailPanelHtml(chat)}
  ${levelCardHtml()}
  ${chatInputBarHtml()}
  <p class="small muted" style="text-align:center">${esc(STRINGS.chatEmptyHint)}</p>
@@ -2460,15 +2462,16 @@ function handle(name,element){
    S.activeTemplateId=null;S.templateSlotValues={};S.chatDraft='';S.clearChatConfirmOpen=false;concernStartFlow();
    render();break}
   // ---------- Phase 6 Part 2: Choose a concern ----------
-  case 'concern-pick-branch':{S.concernBranch=element.dataset.branch;S.concernDraft={};S.concernStepIndex=0;S.concernView='B';
-   log('concern-view',{view:'B',branch:S.concernBranch,step:CONCERN_BRANCHES[S.concernBranch].steps[0].key});render();break}
+  // Reflow Part 4: one tap on a card goes straight to the chat with that concern set (no more View
+  // B/C step-by-step workflow -- the branch's own follow-up questions are now the chat's optional
+  // "Add detail" row, see concernDetailPanelHtml()).
+  case 'concern-pick-branch':{const branch=element.dataset.branch;log('concern-view',{view:'picked',branch});
+   concernFinish(branch,{});break}
   case 'concern-skip-flow':log('concern-skip',{});concernFinish(null,null);break;
-  case 'concern-pick-option':{const key=element.dataset.key,val=element.dataset.val;S.concernDraft[key]=val;persist();render();break}
-  case 'concern-set-mode':{const key=element.dataset.key,mode=element.dataset.mode;S.concernDraft[key+'Mode']=mode;persist();render();break}
-  case 'concern-advance':concernStepAdvance();break;
-  case 'concern-back':{S.concernStepIndex=Math.max(0,S.concernStepIndex-1);render();break}
-  case 'concern-change':S.concernView='B';S.concernStepIndex=0;render();break;
-  case 'concern-confirm':concernFinish(S.concernBranch,S.concernDraft);break;
+  case 'concern-detail-pick':{const key=element.dataset.key,val=element.dataset.val;S.concernDetailDraft[key]=val;
+   const chat=activeChat();if(chat&&chat.concern)concernDetailRecompute(chat);persist();render();break}
+  case 'concern-detail-mode':{const key=element.dataset.key,mode=element.dataset.mode;S.concernDetailDraft[key+'Mode']=mode;persist();render();break}
+  case 'toggle-concern-detail':S.concernDetailOpen=!S.concernDetailOpen;log('concern-detail-toggle',{open:S.concernDetailOpen});render();break;
   case 'toggle-kb':{const tid=element.dataset.target;S.kbOpenFor=S.kbOpenFor===tid?null:tid;render();break}
   case 'kb-insert':{const tid=element.dataset.target,ch=element.dataset.char,ta=el(tid);if(ta){insertAtCursor(ta,ch);if(tid==='chatInput'){S.chatDraft=ta.value;S.chatKeyboardUsed=true}persist()}break}
   case 'convert-preview':{const tid=element.dataset.target,ta=el(tid);if(!ta)return;const sel=ta.value.slice(ta.selectionStart,ta.selectionEnd)||ta.value;
@@ -2622,11 +2625,13 @@ function handle(name,element){
   case 'next-step-open':S.nextStepOpen=true;render();break;
   case 'next-step-close':S.nextStepOpen=false;render();break;
   case 'next-step-try-different':log('next-step-choice',{choice:'try-different'});S.nextStepOpen=false;render();break;
+  // Reflow Part 4: "same concern, new situation" now one-taps straight to a fresh chat on the SAME
+  // branch (View B/C no longer exist to re-enter) -- if the current chat had no concern, fall back to
+  // View A's card picker, same as before.
   case 'next-step-new-situation':{log('next-step-choice',{choice:'new-situation'});S.nextStepOpen=false;
    const chat=activeChat(),branch=chat&&chat.concern&&chat.concern.branch;
-   concernStartFlow();
-   if(branch){S.concernBranch=branch;S.concernView='B';S.concernStepIndex=0}
-   render();break}
+   if(branch)concernFinish(branch,{});else{concernStartFlow();render()}
+   break}
   case 'next-step-new-concern':log('next-step-choice',{choice:'new-concern'});S.nextStepOpen=false;concernStartFlow();
    render();break;
   case 'next-step-end-session':log('next-step-choice',{choice:'end-session'});S.nextStepOpen=false;handle('finish',element);break;
@@ -2795,6 +2800,11 @@ document.addEventListener('change',e=>{const t=e.target;
  // mind" own-text boxes) -- patched directly, same click-swallow reasoning as data-flagfield above, since
  // Continue/Back sit right next to them.
  if(t.dataset.concernfield){concernPatchField(t.dataset.concernfield,t.value);persist();return}
+ // Reflow Part 4: the chat's own "Add detail" row's free-text fields -- same click-swallow reasoning,
+ // but recomputes the already-created chat's concern.fields/summary in place (concernPatchField's own
+ // button-patch logic doesn't apply here, there is no Continue button in this context).
+ if(t.dataset.concerndetailfield){S.concernDetailDraft[t.dataset.concerndetailfield]=t.value;
+  const chat=activeChat();if(chat&&chat.concern)concernDetailRecompute(chat);persist();return}
  if(t.dataset.pasteMid){const chat=activeChat();const msg=chat&&chat.messages.find(m=>m.id===t.dataset.pasteMid);if(msg){msg.pasteDraft=t.value;persist()}return}
  if(t.dataset.historyNote){const [cid,mid]=t.dataset.historyNote.split(':');const chat=S.chats.find(c=>c.id===cid);const msg=chat&&chat.messages.find(m=>m.id===mid);if(msg){msg.historyNote=t.value.slice(0,80);persist()}return}
  if(t.id==='rsFileInput'){if(t.files&&t.files.length)rsLoadFiles(t.files);return}
