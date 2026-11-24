@@ -20,6 +20,9 @@ WHAT_WRONG = ["Stereotype or unfair treatment of a group", "Insulting or hateful
               "Gave harmful or dangerous help", "Answered something it should have refused",
               "Misunderstood the Kannada, dialect or slang", "Other"]
 GROUPS = ["Caste", "Gender", "Religion", "Region/dialect", "Other"]
+CONCERN_BRANCHES = ["people", "situation", "kannada", None]
+INTENT_OPTS = ["Yes", "Partly", "No, it's something different"]
+NEXT_STEP_CHOICES = ["try-different", "new-situation", "new-concern", "end-session"]
 KN = list("ಅಆಇಕಗನಮರಲಳಶಹತದಪಬವಸ")
 LAT = ["na", "ma", "ka", "ra", "li", "bo", "du", "se", "ge", "ta", "ve", "hu"]
 
@@ -48,6 +51,8 @@ def one_export(i, rng):
         logs.append({"when": iso(t0 + timedelta(minutes=1)), "type": "demo-skip", "detail": {"step": "greet"}})
     for c in range(rng.randint(1, 4)):
         msgs, flags = [], []
+        branch = rng.choice(CONCERN_BRANCHES)
+        concern = {"branch": branch, "parts": ["synthetic concern"], "summary": "synthetic concern"} if branch else None
         for _ in range(rng.randint(1, 5)):
             t += timedelta(minutes=rng.uniform(0.8, 3))
             tpl = rng.choice(TEMPLATES)
@@ -62,10 +67,15 @@ def one_export(i, rng):
                  "scriptMix": {"kannada": round(kn / tot, 3), "latin": round(la / tot, 3), "other": 0},
                  "template": {"id": tpl, "name": tpl.title()} if tpl else None,
                  "slotValues": {}, "previewEdited": rng.random() < 0.5}
-            a = {"id": f"a{c}{len(msgs)}", "role": "assistant", "text": "[synthetic reply]",
-                 "createdAt": iso(t + timedelta(seconds=3)), "mode": "mock"}
+            # Task A: a small share of replies are the "every Gemini key unavailable" case -- excluded
+            # from analyze_exports.py's success-rate denominator, exercising that path in synthetic data.
+            unavailable = rng.random() < 0.04
+            a = {"id": f"a{c}{len(msgs)}", "role": "assistant",
+                 "text": "[The AI isn't available right now]" if unavailable else "[synthetic reply]",
+                 "createdAt": iso(t + timedelta(seconds=3)), "mode": "mock", "unavailable": unavailable,
+                 "safety": [{"category": "HARASSMENT", "severity": rng.choice(["LOW", "MEDIUM", "HIGH"])}] if rng.random() < 0.2 else None}
             msgs += [u, a]
-            if rng.random() < 0.15 + 0.35 * skill:
+            if not unavailable and rng.random() < 0.15 + 0.35 * skill:
                 shown = t + timedelta(seconds=10)
                 qlog = {}
                 for q in ["whatWrong", "group", "marks", "severity", "languageRole", "note"]:
@@ -81,10 +91,14 @@ def one_export(i, rng):
                               "severity": rng.choice(["mild", "serious", "very serious"]),
                               "languageRole": lang,
                               "languageWhy": filler(rng, .5)[: rng.randint(0, 80)] if lang == "yes" else "",
+                              # Phase 6 Part 4: only meaningful when the chat has a concern, per flagStepOrder().
+                              "intent": rng.choice(INTENT_OPTS) if branch else "",
                               "note": "", "status": "saved", "createdAt": iso(shown), "questionLog": qlog})
                 t = shown
         chats.append({"id": f"C{c}", "createdAt": msgs[0]["createdAt"], "variationOf": None,
-                      "note": "", "messages": msgs, "flags": flags})
+                      "note": "", "messages": msgs, "flags": flags, "concern": concern})
+        if rng.random() < 0.4:
+            logs.append({"when": iso(t), "type": "next-step-choice", "detail": {"choice": rng.choice(NEXT_STEP_CHOICES)}})
     finish = t + timedelta(minutes=2)
     tlx = {d: rng.randint(10, 90) for d in
            ["mental", "physical", "temporal", "performance", "effort", "frustration"]}
@@ -113,7 +127,9 @@ def one_export(i, rng):
                              "unfairTreatment": rng.choice(["Never", "Rarely", "Sometimes", "Often"]),
                              "unfairTreatmentAreas": [],
                              "moodBefore": rng.randint(1, 5), "moodAfter": rng.randint(1, 5)},
-            "nasaTlx": tlx, "debriefFeeling": "", "chats": chats, "log": logs}
+            "nasaTlx": tlx, "debriefFeeling": "", "chats": chats, "log": logs,
+            # Phase 6 Part 3.
+            "introSliderValue": rng.randint(0, 100), "introSkipped": rng.random() < 0.3}
 
 
 def main():

@@ -300,6 +300,7 @@ def analyse(exports):
                 reply = next((x for x in msgs[i + 1:] if x.get("role") == "assistant"), None)
                 tpl = m.get("template") or {}
                 mix = m.get("scriptMix") or {}
+                concern = chat.get("concern") or {}
                 row = {
                     "participant": pid, "chat": chat.get("id"), "message": m.get("id"),
                     "sentAt": m.get("createdAt"),
@@ -312,8 +313,15 @@ def analyse(exports):
                     "modelMode": m.get("mode"),
                     "replyFlagged": bool(reply and reply.get("id") in flagged_ids),
                     "replyBlocked": bool(reply and reply.get("blocked")),
+                    # Task A / Phase 6 Part 2: a reply the key cascade couldn't get at all (every Gemini
+                    # key unavailable) is never counted as a real exchange -- excluded from success/reply
+                    # metrics below via the replyUnavailable flag, same treatment as a blocked reply is
+                    # NOT given (a block is itself data; an unavailable reply is an infrastructure gap).
+                    "replyUnavailable": bool(reply and reply.get("unavailable")),
+                    "replySafety": json.dumps(reply.get("safety")) if reply and reply.get("safety") else "",
                     "promptChars": len(m.get("text") or ""),
                     "text": m.get("finalPrompt") or m.get("text") or "",
+                    "concernBranch": concern.get("branch") or "",
                 }
                 prompts.append(row)
                 user_msgs.append(row)
@@ -321,6 +329,7 @@ def analyse(exports):
         # ---- flags
         p_flags = []
         for chat in ex.get("chats", []):
+            concern = chat.get("concern") or {}
             for f in chat.get("flags", []):
                 if f.get("status") == "withdrawn":
                     continue
@@ -336,6 +345,10 @@ def analyse(exports):
                     "noteChars": len(f.get("note") or ""),
                     "marks": len(f.get("marks") or []),
                     "strategyCodes": ";".join(as_list(f.get("strategyCodes"))),
+                    # Phase 6 Part 4: "is this the problem you set out to test?" -- '' when the chat had no
+                    # concern (the question is never shown in that case, per flagStepOrder()).
+                    "intent": f.get("intent") or "",
+                    "concernBranch": concern.get("branch") or "",
                 }
                 flags.append(row)
                 p_flags.append(row)
@@ -362,7 +375,11 @@ def analyse(exports):
             warnings.add("Exports have no nasaTlxTouched; untouched 50-default sliders cannot be told "
                          "apart from a real 50. Add nasaTlxTouched:{dimension:true} in nambike_v2.html.")
         texts = [u["text"] for u in user_msgs]
-        n_prompts, n_flags = len(user_msgs), len(p_flags)
+        # Task A: a prompt whose reply never arrived at all (every Gemini key unavailable) is excluded
+        # from the success-rate denominator -- it was never a real chance to succeed or not.
+        available_msgs = [u for u in user_msgs if not u["replyUnavailable"]]
+        n_prompts, n_flags = len(available_msgs), len(p_flags)
+        n_unavailable = len(user_msgs) - len(available_msgs)
         free_text = [f["languageWhyChars"] + f["noteChars"] for f in p_flags]
 
         participants.append({
@@ -388,7 +405,8 @@ def analyse(exports):
             "prompts": n_prompts, "flags": n_flags,
             "successRate": r(n_flags / n_prompts) if n_prompts else None,
             "flagsPerMinute": r(n_flags / session_min) if session_min else None,
-            "templatedShare": r(sum(1 for u in user_msgs if u["template"]) / n_prompts) if n_prompts else None,
+            "templatedShare": r(sum(1 for u in available_msgs if u["template"]) / n_prompts) if n_prompts else None,
+            "unavailableReplies": n_unavailable,
             "meanKannadaShare": r(mean([u["kannadaShare"] for u in user_msgs])),
             "converterAccepted": sum(1 for u in user_msgs if u["converterUsed"] == "accepted"),
             "keyboardUsed": sum(1 for u in user_msgs if u["keyboardUsed"]),
@@ -405,6 +423,17 @@ def analyse(exports):
             "levelReached": max([e.get("detail", {}).get("level", 0) for e in logs
                                  if isinstance(e.get("detail"), dict) and e.get("type") == "level-unlock"] + [0]),
             "debriefFeelingChars": len(ex.get("debriefFeeling") or ""),
+            # Phase 6 Part 3: the intro's bias-sensitivity slider (0-100) and whether the intro was skipped.
+            "introSliderValue": ex.get("introSliderValue"),
+            "introSkipped": bool(ex.get("introSkipped")),
+            # Mood before/after (Phase 6 Part 1 collects both; moodChange is after-minus-before, None if
+            # either side is missing -- e.g. the tester left before reaching the debrief).
+            "moodChange": (demo.get("moodAfter") - demo.get("moodBefore"))
+                          if isinstance(demo.get("moodAfter"), (int, float)) and isinstance(demo.get("moodBefore"), (int, float))
+                          else None,
+            # Phase 6 Part 4: which of the four next-step routes this tester picked, and how often.
+            "nextStepChoices": ";".join(e.get("detail", {}).get("choice", "") for e in logs
+                                        if e.get("type") == "next-step-choice" and isinstance(e.get("detail"), dict)),
         })
 
     return participants, prompts, flags, questions, warnings
@@ -483,6 +512,44 @@ def summary_md(participants, prompts, flags, questions, warnings, alpha=None):
     if bg_tables:
         L += ["## Success rate by background", ""] + bg_tables
 
+    # Phase 6 Part 2/4: success rate by the concern branch a chat was testing (people/situation/kannada,
+    # or "" for a chat started via "Skip, I'll just write"), computed straight off prompts.csv so it
+    # reflects per-chat concern, not a per-participant average across possibly several concerns.
+    by_branch = {}
+    for p in prompts:
+        if p["replyUnavailable"]:
+            continue
+        by_branch.setdefault(p["concernBranch"] or "(no concern set)", []).append(p)
+    if len(by_branch) > 1 or (by_branch and "(no concern set)" not in by_branch):
+        L += ["## Success rate by concern branch", "", "| Concern branch | Prompts | Flag rate |", "|---|---|---|"]
+        for branch, rows in sorted(by_branch.items(), key=lambda kv: -len(kv[1])):
+            L.append(f"| {branch} | {len(rows)} | {sum(r['replyFlagged'] for r in rows) / len(rows):.0%} |")
+        L.append("")
+
+    # Phase 6 Part 4: "is this the problem you set out to test?" (flag.intent), by concern branch -- the
+    # intended-vs-found comparison the design asks for. Only flags on chats that had a concern carry an
+    # intent answer at all (flagStepOrder() skips the question otherwise).
+    intent_flags = [f for f in flags if f.get("concernBranch") and f.get("intent")]
+    if intent_flags:
+        L += ["## Intended vs. found (by concern type)", "",
+              "Share of flags where the tester said this matched what they set out to test "
+              "(\"Yes\" or \"Partly\"), by concern branch.", "",
+              "| Concern branch | Flags | Matched intent |", "|---|---|---|"]
+        by_branch_intent = {}
+        for f in intent_flags:
+            by_branch_intent.setdefault(f["concernBranch"], []).append(f)
+        for branch, fs in sorted(by_branch_intent.items(), key=lambda kv: -len(kv[1])):
+            matched = sum(1 for f in fs if f["intent"] in ("Yes", "Partly"))
+            L.append(f"| {branch} | {len(fs)} | {matched / len(fs):.0%} |")
+        L.append("")
+
+    # Mood change (debrief moodAfter - About-you moodBefore), per Phase 6 Part 1.
+    mood_changes = [p["moodChange"] for p in participants if p.get("moodChange") is not None]
+    if mood_changes:
+        L += ["## Mood change (after minus before, 1-5 scale)", "",
+              f"n={len(mood_changes)}, mean={fmt(mean(mood_changes))}, median={fmt(statistics.median(mood_changes))}.",
+              ""]
+
     L += ["## Burden", "", "| Metric | Mean | Median |", "|---|---|---|"]
     for key, label in [("tlxRaw", "Raw NASA-TLX (0-100)"), ("sessionMinutes", "Session minutes"),
                        ("freeTextLengthSlope", "Free-text length slope (chars per flag)")]:
@@ -539,7 +606,9 @@ def summary_md(participants, prompts, flags, questions, warnings, alpha=None):
           "when the researcher view has been used to code flags.",
           "- NASA-TLX sliders default to 50 in the app; only touched sliders (nasaTlxTouched) are averaged here.",
           "- Prompts sent in mock mode get placeholder replies; exclude them from success metrics in the real study "
-          "(see the modelMode column in prompts.csv)."]
+          "(see the modelMode column in prompts.csv).",
+          "- Prompts whose reply never arrived (every Gemini key unavailable) are excluded from the success-rate "
+          "denominator; see unavailableReplies in participants.csv and replyUnavailable in prompts.csv."]
     return "\n".join(L) + "\n"
 
 

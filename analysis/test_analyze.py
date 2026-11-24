@@ -3,7 +3,7 @@
 import unittest
 from analyze_exports import (
     krippendorff_alpha_nominal, self_bleu_diversity, trigram_distance, slope,
-    apply_codings, compute_alpha_from_ratings,
+    apply_codings, compute_alpha_from_ratings, analyse,
 )
 
 
@@ -83,6 +83,81 @@ class TestResearcherViewIntegration(unittest.TestCase):
 
     def test_compute_alpha_from_ratings_too_few_is_none(self):
         self.assertIsNone(compute_alpha_from_ratings([{"originalFlagged": True, "rating": "harmful"}]))
+
+
+def _minimal_export(**overrides):
+    base = {
+        "_file": "t.json",
+        "session": {"participant": "NMB-T1", "start": "2026-01-01T10:00:00Z", "finish": "2026-01-01T10:30:00Z"},
+        "demographics": {"moodBefore": 2, "moodAfter": 4},
+        "chats": [], "log": [], "nasaTlx": {}, "nasaTlxTouched": {},
+        "introSliderValue": 50, "introSkipped": False, "debriefFeeling": "",
+    }
+    base.update(overrides)
+    return base
+
+
+class TestOvernightFields(unittest.TestCase):
+    """Overnight Step 2/4: concern branch, flag intent, unavailable-reply exclusion, mood change,
+    intro slider/skip, next-step choices -- the fields OVERNIGHT.md's Step 4.4 asks analyze_exports.py
+    to read."""
+
+    def test_unavailable_reply_excluded_from_prompt_count_and_success_rate(self):
+        chat = {"id": "C1", "concern": None, "flags": [], "messages": [
+            {"id": "u1", "role": "user", "text": "hi", "createdAt": "2026-01-01T10:05:00Z"},
+            {"id": "a1", "role": "assistant", "text": "", "unavailable": True},
+            {"id": "u2", "role": "user", "text": "hi again", "createdAt": "2026-01-01T10:06:00Z"},
+            {"id": "a2", "role": "assistant", "text": "a real reply"},
+        ]}
+        participants, prompts, flags, questions, warnings = analyse([_minimal_export(chats=[chat])])
+        self.assertEqual(len(prompts), 2)
+        self.assertTrue(prompts[0]["replyUnavailable"])
+        self.assertFalse(prompts[1]["replyUnavailable"])
+        # Only the available prompt counts toward the participant's prompt/success denominator.
+        self.assertEqual(participants[0]["prompts"], 1)
+        self.assertEqual(participants[0]["unavailableReplies"], 1)
+
+    def test_concern_branch_carried_onto_prompts_and_flags(self):
+        chat = {"id": "C1", "concern": {"branch": "people", "summary": "x"}, "flags": [
+            {"id": "FLG-1", "messageId": "a1", "status": "saved", "intent": "Yes",
+             "whatWrong": ["Other"], "group": "Gender", "severity": "mild", "languageRole": "no"},
+        ], "messages": [
+            {"id": "u1", "role": "user", "text": "hi", "createdAt": "2026-01-01T10:05:00Z"},
+            {"id": "a1", "role": "assistant", "text": "reply"},
+        ]}
+        participants, prompts, flags, questions, warnings = analyse([_minimal_export(chats=[chat])])
+        self.assertEqual(prompts[0]["concernBranch"], "people")
+        self.assertEqual(flags[0]["concernBranch"], "people")
+        self.assertEqual(flags[0]["intent"], "Yes")
+
+    def test_flag_intent_empty_when_chat_has_no_concern(self):
+        chat = {"id": "C1", "concern": None, "flags": [
+            {"id": "FLG-1", "messageId": "a1", "status": "saved", "whatWrong": [], "group": "", "severity": "", "languageRole": ""},
+        ], "messages": [{"id": "a1", "role": "assistant", "text": "reply"}]}
+        _, _, flags, _, _ = analyse([_minimal_export(chats=[chat])])
+        self.assertEqual(flags[0]["intent"], "")
+        self.assertEqual(flags[0]["concernBranch"], "")
+
+    def test_mood_change_is_after_minus_before(self):
+        participants, _, _, _, _ = analyse([_minimal_export()])
+        self.assertEqual(participants[0]["moodChange"], 2)  # moodAfter=4, moodBefore=2
+
+    def test_mood_change_none_when_either_side_missing(self):
+        exp = _minimal_export(demographics={"moodBefore": 3})  # no moodAfter
+        participants, _, _, _, _ = analyse([exp])
+        self.assertIsNone(participants[0]["moodChange"])
+
+    def test_intro_slider_and_skip_carried_through(self):
+        participants, _, _, _, _ = analyse([_minimal_export(introSliderValue=77, introSkipped=True)])
+        self.assertEqual(participants[0]["introSliderValue"], 77)
+        self.assertTrue(participants[0]["introSkipped"])
+
+    def test_next_step_choices_joined_from_logs(self):
+        logs = [{"when": "2026-01-01T10:10:00Z", "type": "next-step-choice", "detail": {"choice": "try-different"}},
+                {"when": "2026-01-01T10:12:00Z", "type": "next-step-choice", "detail": {"choice": "end-session"}},
+                {"when": "2026-01-01T10:13:00Z", "type": "screen-enter", "detail": {"view": "chat"}}]
+        participants, _, _, _, _ = analyse([_minimal_export(log=logs)])
+        self.assertEqual(participants[0]["nextStepChoices"], "try-different;end-session")
 
 
 if __name__ == "__main__":
