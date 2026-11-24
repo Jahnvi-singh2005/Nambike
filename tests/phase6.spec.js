@@ -41,7 +41,8 @@ test.describe('Phase 6 Part 1: About you page navigation', () => {
     await expect(page.locator('.aboutyou-progress')).toHaveText('Page 1 of 3');
     const gender = await page.evaluate(() => S.gender);
     expect(gender).toBe('Woman'); // answered by answerAboutYouPage1, still set after navigating back
-    await expect(page.locator('input[data-optpath="gender"][value="Woman"]')).toHaveAttribute('aria-pressed', 'true');
+    // Polish Part 1: a real <input type=radio> now, checked state (not aria-pressed, a button-only attribute).
+    await expect(page.locator('input[data-optpath="gender"][value="Woman"]')).toBeChecked();
   });
 
   test('Back is absent on page 1', async ({ page }) => {
