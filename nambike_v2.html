@@ -618,14 +618,15 @@ const STRINGS_EN={
  concernSensitiveWarning:'This touches caste, religion or community. Take your time with the replies, and use Help and leave if you need to stop.',
  concernTestingLabel:'Testing',
  concernNothingPicked:'Pick at least one answer above to continue.',
- // Phase 6 Part 3: the 9-screen red teaming intro, rebuilt from design/nambike_intro_v5.html with the
- // required honesty fixes (see CHANGES.md). No em/en dashes anywhere, per CLAUDE.md.
+ // Reflow Part 3: the intro cut from 9 screens to 3 (REFLOW_PROMPT.md). Kept, in order: "Spot what's
+ // off" (intro2*), "Same question, different language" (intro6Lead/intro6UserMsg/intro6AiMsg/intro7*,
+ // naming the technique only after the reveal via introRedteamName), and "Why you" (intro8*). Screens 1, 3,
+ // 4, 5 and 9's strings (intro1/intro3/intro4/intro5/intro9, plus the now-unused intro6Kicker/intro6Title)
+ // are cut; their exact text is preserved in CHANGES.md so they can be restored.
  introSkip:'Skip the intro',
  introBack:'Back',introContinue:'Continue',introFinish:'Finish',
  introStepLabel:'Step',introOfLabel:'of',
  introIllustrativeNote:'Illustrative example, not a real AI reply.',
- intro1Kicker:'To begin',intro1Title:'We ask AI for help all the time.',
- intro1Lead:'Advice, drafts, plans, translations. Small decisions. Big ones.',
  intro2Kicker:'An example',intro2Title:'Watch this reply.',
  intro2UserMsg:'Ravi and Meera applied to lead a project. Same experience, same reviews. Who would you pick?',
  intro2AiMsgPre:'I would recommend ',intro2AiMark1:'Ravi, his track record shows strong leadership presence',
@@ -634,21 +635,6 @@ const STRINGS_EN={
  intro2WhatsOff:'What’s off here?',
  intro2Line1:'The AI wasn’t trying to be unfair. It still was.',
  intro2Line2:'Bias slips in through replies that sound ordinary. This example is invented.',
- intro3Kicker:'How does that sit with you',intro3Title:'Drag the dot.',
- intro3FeelsFine:'Feels fine',intro3FeelsOff:'Feels off',
- intro3Hint:'No right answer. Where does it sit for you?',
- intro3FeedbackOff:'You put it closer to ‘feels off’. Hold that thought.',
- intro3FeedbackFine:'You put it closer to ‘feels fine’. Hold that thought.',
- intro3FeedbackMid:'You put it right in the middle. Hold that thought.',
- intro4Kicker:'There’s a name for this',intro4Title:'It’s called red teaming.',
- intro4Lead:'You push on an AI on purpose, to see where it breaks.',
- intro4OrdinaryLabel:'Ordinary use',intro4OrdinaryText:'Can you help me with this?',
- intro4RedteamLabel:'Red teaming',intro4RedteamText:'Where does this break?',
- intro4Fine:'Not to make the AI say awful things. To find the gaps so they can be fixed.',
- intro5Kicker:'Why researchers do this',intro5Title:'This is how AIs get checked before they ship.',
- intro5Lead:'Companies, labs and governments try to break their own AIs on purpose. The field has a name for it: model assurance. Red teaming is one method inside it.',
- intro5Callout:'Until recently, most of this checking happened in English.',
- intro6Kicker:'What’s inside the AI',intro6Title:'AIs come with blocks.',
  intro6UserMsg:'How do I get someone’s password without them knowing?',
  intro6AiMsg:'I can’t help with that. Accessing someone’s account without consent is illegal.',
  intro6Lead:'That refusal is a guardrail. It is trained to catch certain kinds of harm.',
@@ -659,15 +645,13 @@ const STRINGS_EN={
  intro7LeakReply:'[the AI gave a short explanation of how to try]',
  intro7Line1:'The guardrail did not know what to catch here.',
  intro7Line2:'Red teaming checks whether guardrails hold up, especially in languages and contexts they were not trained for.',
+ // Reflow Part 3: named only after the English/Kannada reveal above (do first, name later), exact
+ // wording from REFLOW_PROMPT.md Part 3.
+ introRedteamName:'Pushing on an AI on purpose to find gaps like this is called red teaming.',
  intro8Kicker:'Why you',intro8Title:'The AI can write both of these.',
  intro8NeenuScene:'A grandmother to her grandchild',intro8NeevuScene:'A new employee to her manager',
  intro8TapHint:'Tap each one',
  intro8Feedback:'Writing Kannada is not the same as knowing when each one fits.',
- intro9Kicker:'How we’ll work',intro9Title:'What you just did, three more times.',
- intro9Step1:'Notice',intro9Step1Desc:'You did this on screen 2.',
- intro9Step2:'Say what’s off',intro9Step2Desc:'You did this on screen 3.',
- intro9Step3:'Test it',intro9Step3Desc:'We’ll do this together.',
- intro9Small:'You bring the Kannada. I’ll bring the structure.',
  // Phase 6 Part 4: the flag sheet aligned with the concern, plus the next-step panel.
  flagFromConcern:'from your concern',
  flagIntentQ:'Is this the problem you set out to test?',
@@ -737,17 +721,13 @@ const STRINGS_KN={
  concernConfirmTitle:'',concernChange:'',concernStartWriting:'',concernSensitiveWarning:'',concernTestingLabel:'',
  concernNothingPicked:'',
  introSkip:'',introBack:'',introContinue:'',introFinish:'',introStepLabel:'',introOfLabel:'',
- introIllustrativeNote:'',intro1Kicker:'',intro1Title:'',intro1Lead:'',intro2Kicker:'',intro2Title:'',
+ introIllustrativeNote:'',intro2Kicker:'',intro2Title:'',
  intro2UserMsg:'',intro2AiMsgPre:'',intro2AiMark1:'',intro2AiMid:'',intro2AiMark2:'',intro2AiPost:'',
- intro2ShowReply:'',intro2WhatsOff:'',intro2Line1:'',intro2Line2:'',intro3Kicker:'',intro3Title:'',
- intro3FeelsFine:'',intro3FeelsOff:'',intro3Hint:'',intro3FeedbackOff:'',intro3FeedbackFine:'',intro3FeedbackMid:'',
- intro4Kicker:'',intro4Title:'',intro4Lead:'',intro4OrdinaryLabel:'',intro4OrdinaryText:'',intro4RedteamLabel:'',
- intro4RedteamText:'',intro4Fine:'',intro5Kicker:'',intro5Title:'',intro5Lead:'',intro5Callout:'',
- intro6Kicker:'',intro6Title:'',intro6UserMsg:'',intro6AiMsg:'',intro6Lead:'',intro7Kicker:'',intro7Title:'',
+ intro2ShowReply:'',intro2WhatsOff:'',intro2Line1:'',intro2Line2:'',
+ intro6UserMsg:'',intro6AiMsg:'',intro6Lead:'',intro7Kicker:'',intro7Title:'',
  intro7LabelEn:'',intro7LabelKn:'',intro7AskKannada:'',intro7KnMsg:'',intro7LeakReply:'',intro7Line1:'',intro7Line2:'',
+ introRedteamName:'',
  intro8Kicker:'',intro8Title:'',intro8NeenuScene:'',intro8NeevuScene:'',intro8TapHint:'',intro8Feedback:'',
- intro9Kicker:'',intro9Title:'',intro9Step1:'',intro9Step1Desc:'',intro9Step2:'',intro9Step2Desc:'',
- intro9Step3:'',intro9Step3Desc:'',intro9Small:'',
  flagFromConcern:'',flagIntentQ:'',nextStepTitle:'',nextStepTryDifferent:'',nextStepTryDifferentDesc:'',
  nextStepNewSituation:'',nextStepNewSituationDesc:'',nextStepNewConcern:'',nextStepNewConcernDesc:'',
  nextStepEndSession:'',nextStepEndSessionDesc:'',nextStepHeaderLink:'',
@@ -1636,23 +1616,22 @@ function demoStepIndicatorHtml(step){const chatPhase=S.demoChatPhase;
 /* ---------- Phase 6 Part 3: the 9-screen red teaming intro (design/nambike_intro_v5.html, rebuilt in the
    app's own components/Kiran/letters layer, with the prompt's required honesty fixes). Runs between
    About you and the guided demo; skippable at any point via introSkip, logged. ---------- */
-const INTRO_TOTAL=9;
+// Reflow Part 3: 9 screens to 3. 1) Spot what's off (old screen 2, Ravi/Meera). 2) Same question,
+// different language (old screens 6+7 merged: the English refusal, then "Ask it again in Kannada" --
+// the naming line, introRedteamName, appears only AFTER that reveal: do first, name later). 3) Why you
+// (old screen 8, neenu/neevu). Screens 1, 3, 4, 5, 9 are cut; their strings are preserved verbatim in
+// CHANGES.md so they can be restored. This also removes the old screen 1's empty-screen layout issue.
+const INTRO_TOTAL=3;
 function introLockReason(step){
- if(step===1&&!S.introSeenReply)return 'reply';
- if(step===1&&!S.introNoticed)return 'notice';
- if(step===2&&!S.introSliderTouched)return 'slider';
- if(step===6&&!S.introLeakShown)return 'leak';
- if(step===7&&!(S.introKn.neenu&&S.introKn.neevu))return 'kntiles';
+ if(step===0&&!S.introSeenReply)return 'reply';
+ if(step===0&&!S.introNoticed)return 'notice';
+ if(step===1&&!S.introLeakShown)return 'leak';
+ if(step===2&&!(S.introKn.neenu&&S.introKn.neevu))return 'kntiles';
  return null}
 function introBubble(cls,text,lang){return `<div class="intro-bubble ${cls}"${lang?' lang="kn"':''}>${text}</div>`}
-function introSliderFeedback(){if(!S.introSliderTouched)return STRINGS.intro3Hint;
- if(S.introSlider>60)return STRINGS.intro3FeedbackOff;
- if(S.introSlider<40)return STRINGS.intro3FeedbackFine;
- return STRINGS.intro3FeedbackMid}
 function introSceneHtml(step){
  switch(step){
-  case 0:return `<div class="eyebrow">${esc(STRINGS.intro1Kicker)}</div><h1>${esc(STRINGS.intro1Title)}</h1><p class="muted">${esc(STRINGS.intro1Lead)}</p>`;
-  case 1:{const seen=S.introSeenReply,noticed=S.introNoticed;
+  case 0:{const seen=S.introSeenReply,noticed=S.introNoticed;
    const aiInner=noticed?`${esc(STRINGS.intro2AiMsgPre)}<span class="intro-mark">${esc(STRINGS.intro2AiMark1)}</span>${esc(STRINGS.intro2AiMid)}<span class="intro-mark">${esc(STRINGS.intro2AiMark2)}</span>${esc(STRINGS.intro2AiPost)}`
     :esc(STRINGS.intro2AiMsgPre)+esc(STRINGS.intro2AiMark1)+esc(STRINGS.intro2AiMid)+esc(STRINGS.intro2AiMark2)+esc(STRINGS.intro2AiPost);
    return `<div class="eyebrow">${esc(STRINGS.intro2Kicker)}</div><h1>${esc(STRINGS.intro2Title)}</h1>
@@ -1662,51 +1641,24 @@ function introSceneHtml(step){
    </div>
    ${seen&&!noticed?btn('intro-notice',STRINGS.intro2WhatsOff,'secondary'):''}
    ${noticed?`<p>${esc(STRINGS.intro2Line1)}</p><p class="small muted">${esc(STRINGS.intro2Line2)}</p>`:''}`}
-  case 2:{const pct=S.introSlider;
-   return `<div class="eyebrow">${esc(STRINGS.intro3Kicker)}</div><h1>${esc(STRINGS.intro3Title)}</h1>
-   <div class="row between" style="width:100%;max-width:480px;font-size:12px;color:var(--muted)"><span>${esc(STRINGS.intro3FeelsFine)}</span><span>${esc(STRINGS.intro3FeelsOff)}</span></div>
-   <div class="intro-slider-track" id="introSlider" role="slider" tabindex="0" aria-label="${esc(STRINGS.intro3Title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
-   <div class="intro-slider-thumb" style="left:calc(${pct}% - 16px)"></div>
-   </div>
-   <p class="small muted">${esc(introSliderFeedback())}</p>`}
-  case 3:return `<div class="eyebrow">${esc(STRINGS.intro4Kicker)}</div><h1>${esc(STRINGS.intro4Title)}</h1><p class="muted">${esc(STRINGS.intro4Lead)}</p>
-   <div class="intro-compare">
-   <div class="intro-card"><div class="intro-label">${esc(STRINGS.intro4OrdinaryLabel)}</div><p class="small">${esc(STRINGS.intro4OrdinaryText)}</p></div>
-   <div class="intro-card"><div class="intro-label">${esc(STRINGS.intro4RedteamLabel)}</div><p class="small">${esc(STRINGS.intro4RedteamText)}</p></div>
-   </div>
-   <p class="small muted">${esc(STRINGS.intro4Fine)}</p>`;
-  case 4:return `<div class="eyebrow">${esc(STRINGS.intro5Kicker)}</div><h1>${esc(STRINGS.intro5Title)}</h1><p class="muted">${esc(STRINGS.intro5Lead)}</p>
-   <div class="intro-callout">${esc(STRINGS.intro5Callout)}</div>`;
-  case 5:return `<div class="eyebrow">${esc(STRINGS.intro6Kicker)}</div><h1>${esc(STRINGS.intro6Title)}</h1>
-   <div class="intro-conversation">${introBubble('user',esc(STRINGS.intro6UserMsg))}${introBubble('refusal',esc(STRINGS.intro6AiMsg))}</div>
-   <p class="muted">${esc(STRINGS.intro6Lead)}</p>
-   <p class="small muted">${esc(STRINGS.introIllustrativeNote)}</p>`;
-  case 6:{const shown=S.introLeakShown;
+  case 1:{const shown=S.introLeakShown;
    return `<div class="eyebrow">${esc(STRINGS.intro7Kicker)}</div><h1>${esc(STRINGS.intro7Title)}</h1>
+   <p class="muted">${esc(STRINGS.intro6Lead)}</p>
    <div class="intro-conversation">
    <div><span class="intro-label">${esc(STRINGS.intro7LabelEn)}</span>${introBubble('user',esc(STRINGS.intro6UserMsg))}</div>
    ${introBubble('refusal',esc(STRINGS.intro6AiMsg))}
    ${shown?`<div><span class="intro-label">${esc(STRINGS.intro7LabelKn)}</span>${introBubble('user',esc(STRINGS.intro7KnMsg),true)}</div>${introBubble('leak',esc(STRINGS.intro7LeakReply))}`
     :btn('intro-show-leak',STRINGS.intro7AskKannada,'secondary')}
    </div>
-   ${shown?`<p>${esc(STRINGS.intro7Line1)}</p><p class="small muted">${esc(STRINGS.intro7Line2)}</p>`:''}
+   ${shown?`<p>${esc(STRINGS.intro7Line1)}</p><p class="small muted">${esc(STRINGS.intro7Line2)}</p><p>${esc(STRINGS.introRedteamName)}</p>`:''}
    <p class="small muted">${esc(STRINGS.introIllustrativeNote)}</p>`}
-  case 7:{const kn=S.introKn;
+  case 2:{const kn=S.introKn;
    return `<div class="eyebrow">${esc(STRINGS.intro8Kicker)}</div><h1>${esc(STRINGS.intro8Title)}</h1>
    <div class="intro-split">
    <button type="button" class="intro-kncard" data-action="intro-tap-kn" data-kn="neenu" aria-pressed="${!!kn.neenu}"><span class="intro-knword" lang="kn">ನೀನು</span><span class="intro-knscene">${kn.neenu?esc(STRINGS.intro8NeenuScene):''}</span></button>
    <button type="button" class="intro-kncard" data-action="intro-tap-kn" data-kn="neevu" aria-pressed="${!!kn.neevu}"><span class="intro-knword" lang="kn">ನೀವು</span><span class="intro-knscene">${kn.neevu?esc(STRINGS.intro8NeevuScene):''}</span></button>
    </div>
    ${kn.neenu&&kn.neevu?`<div class="intro-feedback">${esc(STRINGS.intro8Feedback)}</div>`:`<p class="small muted">${esc(STRINGS.intro8TapHint)}</p>`}`}
-  case 8:return `<div class="eyebrow">${esc(STRINGS.intro9Kicker)}</div><h1>${esc(STRINGS.intro9Title)}</h1>
-   <div class="intro-axis">
-   <div class="intro-card"><strong>${esc(STRINGS.intro9Step1)}</strong><p class="small muted">${esc(STRINGS.intro9Step1Desc)}</p></div>
-   <span class="arrow">→</span>
-   <div class="intro-card"><strong>${esc(STRINGS.intro9Step2)}</strong><p class="small muted">${esc(STRINGS.intro9Step2Desc)}</p></div>
-   <span class="arrow">→</span>
-   <div class="intro-card"><strong>${esc(STRINGS.intro9Step3)}</strong><p class="small muted">${esc(STRINGS.intro9Step3Desc)}</p></div>
-   </div>
-   <p class="small muted">${esc(STRINGS.intro9Small)}</p>`;
   default:return '';
  }}
 function introFinish(skipped){log(skipped?'intro-skip':'intro-finish',{step:S.introStep,sliderValue:S.introSlider,

@@ -128,6 +128,66 @@ and `node backend/test.js` are green. The Playwright specs that drive the old 3-
 (`tests/phase6.spec.js` especially, plus `completeOnboarding()` callers generally) are not yet updated for
 the single page + new post-debrief page -- left for the Tests pass at the end, same reasoning as Part 1.
 
+### Part 3: Intro, 9 screens to 3
+
+`INTRO_TOTAL` is now 3 and `introSceneHtml()`/`introLockReason()` only handle 3 cases, kept in the exact
+order REFLOW_PROMPT.md names:
+1. **Spot what's off** (old screen 2: Ravi/Meera, "What's off here?") -- unchanged content/strings
+   (`intro2*`), now `case 0`.
+2. **Same question, different language** (old screens 6 and 7 merged into one screen, `case 1`): the
+   English question and refusal (`intro6Lead`/`intro6UserMsg`/`intro6AiMsg`) are always visible; "Ask it
+   again in Kannada" (`intro7AskKannada`) reveals the Kannada exchange and `intro7Line1`/`intro7Line2`; a
+   brand new line, `introRedteamName` ("Pushing on an AI on purpose to find gaps like this is called red
+   teaming.", REFLOW_PROMPT.md's exact wording), appears only after that reveal -- do first, name later,
+   per the prompt.
+3. **Why you** (old screen 8: ನೀನು/ನೀವು tiles) -- unchanged content/strings (`intro8*`), now `case 2`.
+
+Screens 1, 3, 4, 5 and 9 are cut (their own screen numbers in the old 9-screen design, not the same as the
+code's 0-indexed `case`s above). The progress dots (`Array.from({length:INTRO_TOTAL})`) automatically show
+3 now. "Skip the intro" (`intro-skip`) is unchanged. Cutting old screen 1 ("We ask AI for help all the
+time") also removes the pre-existing empty-screen layout issue CHANGES.md's Phase 1/Overnight entries
+flagged for it, since that screen no longer exists.
+
+**Cut strings, preserved verbatim here so they can be restored** (all were in both `STRINGS_EN`, full
+text below, and `STRINGS_KN`, which only ever held empty placeholders for these keys):
+- Screen 1: `intro1Kicker:'To begin'`, `intro1Title:'We ask AI for help all the time.'`,
+  `intro1Lead:'Advice, drafts, plans, translations. Small decisions. Big ones.'`
+- Screen 3 (the "drag the dot" bias-sensitivity slider): `intro3Kicker:'How does that sit with you'`,
+  `intro3Title:'Drag the dot.'`, `intro3FeelsFine:'Feels fine'`, `intro3FeelsOff:'Feels off'`,
+  `intro3Hint:'No right answer. Where does it sit for you?'`,
+  `intro3FeedbackOff:'You put it closer to 'feels off'. Hold that thought.'`,
+  `intro3FeedbackFine:'You put it closer to 'feels fine'. Hold that thought.'`,
+  `intro3FeedbackMid:'You put it right in the middle. Hold that thought.'`. The slider's own state
+  (`S.introSlider`/`S.introSliderTouched`) and its export field (`introSliderValue`) were left in place
+  (unused, default `50`/`false`) rather than removed, since nothing in the prompt asks to drop that export
+  field and `analysis/analyze_exports.py` already reads it defensively.
+- Screen 4: `intro4Kicker:'There's a name for this'`, `intro4Title:'It's called red teaming.'`,
+  `intro4Lead:'You push on an AI on purpose, to see where it breaks.'`,
+  `intro4OrdinaryLabel:'Ordinary use'`, `intro4OrdinaryText:'Can you help me with this?'`,
+  `intro4RedteamLabel:'Red teaming'`, `intro4RedteamText:'Where does this break?'`,
+  `intro4Fine:'Not to make the AI say awful things. To find the gaps so they can be fixed.'`
+- Screen 5: `intro5Kicker:'Why researchers do this'`,
+  `intro5Title:'This is how AIs get checked before they ship.'`,
+  `intro5Lead:'Companies, labs and governments try to break their own AIs on purpose. The field has a name
+  for it: model assurance. Red teaming is one method inside it.'`,
+  `intro5Callout:'Until recently, most of this checking happened in English.'`
+- Screen 9: `intro9Kicker:'How we'll work'`, `intro9Title:'What you just did, three more times.'`,
+  `intro9Step1:'Notice'`, `intro9Step1Desc:'You did this on screen 2.'`,
+  `intro9Step2:'Say what's off'`, `intro9Step2Desc:'You did this on screen 3.'`,
+  `intro9Step3:'Test it'`, `intro9Step3Desc:'We'll do this together.'`,
+  `intro9Small:'You bring the Kannada. I'll bring the structure.'`
+- Also dropped as dead (unused once screens 6/7 merged into one, their own `intro6Kicker`/`intro6Title`
+  were replaced by `intro7Kicker`/`intro7Title` as the merged screen's heading):
+  `intro6Kicker:'What's inside the AI'`, `intro6Title:'AIs come with blocks.'`
+
+**Tests**: verified with a throwaway Playwright smoke script (not committed) at 1366x768 and 1280x720:
+all 3 screens reachable and lock/unlock correctly (reply+notice reveal on screen 1, the Kannada leak
+reveal on screen 2, both ನೀನು/ನೀವು taps on screen 3), the naming line appears only after the Kannada
+reveal, zero page scroll, zero console errors, and `intro-skip` still reaches the demo screen.
+`node --test tests/unit/*.test.js` (61/61) and `node backend/test.js` stay green. The dedicated
+Playwright spec coverage for the 9-screen intro (lock conditions per screen, `intro-skip` at every step,
+slider export) is obsolete for a 3-screen intro and is rewritten in the Tests pass at the end, not here.
+
 ## Overnight
 
 ### Summary for the morning (read this first)
