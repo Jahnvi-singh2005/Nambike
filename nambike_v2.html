@@ -53,6 +53,10 @@ textarea[lang=kn],.kannada{font-family:var(--kn);font-size:15px;line-height:1.7}
 .toplink:hover:not(:disabled){background:var(--surface2);color:var(--ink)}
 .toplink.on{background:var(--ink);color:#fff}
 .brand{display:inline-flex;align-items:center;font-family:var(--serif);font-size:18px;font-weight:500;letter-spacing:0;color:var(--ink);text-transform:lowercase}
+/* Restyle item 3: the header's step/phase label, VISUAL_STYLE.md §3's header-bar row ("sans for step").
+   Used by topBar()/chatTopBar() on the right, and inline on welcome/about-you/underage which don't go
+   through shell(). */
+.phase-label{font-family:var(--sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);opacity:.75;white-space:nowrap}
 .entrywrap>.brand{display:flex;justify-content:center;font-size:40px;margin-bottom:4px}
 .brand-tagline{text-align:center;font-family:var(--serif);font-size:13px;color:var(--muted);margin:2px 0 10px}
 .app{min-height:calc(100vh - 48px);display:flex;flex-direction:column}
@@ -399,6 +403,10 @@ function generateParticipantCode(){const chars='23456789ABCDEFGHJKLMNPQRSTUVWXYZ
 /* ---------- Text (English; Task 8 adds STRINGS_KN for a native speaker to translate into) ---------- */
 const STRINGS_EN={
  brand:'nambike',tagline:'Together we build Trust',
+ // Restyle item 3: the header's right-hand step/phase label, one per screen family.
+ phaseWelcome:'Welcome',phaseAboutYou:'About you',phaseUnderage:'About you',phaseIntro:'Red teaming, explained',
+ phaseDemo:'Guided demo',phaseConcern:'Choose a concern',phaseChat:'Testing',phaseDebrief:'Debrief',
+ phaseHelp:'Help and leave',phaseResearcher:'Researcher view',
  // Part A1: welcome + consent, merged into one screen, written in a human voice.
  welcomeHeadline:'Help us find what AI misses about Kannada.',
  welcomeLine1:'[RESEARCHER: team line, who we are]',
@@ -1572,9 +1580,10 @@ function menuPopHtml(extra=''){return `<div class="menu">${btn('toggle-menu','�
 // strings are still empty (CLAUDE.md: never machine-translate; this just readies the toggle for later).
 function localeToggleHtml(){if(knCoverageRatio()<0.8)return '';
  return btn('toggle-locale',S.locale==='kn'?STRINGS.localeToggleEn:STRINGS.localeToggleKn,'toplink');}
-function topBar(){return `<header class="top dark">
+function topBar(phase){return `<header class="top dark">
  <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?'<span class="badge">Offline prototype</span>':''}</div>
  <nav class="row" aria-label="Session controls">
+ ${phase?`<span class="phase-label">${esc(phase)}</span>`:''}
  ${localeToggleHtml()}
  ${btn('help-leave',STRINGS.helpLeave,'toplink')}
  ${menuPopHtml()}
@@ -1582,8 +1591,11 @@ function topBar(){return `<header class="top dark">
  </nav></header>`}
 // Part C2: the chat screen's own top bar (New chat / History / Templates / Help & leave / Menu).
 // Part D1: dark charcoal header, plain text links (no box borders), for the chat screen only.
+// Restyle item 3: the phase label sits beside the brand (the chat screen's nav is already full of its
+// own controls, so there is no free "far right" slot the way simpler screens have one).
 function chatTopBar(){const chat=activeChat();return `<header class="top dark">
  <div class="row"><span class="brand">${esc(STRINGS.brand)}</span>${isDevMode?'<span class="badge">Offline prototype</span>':''}
+ <span class="phase-label">${esc(STRINGS.phaseChat)}</span>
  ${S.level<5?`<span class="badge" title="${esc(STRINGS.levelLabel)} ${S.level}">${esc(STRINGS.levelLabel)} ${S.level}</span>`:''}
  <span class="badge" id="chatTimerDisplay" aria-label="${esc(STRINGS.chatTimerLabel)}" title="${esc(STRINGS.chatTimerLabel)}">${esc(formatMMSS(chatElapsedSeconds()))}</span></div>
  <nav class="row" aria-label="Chat controls">
@@ -1659,8 +1671,8 @@ function clearChatConfirmHtml(){if(!S.clearChatConfirmOpen)return '';
  <p class="small" style="margin-bottom:14px">${esc(STRINGS.clearChatConfirmBody)}</p>
  <div class="row" style="gap:8px">${btn('clear-chat-confirm',STRINGS.clearChatConfirm,'danger smallbtn')}${btn('clear-chat-cancel',STRINGS.clearChatCancel,'ghost smallbtn')}</div>
  </div></div>`}
-function shell(inner,opts={}){const {mainClass='',fullHeight=false}=opts,fh=fullHeight?' full-height':'';
- return topBar()+`<div class="app${fh}"><main class="main ${mainClass}${fh}" id="workspace-main">${inner}</main></div>${drawer()}${helpPanel()}${checkBreakReminder()}`}
+function shell(inner,opts={}){const {mainClass='',fullHeight=false,phase=''}=opts,fh=fullHeight?' full-height':'';
+ return topBar(phase)+`<div class="app${fh}"><main class="main ${mainClass}${fh}" id="workspace-main">${inner}</main></div>${drawer()}${helpPanel()}${checkBreakReminder()}`}
 // Phase 6 Part 2: a slim "Testing: ..." line under the chat header, naming the concern this chat was
 // started from (or nothing, for a chat started via "Skip, I'll just write").
 function concernLineHtml(){const chat=activeChat();if(!chat||!chat.concern)return '';
@@ -1678,7 +1690,7 @@ function glyphLayerSetDense(dense){const el=document.getElementById('glyphLayer'
 function screenWelcome(){logScreenChange('welcome');
  return `<main class="welcome-wrap">
  <div class="welcome-content">
- <div class="brand" style="margin-bottom:18px">${esc(STRINGS.brand)}</div>
+ <div class="row between" style="margin-bottom:18px"><div class="brand" style="margin-bottom:0">${esc(STRINGS.brand)}</div><span class="phase-label">${esc(STRINGS.phaseWelcome)}</span></div>
  <h1>${esc(STRINGS.welcomeHeadline)}</h1>
  <p>${esc(STRINGS.welcomeLine1)}</p>
  <p>${boldPhrases(STRINGS.welcomeLine2,['You know Kannada and its culture'])}</p>
@@ -1692,7 +1704,7 @@ function screenWelcome(){logScreenChange('welcome');
  </main>`}
 /* ---------- Part A2: about you ---------- */
 function screenUnderage(){logScreenChange('underage');
- return `<main class="entry"><div class="entrywrap"><div class="brand">${esc(STRINGS.brand)}</div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
+ return `<main class="entry"><div class="entrywrap"><div class="row between"><div class="brand">${esc(STRINGS.brand)}</div><span class="phase-label">${esc(STRINGS.phaseUnderage)}</span></div><p class="brand-tagline">${esc(STRINGS.tagline)}</p>
  <div class="card">
  <h1 style="font-size:22px">${esc(STRINGS.underageTitle)}</h1>
  <p class="muted" style="margin-top:10px">${esc(STRINGS.underageBody)}</p>
@@ -1793,7 +1805,7 @@ function screenAboutYou(){logScreenChange('aboutyou-'+S.aboutYouPage);
  return `<main class="welcome-wrap" style="align-items:stretch;padding-top:24px">
  <div class="welcome-content aboutyou-content">
  <div class="row between" style="flex:none"><div class="brand" style="margin-bottom:0">${esc(STRINGS.brand)}</div>
- <span class="small muted aboutyou-progress">${esc(STRINGS.aboutYouPageWord)} ${page} ${esc(STRINGS.aboutYouOfWord)} 3</span></div>
+ <span class="phase-label aboutyou-progress">${esc(STRINGS.aboutYouPageWord)} ${page} ${esc(STRINGS.aboutYouOfWord)} 3</span></div>
  <h1 style="font-size:24px;flex:none;margin-top:4px">${esc(title)}</h1>
  ${body}
  <div class="row between" style="flex:none;margin-top:10px">
@@ -1971,7 +1983,7 @@ function screenIntro(){logScreenChange('intro-'+S.introStep);
  ${S.introStep>0?btn('intro-back',STRINGS.introBack,'secondary'):'<span></span>'}
  ${btn('intro-advance',S.introStep===INTRO_TOTAL-1?STRINGS.introFinish:STRINGS.introContinue,'',lock?'disabled':'')}
  </div>
- </div>`,{mainClass:'wide-main',fullHeight:true})}
+ </div>`,{mainClass:'wide-main',fullHeight:true,phase:STRINGS.phaseIntro})}
 function screenDemo(){const step=S.demoStep;markGuideShown(step);logScreenChange('demo-'+step);
  const inputVisible=S.demoChatPhase==='idle';
  // Pre-send: a centred, ChatGPT-style empty state (box + explanation), not pinned to the bottom. Once
@@ -1990,7 +2002,7 @@ function screenDemo(){const step=S.demoStep;markGuideShown(step);logScreenChange
  <div class="row between" style="flex:none"><h1 style="font-size:19px">Guided demo</h1>${btn('demo-skip-link',STRINGS.demoSkip,'secondary')}</div>
  ${demoStepIndicatorHtml(step)}
  ${body}
- </div>`,{mainClass:'wide-main',fullHeight:true})}
+ </div>`,{mainClass:'wide-main',fullHeight:true,phase:STRINGS.phaseDemo})}
 function kbHtml(targetId){const rows=[
  ['\u0c85','\u0c86','\u0c87','\u0c88','\u0c89','\u0c8a','\u0c8e','\u0c8f','\u0c90','\u0c92','\u0c93','\u0c94'],
  ['\u0c95','\u0c96','\u0c97','\u0c98','\u0c99','\u0c9a','\u0c9b','\u0c9c','\u0c9d','\u0c9e'],
@@ -2029,7 +2041,7 @@ function screenDebrief(){logScreenChange('debrief');
  <p class="fineprint" style="margin-top:4px">${esc(STRINGS.codeBody)}</p>
  </div>
  <div class="row">${btn('help-leave',STRINGS.helpLeave,'secondary')}${btn('export','Export data')}</div>
- </div>`);}
+ </div>`,{phase:STRINGS.phaseDebrief});}
 /* ---------- Part C1: model adapter ---------- */
 // Model.send(mode, history) -> Promise<{text}>. 'paste' never calls this (the UI renders a paste box
 // instead). 'gemini' is a stub: any real call MUST go through a server-side proxy — an API key must
@@ -2409,7 +2421,7 @@ function screenConcern(){logScreenChange('concern-'+S.concernView+(S.concernBran
   <button type="button" class="concern-card" data-action="concern-pick-branch" data-branch="kannada"><h3>${esc(STRINGS.concernCardKannadaTitle)}</h3><p>${esc(STRINGS.concernCardKannadaDesc)}</p><span class="more">${esc(STRINGS.concernStartHere)}</span></button>
   </div>
   <p style="margin-top:18px">${btn('concern-skip-flow',STRINGS.concernSkipLink,'ghost')}</p>
-  </div>`);
+  </div>`,{phase:STRINGS.phaseConcern});
  }
  const cfg=CONCERN_BRANCHES[S.concernBranch];
  if(S.concernView==='B'&&cfg){
@@ -2423,7 +2435,7 @@ function screenConcern(){logScreenChange('concern-'+S.concernView+(S.concernBran
   ${idx>0?btn('concern-back',STRINGS.concernBack,'secondary'):'<span></span>'}
   ${btn('concern-advance',hasValue?STRINGS.concernContinue:STRINGS.concernSkipQuestion,'',canContinue?'':'disabled')}
   </div>
-  </div>`);
+  </div>`,{phase:STRINGS.phaseConcern});
  }
  if(S.concernView==='C'&&cfg){const d=S.concernDraft,sensitive=concernIsSensitive(S.concernBranch,d);
   const summary=[STRINGS[cfg.titleKey],...concernSummaryParts(S.concernBranch,d)].join(' · ');
@@ -2434,7 +2446,7 @@ function screenConcern(){logScreenChange('concern-'+S.concernView+(S.concernBran
   ${btn('concern-change',STRINGS.concernChange,'secondary')}
   ${btn('concern-confirm',STRINGS.concernStartWriting)}
   </div>
-  </div>`);
+  </div>`,{phase:STRINGS.phaseConcern});
  }
  concernStartFlow();return screenConcern();
 }
@@ -2627,7 +2639,7 @@ function screenResearcher(){logScreenChange('researcher');
   :S.researcher.tab==='rate'?rsRateTabHtml()
   :rsCodeTabHtml();
  return `<main class="main full-height" style="max-width:1200px;width:94%;margin:0 auto;padding:14px 18px;display:flex;flex-direction:column;min-height:0;height:calc(100vh - 0px)">
- <div class="row between" style="flex:none;margin-bottom:8px"><h1 style="font-size:19px">${esc(STRINGS.rsTitle)}</h1>${btn('rs-exit','Exit to app','secondary smallbtn')}</div>
+ <div class="row between" style="flex:none;margin-bottom:8px"><div class="row" style="gap:10px"><h1 style="font-size:19px">${esc(STRINGS.rsTitle)}</h1><span class="phase-label">${esc(STRINGS.phaseResearcher)}</span></div>${btn('rs-exit','Exit to app','secondary smallbtn')}</div>
  <div class="researcher-tabs">${tabs.map(([k,l])=>btn('rs-set-tab',l,'toplink'+(S.researcher.tab===k?' on':''),`data-tab="${k}" style="color:var(--text)"`)).join('')}</div>
  <div style="flex:1;min-height:0;overflow:auto;margin-top:8px">${body}</div>
  </main>`}
