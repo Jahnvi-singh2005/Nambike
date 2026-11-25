@@ -2800,3 +2800,30 @@ Part A below.
 - Open: Vercel Blob objects are publicly readable by URL (random suffix, not listed). Decide if that is acceptable for participant data, or move to a private store.
 - Open: the concern page does not yet call `/api/chat` or `/api/submit`; prompt sessions are not stored yet.
 - Open: `backend/server.js` local mode (`npm start`) now serves `public/nambike_about_you_v2.html`.
+
+## Multi-page UI pass (2026-11-25)
+
+- **About you** (`public/nambike_about_you_v2.html`): brought in line with the `nambike_about_you_v2 (1).html`
+  design (copy, footer styling, no researcher note, no closing Kiran line). Kept the `/api/submit` upload and
+  the Continue-to-hub navigation, which the design file had stubbed out. Removed the "three short pages" line.
+  The footer is no longer sticky: Back/Continue sit once after the last question.
+- **Concern choice**: the only difference from the `(1)` design was its "Back to home" link. Kept it,
+  because it is the page's only way back to the hub.
+- **Intro** (`public/nambike_tutorial.html`): replaced with `nambike_intro_v6.html`, then fixed:
+  - Finish goes to the hub instead of looping back to step 1.
+  - The slider updates in place while dragging. Re-rendering mid-drag replaced the element and broke the drag.
+    Arrow keys keep focus.
+  - Layout is a full-height column. The step is vertically centred and scrolls inside `main` if long. The
+    Back/Continue row is fixed at the bottom, so the buttons no longer jump between steps.
+  - One content column and spacing for every step (`--col`, `--gap`). Larger type, bubbles, slider and tiles
+    to fill the screen. Step 8 is no longer the only centred step. Button labels are capitalised to match
+    About you.
+  - Open: step 7 with the Kannada reply shown may overflow 1366×768 slightly and scroll inside `main`.
+  - Open: two em dashes remain in the v6 copy (steps 2 and 7).
+- **Hub**: the cards no longer stretch to fill the viewport. The page is 860px wide with type sized like About you.
+- **Logo**: new `nambike` wordmark (`.site-head` / `.logo`, yellow mark behind "ke") is the first child of
+  `.wrap` on all four pages. It replaces the old "nambike" text mark. On concern choice, "Back to home" stays
+  at the left of the logo row. Open: the logo links to `#`.
+- **Local server** (`backend/server.js`): GET requests now serve static files from the same folder as
+  `HTML_FILE` (`public/`), like Vercel's `outputDirectory`, so links between pages work on localhost. Paths
+  that resolve outside that folder return 404. `/api/submit` is still not handled locally.

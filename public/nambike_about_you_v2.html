@@ -32,8 +32,7 @@ button,input,textarea{font-family:inherit}
 @keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(20px,-15px) rotate(2deg)}50%{transform:translate(-10px,25px) rotate(-1deg)}75%{transform:translate(-25px,-10px) rotate(1deg)}}
 
 .wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:44px 28px 120px;min-height:100vh}
-.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);opacity:.75}
-.header .brand{font-weight:600;text-transform:none;letter-spacing:0;font-size:16px}
+.header{display:flex;justify-content:flex-end;align-items:center;margin-bottom:14px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);opacity:.75}
 .header .step{font-family:var(--sans)}
 
 /* section progress: one bar per section, filled by answered share */
@@ -100,11 +99,10 @@ button,input,textarea{font-family:inherit}
 .qblock.missing .qtitle::after{content:"  · please answer";font-family:var(--sans);font-size:12px;color:var(--ink-soft);background:linear-gradient(transparent 55%,var(--mark) 55%)}
 .page-title{font-size:32px;line-height:1.25;font-weight:500;letter-spacing:-.01em;margin:0 0 8px}
 .page-title em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding:0 2px}
-.page-sub{font-size:15px;color:var(--ink-faint);margin:0 0 38px}
-.footer.sticky{position:sticky;bottom:16px;box-shadow:var(--shadow);z-index:2}
+.page-sub{font-size:15px;color:var(--ink-faint);margin:0 0 38px;min-height:0}
 
 /* footer */
-.footer{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding:18px 22px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.footer{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding:18px 0}
 .footer .left{font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
 .actions{display:flex;gap:12px;align-items:center}
 .btn{padding:11px 24px;background:var(--ink);color:#fff;border:none;border-radius:999px;font-family:var(--sans);font-size:14px;cursor:pointer;transition:transform .2s}
@@ -114,7 +112,6 @@ button,input,textarea{font-family:inherit}
 .ghost:hover{color:var(--ink)}
 .ghost[hidden]{display:none}
 .link{background:none;border:none;color:var(--ink-soft);font-family:var(--sans);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
-.hint-line{margin-top:30px;text-align:center;font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
 .dev{margin-top:14px;text-align:center;font-family:var(--sans);font-size:11.5px;color:var(--ink-faint)}
 
 @media (max-width:640px){
@@ -125,6 +122,10 @@ button,input,textarea{font-family:inherit}
   .progress .name{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* site header + Nambike wordmark */
+.site-head{text-align:center;margin:0 0 28px}
+.logo{display:inline-block;text-decoration:none;color:var(--ink);font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.32em;text-transform:lowercase;line-height:1}
+.logo .hl{background:linear-gradient(transparent 15%,var(--mark) 15%,var(--mark) 90%,transparent 90%);padding:0 3px;letter-spacing:.32em}
 </style>
 </head>
 <body>
@@ -132,16 +133,16 @@ button,input,textarea{font-family:inherit}
 <div class="glyphs" aria-hidden="true"><span>ಕ</span><span>ನ</span><span>ಡ</span><span>ಬಿ</span><span>ಕೆ</span></div>
 
 <div class="wrap">
+  <header class="site-head">
+    <a href="#" class="logo" aria-label="Nambike">nambi<span class="hl">ke</span></a>
+  </header>
   <header class="header">
-    <div class="brand">nambike</div>
     <div class="step" id="step-label"></div>
   </header>
   <div class="progress" id="progress" aria-hidden="true"></div>
 
   <main id="main" tabindex="-1"></main>
 
-  <div class="hint-line">three short pages · you can go back and change any answer</div>
-  <div class="dev">Researcher note: answers save to this browser and print to the console on finish.</div>
 </div>
 
 <script>
@@ -165,8 +166,7 @@ const SECTIONS=[
 const Q=[
   // ---------- About you ----------
   {id:'name',sec:'you',type:'text',optional:1,
-   q:'What should we <em>call</em> you?',
-   why:'Your name is kept separately from your answers.',
+   q:'What is your <em>name</em>?',
    ph:'Your first name, or a nickname'},
   {id:'age',sec:'you',type:'single',
    q:'Which <em>age group</em> are you in?',
@@ -235,7 +235,6 @@ const Q=[
   // ---------- Before we start ----------
   {id:'unfair',sec:'start',type:'single',
    q:'Have you seen or experienced <em>unfair treatment</em> in Karnataka?',
-   why:'It is stored with your participant code, not your name.',
    opts:['Never','Rarely','Sometimes','Often','Prefer not to say']},
   {id:'areas',sec:'start',type:'multi',optional:1,skipIf:a=>!a.unfair||a.unfair==='Never'||a.unfair==='Prefer not to say',
    q:'Was it about any of these?',why:'Choose any that apply, or skip.',
@@ -267,7 +266,7 @@ function answered(q){
 
 /* ------------------------------------------------------------------ pages */
 const PAGES=[
-  {sec:'you',  title:'About <em>you</em>',      sub:'A few details so we can understand who took part. Skip anything marked optional.'},
+  {sec:'you',  title:'About <em>you</em>',      sub:''},
   {sec:'ai',   title:'You and <em>AI</em>',     sub:"It's fine if you've barely used AI. That helps us too."},
   {sec:'start',title:'Before we <em>start</em>',sub:'Two last questions.',
    kiran:"The first one here is personal. \"Prefer not to say\" is a completely fine answer."}
@@ -289,11 +288,11 @@ function render(){
 
   const P=PAGES[p];
   $('main').innerHTML=`<section class="screen">
-    <div class="kiran-row">${KIRAN}<div class="bubble">${esc(P.kiran)}</div></div>
+    ${P.kiran?`<div class="kiran-row">${KIRAN}<div class="bubble">${esc(P.kiran)}</div></div>`:''}
     <h1 class="page-title">${P.title}</h1>
-    <p class="page-sub">${esc(P.sub)}</p>
+    <p class="page-sub">${P.sub?esc(P.sub):''}</p>
     <div id="qs">${pageQs().map(blockHTML).join('')}</div>
-    <div class="footer sticky">
+    <div class="footer">
       <div class="left" id="status"></div>
       <div class="actions">
         <button class="ghost" id="back" ${p===0?'hidden':''}>← Back</button>
@@ -389,7 +388,7 @@ function wireAll(listOnly){
 
 function status(){
   const m=missing().length;
-  $('status').textContent=m?(m===1?'1 question left':m+' questions left'):'All set';
+  $('status').textContent=m?(m===1?'1 question left':m+' questions left'):'';
 }
 
 function go(d){
@@ -440,7 +439,6 @@ function submitAnswers(out){
 function renderDone(){
   const name=(A.name||'').trim();
   $('main').innerHTML=`<section class="screen">
-    <div class="kiran-row">${KIRAN}<div class="bubble">Thank you${name?', '+esc(name):''}. That's everything about you. Next, I'll show you what we'll be doing together.</div></div>
     <h1 class="question">All <em>done</em> here</h1>
     <p class="sub">You can go back and change any answer before you continue.</p>
     <div class="footer"><div class="left"></div><div class="actions">

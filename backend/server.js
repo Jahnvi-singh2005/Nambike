@@ -290,6 +290,17 @@ function createApp(overrides = {}) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         return fs.createReadStream(CFG.html).pipe(res);
       }
+      if (req.method === 'GET') {
+        // Serve the other static pages (hub, tutorial, concern choice...) from the same folder as CFG.html,
+        // mirroring Vercel's outputDirectory so links between pages work locally.
+        const root = path.dirname(CFG.html);
+        const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
+        if (file.startsWith(root + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
+          const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
+          res.writeHead(200, { 'Content-Type': types[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+          return fs.createReadStream(file).pipe(res);
+        }
+      }
       send(res, 404, { error: 'Not found' });
     } catch (e) {
       send(res, 500, { error: 'Server error' });

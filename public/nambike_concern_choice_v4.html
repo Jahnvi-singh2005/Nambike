@@ -15,6 +15,7 @@
   --line-soft:#e8e2d2;
   --accent:#2a2a2a;
   --mark:#f3e4a8;
+  --serif:ui-serif,Georgia,Cambria,"Times New Roman",serif;
   --kiran:#2a2a2a;
   --bubble:#fff;
   --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
@@ -43,11 +44,9 @@ body{min-height:100vh;overflow-x:hidden;position:relative}
 
 /* ------- Layout ------- */
 .wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:48px 32px 120px;min-height:100vh}
-.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:56px;opacity:.7;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
-.header .brand{font-weight:600}
-.header .home-link{font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
-.header .home-link:hover{color:var(--ink)}
-.header .home-link:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.site-head .home-link{font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.site-head .home-link:hover{color:var(--ink)}
+.site-head .home-link:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .header .step{font-family:ui-sans-serif,system-ui,sans-serif}
 
 /* ------- Kiran + speech ------- */
@@ -242,6 +241,14 @@ details.extra .fields{margin-top:16px}
   .final-row{grid-template-columns:1fr;gap:4px}
 }
 
+/* site header + Nambike wordmark */
+.site-head{text-align:center;margin:0 0 28px}
+.logo{display:inline-block;text-decoration:none;color:var(--ink);font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.32em;text-transform:lowercase;line-height:1}
+.logo .hl{background:linear-gradient(transparent 15%,var(--mark) 15%,var(--mark) 90%,transparent 90%);padding:0 3px;letter-spacing:.32em}
+/* keep the logo centred; the home link sits at the left of the same row */
+.site-head{position:relative}
+.site-head .home-link{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+@media (max-width:640px){.site-head .home-link{position:static;transform:none;display:block;margin-top:12px}}
 </style>
 </head>
 <body>
@@ -252,8 +259,8 @@ details.extra .fields{margin-top:16px}
 
 <div class="wrap">
 
-  <header class="header">
-    <div class="brand">nambike</div>
+  <header class="site-head">
+    <a href="#" class="logo" aria-label="Nambike">nambi<span class="hl">ke</span></a>
     <a class="home-link" href="nambike_hub.html">← Back to home</a>
   </header>
 
