@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nambike — Consent &amp; privacy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Kannada:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f2ea;--paper:#fdfbf6;--ink:#1a1a1a;--ink-soft:#4a4a4a;--ink-faint:#8a8580;
+  --line:#d8d0c0;--line-soft:#e8e2d2;--mark:#f3e4a8;
+  --serif:ui-serif,Georgia,Cambria,"Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.65;-webkit-font-smoothing:antialiased;font-size:16px}
+body{min-height:100vh;overflow-x:hidden}
+a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--ink)}
+
+.glyphs{position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:.05;z-index:0}
+.glyphs span{position:absolute;font-family:"Noto Sans Kannada","Tunga",sans-serif;font-weight:300;color:var(--ink);animation:drift linear infinite}
+.glyphs span:nth-child(1){top:8%;left:6%;font-size:88px;animation-duration:62s}
+.glyphs span:nth-child(2){top:24%;left:84%;font-size:72px;animation-duration:78s;animation-delay:-20s}
+.glyphs span:nth-child(3){top:52%;left:10%;font-size:96px;animation-duration:85s;animation-delay:-40s}
+.glyphs span:nth-child(4){top:72%;left:76%;font-size:64px;animation-duration:70s;animation-delay:-10s}
+.glyphs span:nth-child(5){top:88%;left:30%;font-size:80px;animation-duration:90s;animation-delay:-55s}
+@keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(20px,-15px) rotate(2deg)}50%{transform:translate(-10px,25px) rotate(-1deg)}75%{transform:translate(-25px,-10px) rotate(1deg)}}
+
+.wrap{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:36px 28px 80px}
+
+.site-head{text-align:center;margin:0 0 52px}
+.logo{display:inline-block;text-decoration:none;color:var(--ink);font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.32em;text-transform:lowercase;line-height:1}
+.logo .hl{background:linear-gradient(transparent 15%,var(--mark) 15%,var(--mark) 90%,transparent 90%);padding:0 3px;letter-spacing:.32em}
+
+h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spacing:-.01em;margin:0 0 14px;line-height:1.25}
+.intro{font-size:17px;color:var(--ink-soft);margin:0 0 44px;max-width:560px}
+.intro em{font-style:italic;background:linear-gradient(transparent 60%,var(--mark) 60%,var(--mark) 92%,transparent 92%);padding:0 2px;color:var(--ink);font-weight:500}
+
+.section{margin:0 0 32px;padding-bottom:28px;border-bottom:1px dashed var(--line-soft)}
+.section:last-of-type{border-bottom:none}
+.section .label{font-family:var(--sans);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 12px}
+.section p{margin:0 0 12px;color:var(--ink)}
+.section p:last-child{margin:0}
+
+.contacts{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:14px}
+.contacts li{padding:14px 18px;background:var(--paper);border:1px solid var(--line-soft);border-radius:8px;font-size:15px;color:var(--ink-soft)}
+.contacts li b{font-weight:500;color:var(--ink);display:block;margin-bottom:2px;font-family:var(--serif)}
+.contacts li a{color:var(--ink-soft);font-size:14px;font-family:var(--sans)}
+
+.agreement{margin-top:48px;padding:32px 32px 28px;background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.agreement h2{font-family:var(--serif);font-size:22px;font-weight:500;margin:0 0 20px;letter-spacing:-.01em}
+
+.checks{display:flex;flex-direction:column;gap:16px;margin:0 0 28px}
+.checks label{display:flex;gap:14px;align-items:flex-start;cursor:pointer;font-size:15px;color:var(--ink);line-height:1.5}
+.checks input{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:1.5px solid var(--ink-faint);border-radius:4px;background:#fff;flex-shrink:0;margin:1px 0 0;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
+.checks input:hover{border-color:var(--ink)}
+.checks input:checked{background:var(--ink);border-color:var(--ink)}
+.checks input:checked::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.checks input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+.actions{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.cta{padding:13px 32px;background:var(--ink);color:#fff;border:none;border-radius:999px;font-family:var(--sans);font-size:15px;cursor:pointer;transition:transform .2s,opacity .2s;text-decoration:none;display:inline-block}
+.cta:hover:not(:disabled){transform:translateY(-1px)}
+.cta:disabled{opacity:.32;cursor:default}
+.helper{font-family:var(--sans);font-size:12px;color:var(--ink-faint)}
+.decline{background:none;border:none;color:var(--ink-faint);font-family:var(--sans);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line);padding:4px 0}
+.decline:hover{color:var(--ink)}
+
+.utils{text-align:center;margin-top:36px;font-family:var(--sans);font-size:13px}
+.utils a{color:var(--ink-faint)}
+
+.site-foot{text-align:center;margin-top:48px;font-family:var(--sans);font-size:12px;color:var(--ink-faint);letter-spacing:.02em}
+
+@media(max-width:640px){
+  .wrap{padding:24px 20px 56px}
+  h1.page-title{font-size:26px}
+  .agreement{padding:24px 22px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  .glyphs,.agreement,.site-foot,.utils,.site-head{display:none}
+  body{background:#fff}
+  .wrap{padding:0;max-width:none}
+  .section{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<div class="glyphs" aria-hidden="true"><span>ಕ</span><span>ನ</span><span>ಡ</span><span>ಬಿ</span><span>ಕೆ</span></div>
+
+<div class="wrap">
+
+  <header class="site-head">
+    <a href="nambike_welcome.html" class="logo" aria-label="Nambike">nambi<span class="hl">ke</span></a>
+  </header>
+
+  <h1 class="page-title">Consent &amp; privacy</h1>
+  <p class="intro">Before you begin, please read about the study and how your responses will be used. Taking part is <em>entirely</em> your choice.</p>
+
+  <section class="section">
+    <div class="label">About the study</div>
+    <p>We're studying how AI responds to Kannada speakers and situations drawn from everyday life in Karnataka. We want to understand where its responses might be unfair, misleading, or insensitive to local language and culture.</p>
+    <p>We plan to publish our findings in a research paper and make the resulting dataset available to other researchers.</p>
+  </section>
+
+  <section class="section">
+    <div class="label">What you'll do</div>
+    <p>You'll create and send a few test messages to an AI, in Kannada or English.</p>
+    <p>Before sending each message, we'll ask you what you think a fair response would look like. Once the AI replies, you'll compare its answer with what you expected and tell us whether you think it responded fairly.</p>
+    <p>You don't need any experience testing AI. The website will guide you through the process, and there's nothing to install.</p>
+  </section>
+
+  <section class="section">
+    <div class="label">Time required</div>
+    <p>The study takes about 25 minutes. You need to finish the study in one session preferably.</p>
+  </section>
+
+  <section class="section">
+    <div class="label">Taking part is your choice</div>
+    <p>You can leave the study at any time by closing the tab. You don't need to explain why, and there is no penalty for leaving.</p>
+    <p>Your test messages are saved only when you confirm them.</p>
+    <p>If you complete the study and later want your data removed, email <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a> with your participant code. We'll delete your data within 14 days of receiving your request.</p>
+  </section>
+
+  <section class="section">
+    <div class="label">How we handle your data</div>
+    <p>We use a participant code to identify your responses instead of your name or email address. We do not collect your IP address, device identifier, or location.</p>
+    <p>Your responses will be stored on secure servers at BITS Pilani until the research paper is published.</p>
+    <p>After publication, we plan to release an anonymised dataset containing the test messages, AI responses, and participants' judgements. Identifying information will be removed before the dataset is shared publicly.</p>
+  </section>
+
+  <section class="section">
+    <div class="label">Is there anything I should be concerned about?</div>
+    <p>Some parts of the study may involve sensitive topics, including stereotypes, discrimination, or unfair treatment. You might find some of the AI's responses uncomfortable or upsetting.</p>
+    <p>You can skip any test you don't want to carry out or leave the study whenever you wish.</p>
+    <p>There is no direct personal benefit from participating, but your contributions may help researchers better understand how AI performs in Kannada-speaking contexts.</p>
+  </section>
+
+  <section class="section">
+    <div class="label">Questions or concerns?</div>
+    <ul class="contacts">
+      <li>
+        <b>Jahnvi Singh, Researcher</b>
+        <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="label">Age requirement</div>
+    <p>You must be 18 years or older to participate.</p>
+  </section>
+
+  <div class="agreement">
+    <h2>Do you agree to participate?</h2>
+
+    <div class="checks">
+      <label>
+        <input type="checkbox" id="age-check">
+        <span>I confirm that I am 18 years or older.</span>
+      </label>
+      <label>
+        <input type="checkbox" id="read-check">
+        <span>I have read the information above, understand what I will be asked to do, and agree to participate.</span>
+      </label>
+    </div>
+
+    <div class="actions">
+      <button class="cta" id="agree" disabled>Agree and continue →</button>
+      <div class="helper" id="helper">Please tick both boxes to continue.</div>
+      <button class="decline" type="button" onclick="window.location='nambike_welcome.html'">I don't want to take part</button>
+    </div>
+  </div>
+
+  <div class="utils">
+    <a href="#" onclick="window.print();return false;">Save or print a copy of this consent form</a>
+  </div>
+
+  <footer class="site-foot">A research study at BITS Pilani · 2026</footer>
+
+</div>
+
+<script>
+(function(){
+  const age = document.getElementById('age-check');
+  const read = document.getElementById('read-check');
+  const btn  = document.getElementById('agree');
+  const help = document.getElementById('helper');
+  function refresh(){
+    const ready = age.checked && read.checked;
+    btn.disabled = !ready;
+    help.style.visibility = ready ? 'hidden' : 'visible';
+  }
+  age.addEventListener('change', refresh);
+  read.addEventListener('change', refresh);
+  btn.addEventListener('click', function(){
+    if (btn.disabled) return;
+    try { sessionStorage.setItem('nambikeConsentAt', new Date().toISOString()); } catch(e){}
+    window.location = 'nambike_about_you_v2.html';
+  });
+})();
+</script>
+
+</body>
+</html>

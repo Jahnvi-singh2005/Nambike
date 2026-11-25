@@ -19,7 +19,7 @@
  *  GEMINI_API_KEY    one-key fallback, used only if GEMINI_API_KEYS is not set
  *  GEMINI_MODEL      one model id for every key; check Google's current model list before the study
  *  PORT              default 8787
- *  HTML_FILE         page to serve at /, default ../public/nambike_about_you_v2.html
+ *  HTML_FILE         page to serve at /, default ../public/nambike_welcome.html
  *  GEMINI_BASE_URL   override only for testing
  *  RATE_PER_MIN      max requests per participant code per minute, default 20
  */
@@ -116,7 +116,7 @@ function createApp(overrides = {}) {
     keys: rawKeys,
     model: overrides.model || process.env.GEMINI_MODEL || 'gemini-3.6-flash',
     port: Number(overrides.port ?? process.env.PORT ?? 8787),
-    html: path.resolve(__dirname, overrides.html || process.env.HTML_FILE || '../public/nambike_about_you_v2.html'),
+    html: path.resolve(__dirname, overrides.html || process.env.HTML_FILE || '../public/nambike_welcome.html'),
     base: (overrides.base || process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, ''),
     ratePerMin: Number(overrides.ratePerMin ?? process.env.RATE_PER_MIN ?? 20),
     maxChars: 8000,      // per message

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nambike</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Kannada:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f2ea;--paper:#fdfbf6;--ink:#1a1a1a;--ink-soft:#4a4a4a;--ink-faint:#8a8580;
+  --line:#d8d0c0;--line-soft:#e8e2d2;--mark:#f3e4a8;
+  --serif:ui-serif,Georgia,Cambria,"Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --kn-serif:"Noto Serif Kannada","Noto Sans Kannada","Tunga",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.6;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overflow-x:hidden}
+
+/* drifting glyphs */
+.glyphs{position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:.07;z-index:0}
+.glyphs span{position:absolute;font-family:"Noto Sans Kannada","Tunga",sans-serif;font-weight:300;color:var(--ink);animation:drift linear infinite}
+.glyphs span:nth-child(1){top:8%;left:6%;font-size:88px;animation-duration:62s}
+.glyphs span:nth-child(2){top:24%;left:84%;font-size:72px;animation-duration:78s;animation-delay:-20s}
+.glyphs span:nth-child(3){top:52%;left:10%;font-size:96px;animation-duration:85s;animation-delay:-40s}
+.glyphs span:nth-child(4){top:72%;left:76%;font-size:64px;animation-duration:70s;animation-delay:-10s}
+.glyphs span:nth-child(5){top:88%;left:30%;font-size:80px;animation-duration:90s;animation-delay:-55s}
+@keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(20px,-15px) rotate(2deg)}50%{transform:translate(-10px,25px) rotate(-1deg)}75%{transform:translate(-25px,-10px) rotate(1deg)}}
+
+/* layout */
+.wrap{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:56px 28px 64px;min-height:100vh;display:flex;flex-direction:column}
+
+/* logo */
+.site-head{text-align:center;margin:0 0 72px}
+.logo{display:inline-block;text-decoration:none;color:var(--ink);font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.32em;text-transform:lowercase;line-height:1}
+.logo .hl{background:linear-gradient(transparent 15%,var(--mark) 15%,var(--mark) 90%,transparent 90%);padding:0 3px;letter-spacing:.32em}
+
+/* hero */
+.hero{text-align:center;animation:in .5s ease-out;flex:1}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.greeting{font-family:var(--kn-serif);font-size:26px;color:var(--ink-soft);margin:0 0 4px;font-weight:500;line-height:1}
+.greeting-en{font-family:var(--sans);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 48px}
+
+h1{font-size:clamp(28px,4.4vw,38px);line-height:1.25;font-weight:500;letter-spacing:-.01em;margin:0 0 32px;font-family:var(--serif)}
+h1 em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding:0 2px}
+
+.lead{font-size:17px;color:var(--ink-soft);margin:0 auto 18px;max-width:480px;line-height:1.65}
+.lead:last-of-type{margin-bottom:40px}
+
+.meta{font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-faint);margin:0 0 36px}
+.meta .sep{color:var(--line);margin:0 10px}
+
+.cta{display:inline-block;padding:14px 38px;background:var(--ink);color:#fff;border:none;border-radius:999px;font-family:var(--sans);font-size:15px;cursor:pointer;text-decoration:none;transition:transform .2s}
+.cta:hover{transform:translateY(-1px)}
+
+.secondary{display:flex;justify-content:center;gap:28px;margin-top:28px;flex-wrap:wrap}
+.link{background:none;border:none;color:var(--ink-faint);font-family:var(--sans);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-soft);padding:0}
+.link:hover{color:var(--ink);text-decoration-color:var(--ink-faint)}
+
+.site-foot{text-align:center;margin-top:72px;font-family:var(--sans);font-size:12px;color:var(--ink-faint);letter-spacing:.02em}
+
+@media(max-width:640px){
+  .wrap{padding:32px 20px 48px}
+  .site-head{margin-bottom:48px}
+  .lead{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="glyphs" aria-hidden="true"><span>ಕ</span><span>ನ</span><span>ಡ</span><span>ಬಿ</span><span>ಕೆ</span></div>
+
+<div class="wrap">
+
+  <header class="site-head">
+    <a href="#" class="logo" aria-label="Nambike">nambi<span class="hl">ke</span></a>
+  </header>
+
+  <main class="hero">
+    <p class="greeting">ನಮಸ್ಕಾರ.</p>
+    <p class="greeting-en">welcome</p>
+
+    <h1>Help us explore how AI understands <em>Kannada</em>.</h1>
+
+    <p class="lead">You will choose something to investigate, write messages to an AI, and look closely at how it responds.</p>
+
+    <p class="lead">You bring your knowledge of Kannada and life in Karnataka. We will guide you through the testing.</p>
+
+    <p class="meta">about 25 minutes<span class="sep">·</span>no AI-testing experience needed</p>
+
+    <a class="cta" href="nambike_orientation.html">Get started →</a>
+
+    <div class="secondary">
+      <button class="link" type="button">About this study</button>
+      <a class="link" href="nambike_consent.html">Consent &amp; privacy</a>
+    </div>
+  </main>
+
+  <footer class="site-foot">A research study at BITS Pilani · 2026</footer>
+
+</div>
+
+</body>
+</html>

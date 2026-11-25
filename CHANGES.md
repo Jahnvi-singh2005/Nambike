@@ -2827,3 +2827,24 @@ Part A below.
 - **Local server** (`backend/server.js`): GET requests now serve static files from the same folder as
   `HTML_FILE` (`public/`), like Vercel's `outputDirectory`, so links between pages work on localhost. Paths
   that resolve outside that folder return 404. `/api/submit` is still not handled locally.
+
+## Participant flow and hub redesign (2026-11-25)
+
+- **New entry flow:** welcome → orientation → consent → about-you → hub. The hub offers the intro walk-through
+  (back to the hub on Finish) or the task (concern choice). `/` now serves `nambike_welcome.html` in both
+  `vercel.json` and `backend/server.js`.
+- **New pages:** `nambike_welcome.html`, `nambike_orientation.html` and `nambike_consent.html`. They are
+  committed both in the repo root (source copies) and in `public/` (served). Consent sets
+  `sessionStorage.nambikeConsentAt` and continues to about-you. "About this study" on welcome is still a
+  placeholder: no about page exists.
+- **Intro renamed:** `public/nambike_tutorial.html` → `public/nambike_intro_v6.html`, so the name matches the
+  flow spec. The hub link is updated. The untracked root `nambike_intro_v6.html` is the old design copy
+  without the fixes. It is not served.
+- **Logo size:** 24px on every page. Orientation was 20px and consent was 19px.
+- **Hub:** removed the Kiran avatar and bubble. New H1 "Two ways to start.", new kickers with time estimates,
+  tightened copy, and CTAs "Watch the intro" / "Start the task". The task card is primary: its CTA has a
+  yellow mark. Each card has a small animated, decorative preview (intro: the same question refused in
+  English and slipping through in Kannada; task: a Kannada probe and a marker sweeping over the off line).
+  Content is vertically centred and the cards are scaled up. At 1440×900 the cards take 56% of the viewport
+  height. On phones the previews and bubbles are smaller.
+- Open: concern choice's final "Your probe is ready" screen is a dead end until the review-response page exists.
