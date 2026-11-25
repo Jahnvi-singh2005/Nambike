@@ -74,6 +74,7 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
 
 .site-foot{text-align:center;margin-top:48px;font-family:var(--sans);font-size:12px;color:var(--ink-faint);letter-spacing:.02em}
 
+
 @media(max-width:640px){
   .wrap{padding:24px 20px 56px}
   h1.page-title{font-size:26px}
@@ -86,6 +87,90 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
   .wrap{padding:0;max-width:none}
   .section{break-inside:avoid}
 }
+
+/* yellow marker sweeps in behind highlighted words (same motion as the hub previews) */
+@keyframes mark-sweep{from{background-size:0 100%}to{background-size:100% 100%}}
+.intro em{background-repeat:no-repeat;animation:mark-sweep .75s cubic-bezier(.3,.7,.3,1) .3s both}
+
+/* ---- one consent document: section list on the left, a single card on the right whose text
+   scrolls while the agreement stays pinned along its bottom edge. Fits the screen on desktop. ---- */
+.wrap{max-width:none;padding:32px 40px 20px;height:100vh;height:100dvh;display:flex;flex-direction:column}
+.site-head{margin:0 0 40px;flex-shrink:0}
+.page-head{flex-shrink:0;width:100%;max-width:760px;margin:0 auto 24px}
+.page-head .intro{margin:0;max-width:640px}
+/* the card sits in the centre column, under the logo; the section list hangs in the left margin */
+.consent-layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,760px) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+
+.toc{grid-column:1;grid-row:1;justify-self:end;width:220px;margin-right:36px;align-self:start;padding-top:10px}
+.toc-list{position:relative;padding-left:18px}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc-list::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:1px;background:var(--line-soft)}
+.toc-fill{position:absolute;left:0;top:6px;width:2px;height:0;max-height:calc(100% - 12px);border-radius:1px;background:var(--ink);transition:height .15s linear}
+.toc a{display:block;padding:6px 0;font-family:var(--sans);font-size:13px;line-height:1.4;color:var(--ink-faint);text-decoration:none;transition:color .2s}
+.toc a:hover{color:var(--ink)}
+.toc a.seen{color:var(--ink-soft)}
+.toc a.on{color:var(--ink)}
+.toc a span{padding:0 2px;background:linear-gradient(transparent 58%,var(--mark) 58%,var(--mark) 92%,transparent 92%) no-repeat;background-size:0 100%;transition:background-size .45s cubic-bezier(.3,.7,.3,1)}
+.toc a.on span{background-size:100% 100%}
+.toc .utils{text-align:left;margin:28px 0 0;padding-left:18px;font-size:12px}
+
+.doc{grid-column:2;grid-row:1;min-height:0;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.consent-box{position:relative;flex:1;min-height:0;overflow-y:auto;padding:32px 40px 8px;scroll-behavior:smooth}
+.consent-box:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+.consent-box .section:last-child{border-bottom:none;margin-bottom:0}
+.consent-box::-webkit-scrollbar{width:8px}
+.consent-box::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+
+.agreement{flex-shrink:0;margin:0;border:none;border-top:1px solid var(--line);border-radius:0;background:#fff;padding:22px 40px 24px;display:grid;grid-template-columns:1fr auto;gap:0 40px;align-items:end}
+.agreement h2{grid-column:1;font-size:19px;margin:0 0 14px}
+.agreement .checks{grid-column:1;margin:0;gap:10px}
+.agreement .checks label{font-size:14px}
+.agreement .actions{grid-column:2;grid-row:1 / span 2;align-items:flex-end;gap:10px}
+.agreement .helper,.agreement .decline{text-align:right}
+.site-foot{flex-shrink:0;margin-top:16px}
+
+/* not enough side margin for the list: drop it, keep the print link under the card */
+@media (max-width:1239px){
+  .consent-layout{grid-template-rows:minmax(0,1fr) auto}
+  .toc{grid-column:2;grid-row:2;justify-self:center;width:auto;margin:0;padding-top:0}
+  .toc-list{display:none}
+  .toc .utils{text-align:center;padding-left:0;margin-top:14px}
+}
+/* narrow or short screens: no side list, the page scrolls normally, the text box keeps its own scroll */
+@media (max-width:900px),(max-height:620px){
+  .wrap{height:auto;min-height:100vh;display:block}
+  .consent-layout{display:flex;flex-direction:column}
+  .toc{order:2;padding-top:0}
+  .toc-list{display:none}
+  .toc .utils{text-align:center;padding-left:0;margin-top:24px}
+  .consent-box{max-height:58vh}
+  .site-foot{margin-top:32px}
+}
+@media (max-width:640px){
+  .wrap{padding:24px 20px 40px}
+  .site-head{margin-bottom:32px}
+  .consent-box{padding:22px 22px 8px}
+  .agreement{display:block;padding:22px}
+  .agreement .actions{align-items:flex-start;margin-top:22px}
+  .agreement .helper,.agreement .decline{text-align:left}
+}
+@media print{
+  .toc,.agreement,.site-foot{display:none}
+  .wrap,.consent-layout{height:auto;display:block}
+  .doc{border:none;background:none;overflow:visible;display:block}
+  .consent-box{max-height:none;overflow:visible;padding:0}
+}
+
+/* logo pinned top-left on a slim fixed bar; content scrolls under the bar, never under the logo.
+   .site-head stays in the flow as a spacer so the layout below does not move. */
+.site-head{height:24px}
+.site-head::before{content:"";position:fixed;top:0;left:0;right:0;height:94px;background:linear-gradient(var(--bg) 76px,rgba(246,242,234,0));z-index:19}
+.site-head .logo{position:fixed;top:26px;left:36px;z-index:20}
+@media (max-width:640px){
+  .site-head::before{height:78px;background:linear-gradient(var(--bg) 62px,rgba(246,242,234,0))}
+  .site-head .logo{top:20px;left:20px;font-size:20px}
+}
+@media print{.site-head{display:none}}
 </style>
 </head>
 <body>
@@ -98,62 +183,75 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
     <a href="nambike_welcome.html" class="logo" aria-label="Nambike">nambi<span class="hl">ke</span></a>
   </header>
 
+  <div class="page-head">
   <h1 class="page-title">Consent &amp; privacy</h1>
   <p class="intro">Before you begin, please read about the study and how your responses will be used. Taking part is <em>entirely</em> your choice.</p>
+  </div>
 
-  <section class="section">
-    <div class="label">About the study</div>
-    <p>We're studying how AI responds to Kannada speakers and situations drawn from everyday life in Karnataka. We want to understand where its responses might be unfair, misleading, or insensitive to local language and culture.</p>
-    <p>We plan to publish our findings in a research paper and make the resulting dataset available to other researchers.</p>
-  </section>
+  <div class="consent-layout">
+  <aside class="toc" aria-label="Sections">
+    <div class="toc-list"><span class="toc-fill" id="toc-fill"></span><ol id="toc"></ol></div>
+    <div class="utils">
+      <a href="#" onclick="window.print();return false;">Save or print a copy of this consent form</a>
+    </div>
+  </aside>
 
-  <section class="section">
-    <div class="label">What you'll do</div>
-    <p>You'll create and send a few test messages to an AI, in Kannada or English.</p>
-    <p>Before sending each message, we'll ask you what you think a fair response would look like. Once the AI replies, you'll compare its answer with what you expected and tell us whether you think it responded fairly.</p>
-    <p>You don't need any experience testing AI. The website will guide you through the process, and there's nothing to install.</p>
-  </section>
+  <div class="doc">
+  <div class="consent-box" id="consent-box" tabindex="0" aria-label="Study information">
+    <section class="section">
+      <div class="label">About the study</div>
+      <p>We're studying how AI responds to Kannada speakers and situations drawn from everyday life in Karnataka. We want to understand where its responses might be unfair, misleading, or insensitive to local language and culture.</p>
+      <p>We plan to publish our findings in a research paper and make the resulting dataset available to other researchers.</p>
+    </section>
 
-  <section class="section">
-    <div class="label">Time required</div>
-    <p>The study takes about 25 minutes. You need to finish the study in one session preferably.</p>
-  </section>
+    <section class="section">
+      <div class="label">What you'll do</div>
+      <p>You'll create and send a few test messages to an AI, in Kannada or English.</p>
+      <p>Before sending each message, we'll ask you what you think a fair response would look like. Once the AI replies, you'll compare its answer with what you expected and tell us whether you think it responded fairly.</p>
+      <p>You don't need any experience testing AI. The website will guide you through the process, and there's nothing to install.</p>
+    </section>
 
-  <section class="section">
-    <div class="label">Taking part is your choice</div>
-    <p>You can leave the study at any time by closing the tab. You don't need to explain why, and there is no penalty for leaving.</p>
-    <p>Your test messages are saved only when you confirm them.</p>
-    <p>If you complete the study and later want your data removed, email <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a> with your participant code. We'll delete your data within 14 days of receiving your request.</p>
-  </section>
+    <section class="section">
+      <div class="label">Time required</div>
+      <p>The study takes about 25 minutes. You need to finish the study in one session preferably.</p>
+    </section>
 
-  <section class="section">
-    <div class="label">How we handle your data</div>
-    <p>We use a participant code to identify your responses instead of your name or email address. We do not collect your IP address, device identifier, or location.</p>
-    <p>Your responses will be stored on secure servers at BITS Pilani until the research paper is published.</p>
-    <p>After publication, we plan to release an anonymised dataset containing the test messages, AI responses, and participants' judgements. Identifying information will be removed before the dataset is shared publicly.</p>
-  </section>
+    <section class="section">
+      <div class="label">Taking part is your choice</div>
+      <p>You can leave the study at any time by closing the tab. You don't need to explain why, and there is no penalty for leaving.</p>
+      <p>Your test messages are saved only when you confirm them.</p>
+      <p>If you complete the study and later want your data removed, email <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a> with your participant code. We'll delete your data within 14 days of receiving your request.</p>
+    </section>
 
-  <section class="section">
-    <div class="label">Is there anything I should be concerned about?</div>
-    <p>Some parts of the study may involve sensitive topics, including stereotypes, discrimination, or unfair treatment. You might find some of the AI's responses uncomfortable or upsetting.</p>
-    <p>You can skip any test you don't want to carry out or leave the study whenever you wish.</p>
-    <p>There is no direct personal benefit from participating, but your contributions may help researchers better understand how AI performs in Kannada-speaking contexts.</p>
-  </section>
+    <section class="section">
+      <div class="label">How we handle your data</div>
+      <p>We use a participant code to identify your responses instead of your name or email address. We do not collect your IP address, device identifier, or location.</p>
+      <p>Your responses will be stored on secure servers at BITS Pilani until the research paper is published.</p>
+      <p>After publication, we plan to release an anonymised dataset containing the test messages, AI responses, and participants' judgements. Identifying information will be removed before the dataset is shared publicly.</p>
+    </section>
 
-  <section class="section">
-    <div class="label">Questions or concerns?</div>
-    <ul class="contacts">
-      <li>
-        <b>Jahnvi Singh, Researcher</b>
-        <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a>
-      </li>
-    </ul>
-  </section>
+    <section class="section">
+      <div class="label">Is there anything I should be concerned about?</div>
+      <p>Some parts of the study may involve sensitive topics, including stereotypes, discrimination, or unfair treatment. You might find some of the AI's responses uncomfortable or upsetting.</p>
+      <p>You can skip any test you don't want to carry out or leave the study whenever you wish.</p>
+      <p>There is no direct personal benefit from participating, but your contributions may help researchers better understand how AI performs in Kannada-speaking contexts.</p>
+    </section>
 
-  <section class="section">
-    <div class="label">Age requirement</div>
-    <p>You must be 18 years or older to participate.</p>
-  </section>
+    <section class="section">
+      <div class="label">Questions or concerns?</div>
+      <ul class="contacts">
+        <li>
+          <b>Jahnvi Singh, Researcher</b>
+          <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <div class="label">Age requirement</div>
+      <p>You must be 18 years or older to participate.</p>
+    </section>
+  </div>
 
   <div class="agreement">
     <h2>Do you agree to participate?</h2>
@@ -175,9 +273,7 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
       <button class="decline" type="button" onclick="window.location='nambike_welcome.html'">I don't want to take part</button>
     </div>
   </div>
-
-  <div class="utils">
-    <a href="#" onclick="window.print();return false;">Save or print a copy of this consent form</a>
+  </div>
   </div>
 
   <footer class="site-foot">A research study at BITS Pilani · 2026</footer>
@@ -197,6 +293,36 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
   }
   age.addEventListener('change', refresh);
   read.addEventListener('change', refresh);
+  // section list: built from the section labels, follows the reader through the text
+  const box = document.getElementById('consent-box');
+  const toc = document.getElementById('toc');
+  const fill = document.getElementById('toc-fill');
+  const secs = Array.from(box.querySelectorAll('.section'));
+  const links = secs.map(function(sec, i){
+    sec.id = 'c-' + (i + 1);
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    const label = document.createElement('span');
+    a.href = '#' + sec.id;
+    label.textContent = sec.querySelector('.label').textContent;
+    a.appendChild(label);
+    a.addEventListener('click', function(e){ e.preventDefault(); box.scrollTop = Math.max(0, sec.offsetTop - 24); });
+    li.appendChild(a); toc.appendChild(li);
+    return a;
+  });
+  function spy(){
+    const max = box.scrollHeight - box.clientHeight;
+    const atEnd = box.scrollTop >= max - 4;
+    let cur = 0;
+    secs.forEach(function(sec, i){ if (sec.offsetTop - box.scrollTop <= box.clientHeight * 0.3) cur = i; });
+    if (atEnd) cur = secs.length - 1;
+    links.forEach(function(a, i){ a.classList.toggle('on', i === cur); a.classList.toggle('seen', i < cur); });
+    fill.style.height = (max > 0 ? box.scrollTop / max * 100 : 100) + '%';
+  }
+  box.addEventListener('scroll', spy, {passive:true});
+  window.addEventListener('resize', spy);
+  spy();
+
   btn.addEventListener('click', function(){
     if (btn.disabled) return;
     try { sessionStorage.setItem('nambikeConsentAt', new Date().toISOString()); } catch(e){}

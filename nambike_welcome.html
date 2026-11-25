@@ -68,6 +68,21 @@ h1 em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 6
   .lead{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* yellow marker sweeps in behind highlighted words (same motion as the hub previews) */
+@keyframes mark-sweep{from{background-size:0 100%}to{background-size:100% 100%}}
+h1 em{background-repeat:no-repeat;animation:mark-sweep .75s cubic-bezier(.3,.7,.3,1) .3s both}
+
+/* logo pinned top-left on a slim fixed bar; content scrolls under the bar, never under the logo.
+   .site-head stays in the flow as a spacer so the layout below does not move. */
+.site-head{height:24px}
+.site-head::before{content:"";position:fixed;top:0;left:0;right:0;height:94px;background:linear-gradient(var(--bg) 76px,rgba(246,242,234,0));z-index:19}
+.site-head .logo{position:fixed;top:26px;left:36px;z-index:20}
+@media (max-width:640px){
+  .site-head::before{height:78px;background:linear-gradient(var(--bg) 62px,rgba(246,242,234,0))}
+  .site-head .logo{top:20px;left:20px;font-size:20px}
+}
+@media print{.site-head{display:none}}
 </style>
 </head>
 <body>

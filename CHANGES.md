@@ -2848,3 +2848,20 @@ Part A below.
   Content is vertically centred and the cards are scaled up. At 1440×900 the cards take 56% of the viewport
   height. On phones the previews and bubbles are smaller.
 - Open: concern choice's final "Your probe is ready" screen is a dead end until the review-response page exists.
+
+## Motion, consent layout, pinned logo (2026-11-25)
+
+- **Marker sweep:** the yellow highlight behind emphasised heading words sweeps in on every page. It replays on
+  re-rendered screens (about-you, intro, concern choice) and on the intro's step 2 "what's off" marks.
+  Reduced motion shows it already drawn.
+- **Orientation:** each of the three steps has a small animated, decorative preview in the hub's style (option
+  chips, a Kannada message, a reply with the marker sweeping the off line). The page is 780px wide.
+- **Consent:** one centred 760px card. The section text scrolls inside it and the agreement is pinned along
+  its bottom edge. On desktop the page fits the viewport with no page scroll. A section list in the left
+  margin, built from the existing labels, tracks reading position (scroll-spy, progress rail) and jumps on
+  click. The print link sits under the list. Below 1240px the list is hidden. Below 900px or under 620px tall,
+  the page scrolls normally. Print shows all sections and hides the agreement, list, footer and logo.
+  Open: participants can agree without scrolling through the text. This could be gated on reaching the end.
+- **Logo:** pinned top-left on every page (36px; 20px on phones) on a fixed bar in the page background
+  colour. Content fades out under the bar's bottom edge. `.site-head` stays in the flow as a spacer, so the
+  layouts are unchanged. On concern choice, "Back to home" is pinned top-right on the same bar.
