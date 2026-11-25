@@ -290,6 +290,18 @@ function createApp(overrides = {}) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         return fs.createReadStream(CFG.html).pipe(res);
       }
+      // --- Static file serving for public/ ---
+      const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
+      const safePath = path.normalize(url.pathname).replace(/^\.\.\//, '');
+      const filePath = path.join(PUBLIC_DIR, safePath);
+      if (req.method === 'GET' && filePath.startsWith(PUBLIC_DIR) && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+        const ext = path.extname(filePath).toLowerCase();
+        const MIME = { '.html':'text/html','.css':'text/css','.js':'application/javascript',
+                       '.json':'application/json','.png':'image/png','.jpg':'image/jpeg',
+                       '.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2' };
+        res.writeHead(200, { 'Content-Type': (MIME[ext] || 'application/octet-stream') + (ext === '.html' ? '; charset=utf-8' : ''), 'Cache-Control': 'no-store' });
+        return fs.createReadStream(filePath).pipe(res);
+      }
       send(res, 404, { error: 'Not found' });
     } catch (e) {
       send(res, 500, { error: 'Server error' });
