@@ -1,7 +1,7 @@
 {
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/", "destination": "/nambike_about_you_v2.html" }
+    { "source": "/", "destination": "/nambike_welcome.html" }
   ],
   "functions": {
     "api/chat.js": { "maxDuration": 60 }

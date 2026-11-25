@@ -2800,3 +2800,68 @@ Part A below.
 - Open: Vercel Blob objects are publicly readable by URL (random suffix, not listed). Decide if that is acceptable for participant data, or move to a private store.
 - Open: the concern page does not yet call `/api/chat` or `/api/submit`; prompt sessions are not stored yet.
 - Open: `backend/server.js` local mode (`npm start`) now serves `public/nambike_about_you_v2.html`.
+
+## Multi-page UI pass (2026-11-25)
+
+- **About you** (`public/nambike_about_you_v2.html`): brought in line with the `nambike_about_you_v2 (1).html`
+  design (copy, footer styling, no researcher note, no closing Kiran line). Kept the `/api/submit` upload and
+  the Continue-to-hub navigation, which the design file had stubbed out. Removed the "three short pages" line.
+  The footer is no longer sticky: Back/Continue sit once after the last question.
+- **Concern choice**: the only difference from the `(1)` design was its "Back to home" link. Kept it,
+  because it is the page's only way back to the hub.
+- **Intro** (`public/nambike_tutorial.html`): replaced with `nambike_intro_v6.html`, then fixed:
+  - Finish goes to the hub instead of looping back to step 1.
+  - The slider updates in place while dragging. Re-rendering mid-drag replaced the element and broke the drag.
+    Arrow keys keep focus.
+  - Layout is a full-height column. The step is vertically centred and scrolls inside `main` if long. The
+    Back/Continue row is fixed at the bottom, so the buttons no longer jump between steps.
+  - One content column and spacing for every step (`--col`, `--gap`). Larger type, bubbles, slider and tiles
+    to fill the screen. Step 8 is no longer the only centred step. Button labels are capitalised to match
+    About you.
+  - Open: step 7 with the Kannada reply shown may overflow 1366×768 slightly and scroll inside `main`.
+  - Open: two em dashes remain in the v6 copy (steps 2 and 7).
+- **Hub**: the cards no longer stretch to fill the viewport. The page is 860px wide with type sized like About you.
+- **Logo**: new `nambike` wordmark (`.site-head` / `.logo`, yellow mark behind "ke") is the first child of
+  `.wrap` on all four pages. It replaces the old "nambike" text mark. On concern choice, "Back to home" stays
+  at the left of the logo row. Open: the logo links to `#`.
+- **Local server** (`backend/server.js`): GET requests now serve static files from the same folder as
+  `HTML_FILE` (`public/`), like Vercel's `outputDirectory`, so links between pages work on localhost. Paths
+  that resolve outside that folder return 404. `/api/submit` is still not handled locally.
+
+## Participant flow and hub redesign (2026-11-25)
+
+- **New entry flow:** welcome → orientation → consent → about-you → hub. The hub offers the intro walk-through
+  (back to the hub on Finish) or the task (concern choice). `/` now serves `nambike_welcome.html` in both
+  `vercel.json` and `backend/server.js`.
+- **New pages:** `nambike_welcome.html`, `nambike_orientation.html` and `nambike_consent.html`. They are
+  committed both in the repo root (source copies) and in `public/` (served). Consent sets
+  `sessionStorage.nambikeConsentAt` and continues to about-you. "About this study" on welcome is still a
+  placeholder: no about page exists.
+- **Intro renamed:** `public/nambike_tutorial.html` → `public/nambike_intro_v6.html`, so the name matches the
+  flow spec. The hub link is updated. The untracked root `nambike_intro_v6.html` is the old design copy
+  without the fixes. It is not served.
+- **Logo size:** 24px on every page. Orientation was 20px and consent was 19px.
+- **Hub:** removed the Kiran avatar and bubble. New H1 "Two ways to start.", new kickers with time estimates,
+  tightened copy, and CTAs "Watch the intro" / "Start the task". The task card is primary: its CTA has a
+  yellow mark. Each card has a small animated, decorative preview (intro: the same question refused in
+  English and slipping through in Kannada; task: a Kannada probe and a marker sweeping over the off line).
+  Content is vertically centred and the cards are scaled up. At 1440×900 the cards take 56% of the viewport
+  height. On phones the previews and bubbles are smaller.
+- Open: concern choice's final "Your probe is ready" screen is a dead end until the review-response page exists.
+
+## Motion, consent layout, pinned logo (2026-11-25)
+
+- **Marker sweep:** the yellow highlight behind emphasised heading words sweeps in on every page. It replays on
+  re-rendered screens (about-you, intro, concern choice) and on the intro's step 2 "what's off" marks.
+  Reduced motion shows it already drawn.
+- **Orientation:** each of the three steps has a small animated, decorative preview in the hub's style (option
+  chips, a Kannada message, a reply with the marker sweeping the off line). The page is 780px wide.
+- **Consent:** one centred 760px card. The section text scrolls inside it and the agreement is pinned along
+  its bottom edge. On desktop the page fits the viewport with no page scroll. A section list in the left
+  margin, built from the existing labels, tracks reading position (scroll-spy, progress rail) and jumps on
+  click. The print link sits under the list. Below 1240px the list is hidden. Below 900px or under 620px tall,
+  the page scrolls normally. Print shows all sections and hides the agreement, list, footer and logo.
+  Open: participants can agree without scrolling through the text. This could be gated on reaching the end.
+- **Logo:** pinned top-left on every page (36px; 20px on phones) on a fixed bar in the page background
+  colour. Content fades out under the bar's bottom edge. `.site-head` stays in the flow as a spacer, so the
+  layouts are unchanged. On concern choice, "Back to home" is pinned top-right on the same bar.

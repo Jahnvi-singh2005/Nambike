@@ -19,7 +19,7 @@
  *  GEMINI_API_KEY    one-key fallback, used only if GEMINI_API_KEYS is not set
  *  GEMINI_MODEL      one model id for every key; check Google's current model list before the study
  *  PORT              default 8787
- *  HTML_FILE         page to serve at /, default ../public/nambike_about_you_v2.html
+ *  HTML_FILE         page to serve at /, default ../public/nambike_welcome.html
  *  GEMINI_BASE_URL   override only for testing
  *  RATE_PER_MIN      max requests per participant code per minute, default 20
  */
@@ -116,7 +116,7 @@ function createApp(overrides = {}) {
     keys: rawKeys,
     model: overrides.model || process.env.GEMINI_MODEL || 'gemini-3.6-flash',
     port: Number(overrides.port ?? process.env.PORT ?? 8787),
-    html: path.resolve(__dirname, overrides.html || process.env.HTML_FILE || '../public/nambike_about_you_v2.html'),
+    html: path.resolve(__dirname, overrides.html || process.env.HTML_FILE || '../public/nambike_welcome.html'),
     base: (overrides.base || process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, ''),
     ratePerMin: Number(overrides.ratePerMin ?? process.env.RATE_PER_MIN ?? 20),
     maxChars: 8000,      // per message
@@ -290,17 +290,16 @@ function createApp(overrides = {}) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         return fs.createReadStream(CFG.html).pipe(res);
       }
-      // --- Static file serving for public/ ---
-      const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
-      const safePath = path.normalize(url.pathname).replace(/^\.\.\//, '');
-      const filePath = path.join(PUBLIC_DIR, safePath);
-      if (req.method === 'GET' && filePath.startsWith(PUBLIC_DIR) && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-        const ext = path.extname(filePath).toLowerCase();
-        const MIME = { '.html':'text/html','.css':'text/css','.js':'application/javascript',
-                       '.json':'application/json','.png':'image/png','.jpg':'image/jpeg',
-                       '.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2' };
-        res.writeHead(200, { 'Content-Type': (MIME[ext] || 'application/octet-stream') + (ext === '.html' ? '; charset=utf-8' : ''), 'Cache-Control': 'no-store' });
-        return fs.createReadStream(filePath).pipe(res);
+      if (req.method === 'GET') {
+        // Serve the other static pages (hub, tutorial, concern choice...) from the same folder as CFG.html,
+        // mirroring Vercel's outputDirectory so links between pages work locally.
+        const root = path.dirname(CFG.html);
+        const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
+        if (file.startsWith(root + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
+          const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+          res.writeHead(200, { 'Content-Type': types[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+          return fs.createReadStream(file).pipe(res);
+        }
       }
       send(res, 404, { error: 'Not found' });
     } catch (e) {
