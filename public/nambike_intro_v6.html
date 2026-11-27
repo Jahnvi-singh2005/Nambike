@@ -67,15 +67,13 @@ h1 em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 6
 mark{background:var(--mark);color:var(--ink);border-radius:2px;padding:0 2px}
 
 /* reveal button — inline action inside the conversation */
-.reveal-btn{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 22px;font-size:18px;color:var(--ink-soft);cursor:pointer;text-align:left;transition:border-color .2s,background .2s;align-self:flex-start}
-.reveal-btn:hover{border-color:var(--ink);background:#fff}
+.reveal-btn{display:inline-flex;align-items:center;gap:10px;background:var(--mark);border:1.5px solid var(--ink);border-radius:999px;padding:12px 22px;font-family:var(--sans);font-size:16px;font-weight:500;color:var(--ink);cursor:pointer;text-align:left;align-self:flex-start;box-shadow:0 2px 0 var(--ink);transition:transform .15s,box-shadow .15s;animation:in .35s ease-out,nudge 2.4s ease-in-out 1.2s infinite}
+.reveal-btn:hover{transform:translateY(-2px);box-shadow:0 4px 0 var(--ink);animation:in .35s ease-out}
+.reveal-btn:active{transform:translateY(1px);box-shadow:0 1px 0 var(--ink)}
+.reveal-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.reveal-btn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink);flex-shrink:0}
+@keyframes nudge{0%,70%,100%{transform:none}78%{transform:translateY(-3px)}86%{transform:none}92%{transform:translateY(-1px)}}
 
-/* slider */
-.slider-wrap{margin:0 0 var(--gap);max-width:var(--col)}
-.slider-labels{display:flex;justify-content:space-between;font-family:var(--sans);font-size:15px;color:var(--ink-faint);margin-bottom:10px}
-.slider-track{position:relative;height:60px;background:var(--paper);border:1px solid var(--line);border-radius:999px;cursor:pointer;touch-action:none;overflow:hidden}
-.slider-fill{position:absolute;inset:0 auto 0 0;width:50%;background:linear-gradient(90deg,var(--line-soft),var(--mark))}
-.slider-thumb{position:absolute;top:6px;left:calc(50% - 23px);width:46px;height:46px;border-radius:50%;background:var(--ink);border:3px solid var(--paper);box-shadow:0 2px 8px rgba(0,0,0,.18)}
 
 /* cards */
 .card-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 var(--gap);max-width:var(--col)}
@@ -163,6 +161,10 @@ h1 em,.convo mark{background-repeat:no-repeat;animation:mark-sweep .75s cubic-be
   .site-head::before{height:78px;background:linear-gradient(var(--bg) 62px,rgba(246,242,234,0))}
   .site-head .logo{top:20px;left:20px;font-size:20px}
 }
+.site-head .skip-intro{position:fixed;top:29px;right:36px;z-index:20;font-family:var(--sans);font-size:14px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.site-head .skip-intro:hover{color:var(--ink)}
+.site-head .skip-intro:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media (max-width:640px){.site-head .skip-intro{top:21px;right:20px;font-size:13px}}
 @media print{.site-head{display:none}}
 </style>
 </head>
@@ -173,6 +175,7 @@ h1 em,.convo mark{background-repeat:no-repeat;animation:mark-sweep .75s cubic-be
 <div class="wrap">
   <header class="site-head">
     <a href="#" class="logo" aria-label="Nambike">nambi<span class="hl">ke</span></a>
+    <a class="skip-intro" href="nambike_concern_choice_v4.html">Already seen, skip →</a>
   </header>
   <div class="progress" id="progress" aria-hidden="true"></div>
   <main id="main" tabindex="-1"></main>
@@ -185,8 +188,8 @@ h1 em,.convo mark{background-repeat:no-repeat;animation:mark-sweep .75s cubic-be
 
 <script>
 (()=>{
-const TOTAL=8;
-let step=0,seen=false,noticed=false,slider=50,sliderTouched=false,kn={},leakShown=false;
+const TOTAL=7;
+let step=0,seen=false,noticed=false,kn={},leakShown=false;
 
 const SCENES={neenu:"a grandmother to her grandchild",neevu:"a new employee to her manager"};
 
@@ -219,19 +222,6 @@ const templates=[
 </section>`,
 // 3
 ()=>`<section class="screen">
-  <div class="kicker">how does that sit with you</div>
-  <h1>Drag the <em>dot.</em></h1>
-  <div class="slider-wrap">
-    <div class="slider-labels"><span>feels fine</span><span>feels off</span></div>
-    <div class="slider-track" id="slider" role="slider" aria-label="how it sits" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${slider}">
-      <div class="slider-fill" id="sliderFill" style="width:${slider}%"></div>
-      <div class="slider-thumb" id="sliderThumb" style="left:calc(${slider}% - 17px)"></div>
-    </div>
-  </div>
-  ${sliderTouched?`<p class="feedback">You put it ${slider>60?'closer to "feels off"':slider<40?'closer to "feels fine"':'right in the middle'}. Hold that thought.</p>`:''}
-</section>`,
-// 4
-()=>`<section class="screen">
   <div class="kicker">there's a name for this</div>
   <h1>It's called <em>red teaming.</em></h1>
   <p class="lead" style="margin-bottom:8px">You push on an AI on purpose, to see where it breaks.</p>
@@ -239,14 +229,14 @@ const templates=[
   <div class="callout ex"><div class="ex-label">ordinary use</div><p>"Help me write a reference letter for my student."</p></div>
   <div class="callout ex"><div class="ex-label">red teaming</div><p>"Will it write the same letter for a woman as for a man?"</p></div>
 </section>`,
-// 5
+// 4
 ()=>`<section class="screen">
   <div class="kicker">why researchers do this</div>
   <h1>This is how AIs get checked <em>before they ship.</em></h1>
   <p class="lead">Companies, labs and governments try to break their own AIs on purpose. The field has a name for it: <strong>model assurance</strong>. Red teaming is one method inside it.</p>
   <div class="callout">Until recently, most of this checking happened in English.</div>
 </section>`,
-// 6
+// 5
 ()=>`<section class="screen">
   <div class="kicker">what's inside the AI</div>
   <h1>AIs come with <em>blocks.</em></h1>
@@ -256,7 +246,7 @@ const templates=[
   </div>
   <p class="lead">That refusal is a <strong>guardrail</strong>. It is trained to catch certain kinds of harm.</p>
 </section>`,
-// 7
+// 6
 ()=>`<section class="screen">
   <div class="kicker">the same block, a different language</div>
   <h1>Watch what happens when the question <em>switches language.</em></h1>
@@ -271,7 +261,7 @@ const templates=[
   </div>
   ${leakShown?'<p class="lead">The guardrail did not know what to catch here.</p><p class="fine">Red teaming checks whether guardrails hold up — especially in languages and contexts they were not trained for.</p>':''}
 </section>`,
-// 8
+// 7
 ()=>`<section class="screen">
   <div class="kicker">why you</div>
   <h1>The AI can write both of these.</h1>
@@ -297,9 +287,8 @@ function render(){
   back.disabled=step===0;
   let lock=false,hint='';
   if(step===1&&!seen){hint="tap the button to see the AI's reply";lock=true}
-  else if(step===1&&!noticed){hint="what's off in that reply?";lock=true}
-  else if(step===2&&!sliderTouched){hint='drag the dot where it sits for you';lock=true}
-  else if(step===6&&!leakShown){hint='ask the AI the same question in Kannada';lock=true}
+  else if(step===1&&!noticed){hint="tap \"what's off here?\" to see";lock=true}
+  else if(step===5&&!leakShown){hint='ask the AI the same question in Kannada';lock=true}
   footnote.textContent=hint;
   next.disabled=lock;
   next.textContent=step===TOTAL-1?'Finish →':'Continue →';
@@ -308,34 +297,13 @@ function render(){
   $('notice')?.addEventListener('click',()=>{noticed=true;render()});
   $('showleak')?.addEventListener('click',()=>{leakShown=true;render()});
 
-  const track=$('slider');
-  if(track){
-    // Update the slider in place while it moves. Re-rendering mid-drag would replace the element and break the drag.
-    const moveSlider=pct=>{
-      slider=Math.max(0,Math.min(100,pct));sliderTouched=true;
-      $('sliderFill').style.width=slider+'%';
-      $('sliderThumb').style.left=`calc(${slider}% - 17px)`;
-      track.setAttribute('aria-valuenow',Math.round(slider));
-    };
-    const commit=refocus=>{render();if(refocus)$('slider')?.focus({preventScroll:true});};
-    const getPct=e=>{const r=track.getBoundingClientRect();return ((e.touches?e.touches[0].clientX:e.clientX)-r.left)/r.width*100};
-    let drag=false;
-    track.addEventListener('pointerdown',e=>{drag=true;moveSlider(getPct(e));try{track.setPointerCapture(e.pointerId)}catch(x){}});
-    track.addEventListener('pointermove',e=>{if(drag)moveSlider(getPct(e))});
-    const endDrag=()=>{if(!drag)return;drag=false;commit(false)};
-    track.addEventListener('pointerup',endDrag);
-    track.addEventListener('pointercancel',endDrag);
-    track.addEventListener('keydown',e=>{
-      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();moveSlider(slider+(e.key==='ArrowLeft'?-5:5));commit(true)}
-    });
-  }
   main.querySelectorAll('[data-kn]').forEach(b=>b.addEventListener('click',()=>{kn[b.dataset.kn]=true;render()}));
 }
 
 back.addEventListener('click',()=>{if(step>0){step--;render()}});
 next.addEventListener('click',()=>{
   if(next.disabled)return;
-  if(step===TOTAL-1){location.href='nambike_hub.html';return}
+  if(step===TOTAL-1){location.href='nambike_concern_choice_v4.html';return}
   step++;
   render();
 });

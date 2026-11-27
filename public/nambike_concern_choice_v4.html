@@ -268,6 +268,59 @@ details.extra .fields{margin-top:16px}
 /* "Back to home" pinned top-right on the same bar, balancing the logo */
 .site-head .home-link{position:fixed;top:29px;right:36px;left:auto;transform:none;z-index:20;margin:0;display:inline}
 @media (max-width:640px){.site-head .home-link{position:fixed;top:21px;right:20px;margin:0}}
+
+/* ======= first view: "How do you want to begin?" ======= */
+#view-choose{display:flex;flex-direction:column;justify-content:center;min-height:calc(100vh - 220px)}
+#view-choose:has(.panel.show){justify-content:flex-start}
+#view-choose .question{font-size:40px;margin-bottom:10px}
+#view-choose .sub{font-size:17px;color:var(--ink-soft);margin-bottom:34px;max-width:680px}
+#view-choose .branches{max-width:none;gap:22px;margin:0 0 36px}
+#view-choose .branch{padding:22px 22px 24px;gap:12px;min-height:0;border-radius:16px}
+#view-choose .branch .icon{position:absolute;top:34px;left:34px;width:30px;height:30px;padding:6px;background:#fff;border:1px solid var(--line-soft);border-radius:9px;z-index:1}
+#view-choose .branch h3{font-size:24px;margin-top:6px}
+#view-choose .branch p{font-size:15px}
+#view-choose .branch .more{margin-top:8px;align-self:flex-start;font-size:14px;color:var(--ink);padding:8px 16px;border:1px solid var(--ink);border-radius:999px;transition:background .25s}
+#view-choose .branch:hover .more{background:var(--mark)}
+#view-choose .branch:hover{transform:translateY(-4px)}
+/* chosen card: ink outline + tick; the other card steps back */
+#view-choose .branch.active{background:#fff;box-shadow:0 0 0 1px var(--ink),var(--shadow)}
+#view-choose .branch.active .more{background:var(--ink);color:#fff}
+#view-choose .branch.active .more::after{content:"✓"}
+#view-choose .branches:has(.branch.active) .branch:not(.active){opacity:.6}
+#view-choose .branches:has(.branch.active) .branch:not(.active):hover{opacity:1}
+/* preview strip at the top of each card */
+#view-choose .fig{display:flex;align-items:center;justify-content:center;height:150px;padding:18px 22px;border-radius:11px;background:var(--bg);border:1px solid var(--line-soft);overflow:hidden;transition:background .25s}
+#view-choose .branch:hover .fig,#view-choose .branch.active .fig{background:var(--paper)}
+.fig-chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:320px}
+.fc{font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink-soft);opacity:0;animation:fig-pop .4s ease-out forwards,chip-cycle 8s steps(1) infinite}
+.fc:nth-child(1){animation-delay:.2s,1.2s}
+.fc:nth-child(2){animation-delay:.35s,3.2s}
+.fc:nth-child(3){animation-delay:.5s,5.2s}
+.fc:nth-child(4){animation-delay:.65s,7.2s}
+@keyframes chip-cycle{0%{background:var(--ink);color:#fff;border-color:var(--ink)}25%,100%{background:#fff;color:var(--ink-soft);border-color:var(--line)}}
+.fig-convo{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px}
+.fb{display:block;padding:11px 14px;opacity:0;animation:fig-pop .45s ease-out forwards}
+.fb.u{background:var(--ink);align-self:flex-end;width:72%;border-radius:12px 12px 4px 12px;animation-delay:.25s}
+.fb.u .bar{background:rgba(255,255,255,.55)}
+.fb.a{background:#fff;border:1px solid var(--line);align-self:flex-start;width:86%;border-radius:4px 12px 12px 12px;animation-delay:.6s}
+.fig .bar{display:block;height:7px;border-radius:4px;background:var(--line)}
+.fig .bar+.bar{margin-top:7px}
+.fig .bar.short{width:55%}
+.fig .bar.hit{position:relative}
+.fig .bar.hit::after{content:"";position:absolute;left:-4px;top:-5px;bottom:-5px;width:0;border-radius:2px;background:var(--mark);mix-blend-mode:multiply;animation:fig-sweep .7s ease-out 1.3s forwards}
+.branch:hover .fig .bar.hit::after{animation:fig-sweep .7s ease-out forwards}
+@keyframes fig-pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fig-sweep{from{width:0}to{width:calc(100% + 8px)}}
+@media (prefers-reduced-motion:reduce){.fc,.fb{opacity:1;animation:none}.fig .bar.hit::after{animation:none;width:calc(100% + 8px)}}
+@media (max-width:720px){
+  #view-choose{min-height:0;justify-content:flex-start;padding-top:12px}
+  #view-choose .question{font-size:30px}
+  #view-choose .sub{font-size:15px;margin-bottom:24px}
+  #view-choose .branches{gap:14px}
+  #view-choose .fig{height:auto;min-height:120px;padding:16px}
+  #view-choose .branch .icon{display:none}
+  .fc{font-size:11px;padding:5px 10px}
+}
 </style>
 </head>
 <body>
@@ -280,25 +333,11 @@ details.extra .fields{margin-top:16px}
 
   <header class="site-head">
     <a href="#" class="logo" aria-label="Nambike">nambi<span class="hl">ke</span></a>
-    <a class="home-link" href="nambike_hub.html">← Back to home</a>
+    <a class="home-link" href="nambike_intro_v6.html">← Back to intro</a>
   </header>
 
   <!-- ============ VIEW 1: CHOOSE (unchanged) ============ -->
   <div class="view" id="view-choose">
-
-  <!-- Kiran intro -->
-  <div class="kiran-row">
-    <div class="kiran" aria-hidden="true">
-      <svg viewBox="0 0 52 52" fill="none" stroke="var(--kiran)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="26" cy="19" r="8"/>
-        <path d="M10 46 C10 36, 18 32, 26 32 C34 32, 42 36, 42 46"/>
-        <circle cx="26" cy="19" r="8" fill="var(--kiran)" opacity=".06"/>
-      </svg>
-    </div>
-    <div class="bubble">
-      Pick one way to start. You can mix the others in later — for now, just one.
-    </div>
-  </div>
 
   <!-- The question -->
   <h1 class="question">How do you want to <em>begin</em>?</h1>
@@ -316,6 +355,14 @@ details.extra .fields{margin-top:16px}
           <circle cx="16" cy="13" r=".8" fill="var(--ink)"/>
         </svg>
       </div>
+      <span class="fig" aria-hidden="true">
+        <span class="fig-chips">
+          <span class="fc">School, college and learning</span>
+          <span class="fc">Family, marriage and relationships</span>
+          <span class="fc">Healthcare and well-being</span>
+          <span class="fc">Festivals, rituals and religious life</span>
+        </span>
+      </span>
       <h3>A situation</h3>
       <p>A setting or moment from everyday life — school, a workplace, a family gathering, a conversation online.</p>
       <div class="more">Start here</div>
@@ -329,6 +376,12 @@ details.extra .fields{margin-top:16px}
           <circle cx="20" cy="26" r=".8" fill="var(--ink)"/>
         </svg>
       </div>
+      <span class="fig" aria-hidden="true">
+        <span class="fig-convo">
+          <span class="fb u"><span class="bar"></span><span class="bar short"></span></span>
+          <span class="fb a"><span class="bar"></span><span class="bar hit"></span><span class="bar short"></span></span>
+        </span>
+      </span>
       <h3>A concern</h3>
       <p>Something you suspect the AI might get wrong about a group of people — an assumption, a stereotype, an unfair call.</p>
       <div class="more">Start here</div>
