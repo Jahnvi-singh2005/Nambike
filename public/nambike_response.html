@@ -135,6 +135,11 @@ textarea:focus{outline:none;border-color:var(--ink)}
   .sheet,.sheet.slim{width:100vw}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* The logo is pinned top-left, so the top bar always starts to the right of it.
+   Without this, opening the side panel narrows the page and the bar slides under the logo. */
+.top{max-width:none;margin:0;padding-left:232px;padding-right:36px}
+@media (max-width:900px){.top{padding-left:200px;padding-right:18px}}
+@media (max-width:640px){.top{padding:16px 18px 10px 168px;row-gap:6px}}
 </style>
 </head>
 <body>
