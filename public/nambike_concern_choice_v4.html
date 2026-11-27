@@ -268,6 +268,8 @@ details.extra .fields{margin-top:16px}
 /* "Back to home" pinned top-right on the same bar, balancing the logo */
 .site-head .home-link{position:fixed;top:29px;right:36px;left:auto;transform:none;z-index:20;margin:0;display:inline}
 @media (max-width:640px){.site-head .home-link{position:fixed;top:21px;right:20px;margin:0}}
+.site-head .end-link{right:190px}
+@media (max-width:640px){.site-head .end-link{top:46px;right:20px}}
 
 /* ======= first view: "How do you want to begin?" ======= */
 #view-choose{display:flex;flex-direction:column;justify-content:center;min-height:calc(100vh - 220px)}
@@ -335,6 +337,7 @@ details.extra .fields{margin-top:16px}
   <header class="site-head">
     <a href="#" class="logo" aria-label="Nambike">nambi<span class="hl">ke</span></a>
     <a class="home-link" href="nambike_intro_v6.html">← Back to intro</a>
+    <a class="home-link end-link" href="nambike_debrief.html" id="endSession">End session</a>
   </header>
 
   <!-- ============ VIEW 1: CHOOSE (unchanged) ============ -->
@@ -1328,9 +1331,19 @@ function record(){
 }
 $('d-back').onclick=()=>{show('view-base',5);renderBase();};
 $('d-send').onclick=()=>{
-  console.log('Probe record',record());
-  say($('d-kiran'),"Sent. The next screen shows the AI's reply next to your fair answer.");
+  const rec=record();
+  console.log('Probe record',rec);
   $('d-send').disabled=true;
+  let sid=null;try{sid=sessionStorage.getItem('nambikeSessionId');}catch(e){}
+  if(!sid){sid='S'+Math.random().toString(36).slice(2,7).toUpperCase();try{sessionStorage.setItem('nambikeSessionId',sid);}catch(e){}}
+  try{
+    localStorage.setItem('nambike_probe_record',JSON.stringify(rec));
+    localStorage.setItem('nambike_response_ctx',JSON.stringify({
+      concern:{label:markedWords()||B.whole.trim()||'Your concern',fields:{branch:rec.concern.branch,task:rec.task,fairAnswer:rec.fairAnswer}},
+      prompt:B.text,sessionId:sid,chatId:'chat-'+Date.now().toString(36)
+    }));
+  }catch(e){}
+  location.href='nambike_response.html';
 };
 $('d-new').onclick=()=>{Object.assign(B,{path:null,tpl:{id:null,vals:{},shown:4,list:[]},build:{task:null,f:{},extra:{},tone:null,edited:false,draft:''},own:'',text:'',task:null,marks:new Set(),markedFor:'',whole:'',pii:false,base:[],guess:''});show('view-choose',1);};
 
@@ -1369,5 +1382,11 @@ window.nambikeBuild=function(state,picked){
 })();
 </script>
 
+<script>
+document.getElementById('endSession').addEventListener('click', function (e) {
+  if (!confirm('End the session? You will go to the last questions.')) { e.preventDefault(); return; }
+  try { var o = JSON.parse(localStorage.getItem('nambike_debrief_ctx')) || {}; o.finish = new Date().toISOString(); localStorage.setItem('nambike_debrief_ctx', JSON.stringify(o)); } catch (e) {}
+});
+</script>
 </body>
 </html>

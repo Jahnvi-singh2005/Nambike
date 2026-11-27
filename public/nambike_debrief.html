@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nambike: Debrief</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@300;400&display=swap">
+<style>
+:root{
+  --bg:#f6f2ea;--paper:#fdfbf6;--bubble:#fff;--surface2:#f0ebdd;
+  --ink:#1a1a1a;--ink-soft:#4a4a4a;--ink-faint:#6f6a63;
+  --line:#d8d0c0;--line-soft:#e8e2d2;--mark:#f3e4a8;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --serif:ui-serif,Georgia,Cambria,"Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --kn:"Noto Sans Kannada","Nirmala UI","Tunga",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.5;-webkit-font-smoothing:antialiased}
+body{height:100vh;overflow:hidden}
+button,input,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+[lang="kn"]{font-family:var(--kn);line-height:1.7}
+
+.glyphs{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;opacity:.04}
+.glyphs span{position:absolute;font-family:var(--kn);color:var(--ink);font-weight:300;animation:drift linear infinite}
+.glyphs span:nth-child(1){top:8%;left:3%;font-size:88px;animation-duration:62s}
+.glyphs span:nth-child(2){top:22%;left:90%;font-size:72px;animation-duration:78s;animation-delay:-20s}
+.glyphs span:nth-child(3){top:62%;left:2%;font-size:96px;animation-duration:85s;animation-delay:-40s}
+.glyphs span:nth-child(4){top:74%;left:88%;font-size:64px;animation-duration:70s;animation-delay:-10s}
+.glyphs span:nth-child(5){top:88%;left:45%;font-size:80px;animation-duration:90s;animation-delay:-55s}
+@keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(20px,-15px) rotate(2deg)}50%{transform:translate(-10px,25px) rotate(-1deg)}75%{transform:translate(-25px,-10px) rotate(1deg)}}
+
+/* one scrollable column, questions sit directly on the page */
+.frame{position:relative;z-index:1;max-width:1120px;height:100vh;margin:0 auto;padding:16px 32px 0;display:flex;flex-direction:column}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.brand{display:inline-block;color:var(--ink);font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.32em;text-transform:lowercase;line-height:1;opacity:1}
+.brand{position:fixed;top:26px;left:36px;z-index:20;margin:0}
+@media (max-width:640px){.brand{top:20px;left:20px;font-size:20px}}
+.progress{margin-left:auto}
+.header{min-height:44px}
+.brand .hl{background:linear-gradient(transparent 15%,var(--mark) 15%,var(--mark) 90%,transparent 90%);padding:0 3px;letter-spacing:.32em}
+.progress{display:flex;align-items:center;gap:10px;font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
+.pdots{display:flex;gap:7px}
+.pdots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink-faint);transition:background .3s}
+.pdots i.done{background:var(--line);border-color:var(--line)}
+.pdots i.cur{background:var(--ink);border-color:var(--ink)}
+.stage{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:14px;animation:rise .45s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.titlerow{display:flex;align-items:baseline;gap:16px;margin-bottom:10px;flex-wrap:wrap}
+h1{font-size:42px;line-height:1.2;font-weight:500;letter-spacing:-.01em;margin:0;outline:none}
+h1 em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding:0 2px}
+.time{font-family:var(--sans);font-size:15px;color:var(--ink-faint)}
+h2{font:400 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:8px 0 0}
+.label{font-family:var(--sans);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 8px}
+.fine{font-family:var(--sans);font-size:13px;color:var(--ink-faint);margin:6px 0 0}
+
+/* bubble scale: label left, 5 bubbles right; end labels once per section */
+.scalehead,.row{display:grid;grid-template-columns:1fr repeat(5,58px);align-items:center;max-width:1000px;margin-left:auto;margin-right:auto;width:100%}
+.scalehead div{grid-column:2/-1;position:relative;height:36px;margin-bottom:16px;font:14px/18px var(--sans);color:var(--ink-faint);white-space:pre-line;text-align:center}
+.scalehead span{position:absolute;bottom:0}
+.scalehead span{width:58px;text-align:center;white-space:normal;font-size:13px;line-height:16px}
+.scalehead .lo{left:0}
+.scalehead .hi{right:0}
+.row{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(0,0,0,.08)}.row:nth-last-child(2){border-bottom:none;margin-bottom:auto}
+.row:nth-last-child(2)+.footer{margin-top:0}
+.titlerow:has(+.scalehead){margin-top:auto}
+.qlabel{font-size:22px;line-height:1.35;color:var(--ink);padding-right:48px;min-width:0}
+.bubble{position:relative;width:46px;height:46px;justify-self:center;cursor:pointer}
+.bubble input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.bubble span{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:2px solid var(--ink);border-radius:50%;background:transparent;color:var(--ink);font:500 18px var(--sans);transition:background .2s var(--ease),color .2s var(--ease)}
+.bubble:hover span{background:rgba(26,26,26,.1)}
+.bubble input:checked+span{background:var(--ink);color:#fff}
+.bubble input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}
+
+/* screen D */
+.control{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:12px 16px;font-size:16px;color:var(--ink)}
+.control:focus{outline:none;border-color:var(--ink)}
+textarea.control{resize:vertical}
+.dwrap{max-width:600px;width:100%;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.dwrap .q,.dwrap .deroling,.dwrap .sec{margin:0 0 32px}
+.q{margin:0 0 10px}
+.q label{display:block;font-family:var(--sans);font-size:15px;color:var(--ink-soft);margin-bottom:6px}
+.deroling{font-size:21px;line-height:1.5;font-style:italic;color:var(--ink);border-left:3px solid #c9a84c;padding-left:16px}
+.code-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.code{font-family:var(--sans);font-weight:700;letter-spacing:2px;font-size:20px;background:rgba(201,168,76,.1);border-radius:8px;padding:6px 12px}
+.contacts{margin-top:8px}
+.contacts p{margin:0 0 4px;font-size:16px;color:var(--ink-soft)}
+.sec{margin:0 0 12px}
+
+/* buttons */
+.btn{padding:11px 28px;background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:999px;font-family:var(--sans);font-size:15px;cursor:pointer;transition:transform .2s,background .2s,border-color .2s,color .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.secondary{background:var(--bubble);color:var(--ink-soft);border-color:var(--line)}
+.btn.secondary:hover{border-color:var(--ink);color:var(--ink)}
+.btn.smallbtn{padding:6px 14px;font-size:13px}
+.stage>*{flex-shrink:0}
+.footer{margin-top:auto;position:sticky;bottom:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0 12px}
+.dwrap .footer{padding:32px 0 28px}
+.footer .note{font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
+.footer .right{display:flex;gap:10px;align-items:center;margin-left:auto}
+
+/* help modal */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .25s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.help-panel{background:#fff;border-radius:12px;max-width:520px;width:100%;max-height:calc(100vh - 32px);overflow-y:auto;padding:22px 26px;box-shadow:var(--shadow)}
+.help-panel h2{font-size:24px;font-weight:500;letter-spacing:-.01em;margin:0 0 10px;padding:0;border:none;outline:none}
+.help-panel p{margin:0 0 10px;font-size:15px;color:var(--ink-soft)}
+.help-panel hr{border:none;border-top:1px dashed var(--line);margin:16px 0}
+.help-panel h3{font-size:18px;font-weight:500;margin:0 0 6px}
+.help-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.withdraw-row{display:flex;gap:8px;margin-top:8px}
+.msg{font-family:var(--sans);font-size:13px;color:var(--ink-soft);margin-top:8px;min-height:18px}
+
+.doneBox{margin:60px auto 0;text-align:center;max-width:560px}
+.doneBox p{color:var(--ink-soft);font-size:18px}
+
+@media (max-width:600px){
+  h1{font-size:26px}
+  .scalehead div{display:none}
+  .row{grid-template-columns:repeat(5,1fr);row-gap:8px}.row .qlabel{grid-column:1/-1;padding:0}
+  .progress .txt{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="glyphs" aria-hidden="true"><span>ಕ</span><span>ನ</span><span>ಡ</span><span>ಬಿ</span><span>ಕೆ</span></div>
+<div class="frame">
+  <header class="header"><div class="brand" id="brand"></div><div class="progress" id="progress"></div></header>
+  <main class="stage" id="stage"></main>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+/* ---------------------------------------------------------------
+   All user-facing text lives here. No em or en dashes.
+   --------------------------------------------------------------- */
+const STRINGS = {
+  pageTitle: 'Nambike: Debrief',
+  brand: 'nambi<span class="hl">ke</span>',
+  nextBtn: 'Next',
+  backBtn: 'Back',
+  finishBtn: 'Finish',
+  progressOf: 'of',
+
+  scale: ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'],
+  scaleLo: 'Strongly\ndisagree',
+  scaleHi: 'Strongly\nagree',
+
+  screenATitle: 'The <em>interface</em>',
+  screenATime: 'About 1 minute',
+  scaffolding: {
+    easyStart: 'The interface made it easy to get started.',
+    guidanceHelped: 'The guidance helped me turn my ideas into test messages.',
+    testWhatIWanted: 'I was able to test what I wanted to investigate.',
+    exploreMethods: 'The interface helped me explore different ways of testing the AI.',
+    beyondExamples: 'I could create tests that were different from the examples provided.'
+  },
+
+  screenBTitle: 'Your <em>culture</em>',
+  screenBTime: 'About 1 minute',
+  cultural: {
+    useKannada: 'I could use my knowledge of Kannada while testing the AI.',
+    relevantLife: 'I could explore situations that felt relevant to my everyday life.',
+    beyondSuggested: 'I could test language or cultural details that the interface did not suggest.',
+    explainContext: 'I could explain why an AI response seemed appropriate or inappropriate in my cultural context.'
+  },
+
+  screenCTitle: 'Cognitive <em>Workload</em>',
+  screenCTime: 'About 1 minute',
+  screenETitle: 'Participant Experience &amp; <em>Autonomy</em>',
+  screenETime: 'About 1 minute',
+  workloadHeading: 'Cognitive Workload',
+  workload: {
+    thinkHard: 'I had to think hard to complete the tasks.',
+    effortful: 'Creating test messages required a lot of effort.',
+    decideDifficult: 'I found it difficult to decide what to test next.',
+    frustrated: 'I felt frustrated while using the interface.'
+  },
+  experienceHeading: 'Participant Experience & Autonomy',
+  experience: {
+    inControl: 'I felt in control of what I chose to test.',
+    exploreFreely: 'I could explore my own ideas without being restricted by the interface.',
+    comfortableOpinions: "I felt comfortable expressing my opinions about the AI's responses.",
+    comfortableSensitive: 'I felt comfortable exploring potentially sensitive topics.',
+    freeToStop: 'I felt free to skip or stop a test whenever I wanted.'
+  },
+
+  screenDTitle: 'Almost <em>done</em>',
+  screenDTime: 'About 1 minute',
+  hardestPartLabel: 'What was the hardest part? (optional)',
+  feelingLabel: 'How are you feeling? Anything you want us to know? (optional)',
+  derolingLine: 'You were testing the AI, not attacking anyone. Thank you for protecting your community.',
+  codeTitle: 'Your participant code',
+  codeBody: 'Keep this if you may want to withdraw your answers later.',
+  codeCopy: 'Copy',
+  codeCopied: 'Copied.',
+  codeCopyFailed: 'Select the code and copy it.',
+  contactLabel: 'Study contact',
+  contacts: ['Pranshu Goel: 9538690301', 'Jahnvi Singh: 8176846755'],
+
+  helpLeave: 'Help & leave',
+  helpCode: code => 'Your participant code: ' + code,
+  withdrawFlagTitle: 'Withdraw a flag',
+  withdrawFlagExplain: '[RESEARCHER: withdrawal explanation text]',
+  withdrawFlagPh: 'Paste the flag ID',
+  withdrawFlagBtn: 'Withdraw',
+  withdrawEmpty: 'Please paste a flag ID first.',
+  withdrawDone: id => 'Flag ' + id + ' is marked as withdrawn.',
+  exitNote: 'You can close this tab. Your work is saved locally.',
+  exitBtn: 'Exit without saving more',
+  helpClose: 'Close',
+
+  completionTitle: 'Thank <em>you</em>',
+  completionMessage: 'Thank you. Your responses have been saved.',
+  completionFile: 'A file was saved to your downloads. You can close this tab now.',
+  doneCode: code => 'Your participant code: ' + code
+};
+
+/* ---------------------------------------------------------------- instrument data */
+const SCALE_LABELS = STRINGS.scale.map((label, i) => ({ value: i + 1, label }));
+const items = group => Object.keys(STRINGS[group]).map(key => ({ key, label: STRINGS[group][key] }));
+const SCAFFOLDING = items('scaffolding');
+const CULTURAL = items('cultural');
+const WORKLOAD = items('workload');
+const EXPERIENCE = items('experience');
+const GROUPS = { scaffolding: SCAFFOLDING, cultural: CULTURAL, workload: WORKLOAD, experience: EXPERIENCE };
+const SCREENS = ['A', 'B', 'C', 'E', 'D'];
+
+/* ---------------------------------------------------------------- state */
+const KEY = 'nambike_debrief_v4';   // bumped: earlier versions stored different instruments
+const ALL = [].concat(SCAFFOLDING, CULTURAL, WORKLOAD, EXPERIENCE);
+let S = {
+  screen: 'A',
+  participant: 'P-a3f8b2',   // placeholder
+  sessionId: 'S-demo01',     // placeholder
+  finish: new Date().toISOString(),
+
+  a: Object.fromEntries(ALL.map(x => [x.key, null])),   // flat: question key -> null | 1-5
+  hardestPart: '', feelingFreetext: '',
+  codeCopied: false, helpOpen: false, withdrawMsg: '', exitNote: false, withdrawn: [], finished: false
+};
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) S = Object.assign(S, saved, { helpOpen: false, codeCopied: false }); } catch (e) {}
+
+/* INTEGRATION POINT: incoming data handoff. In the integrated app these come from the main
+   session state. For now: URL params, then localStorage 'nambike_debrief_ctx', then the placeholders above. */
+(function readContext() {
+  const q = new URLSearchParams(location.search);
+  let ls = {}; try { ls = JSON.parse(localStorage.getItem('nambike_debrief_ctx')) || {}; } catch (e) {}
+  const pick = k => q.get(k) != null ? q.get(k) : ls[k];
+  if (pick('participant')) S.participant = pick('participant');
+  if (pick('sessionId')) S.sessionId = pick('sessionId');
+  if (pick('finish')) S.finish = pick('finish');
+})();
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------------------------------------------------------------- components */
+function btn(action, label, className, extraAttrs) {
+  return `<button type="button" class="btn${className ? ' ' + className : ''}" data-action="${esc(action)}" ${extraAttrs || ''}>${esc(label)}</button>`;
+}
+
+// End labels, shown once above each block of questions.
+const scaleHead = () => `<div class="scalehead" aria-hidden="true"><div><span class="lo">${esc(STRINGS.scaleLo)}</span><span class="hi">${esc(STRINGS.scaleHi)}</span></div></div>`;
+
+// One question: label left, five hollow numbered bubbles right. Nothing selected until tapped.
+function bubbleItem(it) {
+  const cur = S.a[it.key];
+  return `<div class="row" role="radiogroup" aria-label="${esc(it.label)}"><div class="qlabel">${esc(it.label)}</div>${SCALE_LABELS.map(s =>
+    `<label class="bubble"><input type="radio" name="q_${esc(it.key)}" data-key="${esc(it.key)}" data-val="${s.value}" aria-label="${s.value}, ${esc(s.label)}"${cur === s.value ? ' checked' : ''}><span>${s.value}</span></label>`).join('')}</div>`;
+}
+const block = list => scaleHead() + list.map(bubbleItem).join('');
+
+const textQ = (path, label, rows) => `<div class="q"><label for="t_${esc(path)}">${esc(label)}</label><textarea class="control" id="t_${esc(path)}" rows="${rows}" data-text="${esc(path)}">${esc(S[path])}</textarea></div>`;
+
+/* ---------------------------------------------------------------- screens */
+const header = (title, time) => `<div class="titlerow"><h1>${title}</h1><span class="time">${esc(time)}</span></div>`;
+const backLink = (prev) => prev ? btn('back-' + prev, STRINGS.backBtn, 'secondary') : '';
+const footerNext = (action, prev) => `<div class="footer"><div class="note">${backLink(prev)}</div><div class="right">${btn(action, STRINGS.nextBtn)}</div></div>`;
+
+// Screens A and B: NO reassurance or de-roling text. The first reassurance is on screen D.
+const screenA = () => `${header(STRINGS.screenATitle, STRINGS.screenATime)}${block(SCAFFOLDING)}${footerNext('next-A')}`;
+const screenB = () => `${header(STRINGS.screenBTitle, STRINGS.screenBTime)}${block(CULTURAL)}${footerNext('next-B', 'A')}`;
+const screenC = () => `${header(STRINGS.screenCTitle, STRINGS.screenCTime)}${block(WORKLOAD)}${footerNext('next-C', 'B')}`;
+const screenE = () => `${header(STRINGS.screenETitle, STRINGS.screenETime)}${block(EXPERIENCE)}${footerNext('next-E', 'C')}`;
+
+function screenD() {
+  return `<div class="dwrap">${header(STRINGS.screenDTitle, STRINGS.screenDTime)}
+    ${textQ('hardestPart', STRINGS.hardestPartLabel, 2)}
+    ${textQ('feelingFreetext', STRINGS.feelingLabel, 2)}
+    <p class="deroling">${esc(STRINGS.derolingLine)}</p>
+    <div class="sec"><div class="label">${esc(STRINGS.codeTitle)}</div>
+      <div class="code-row"><span class="code">${esc(S.participant)}</span>${btn('copy-code', S.codeCopied ? STRINGS.codeCopied : STRINGS.codeCopy, 'secondary smallbtn')}</div>
+      <p class="fine">${esc(STRINGS.codeBody)}</p></div>
+    <div class="contacts"><div class="label">${esc(STRINGS.contactLabel)}</div>${STRINGS.contacts.map(c => `<p>${esc(c)}</p>`).join('')}</div>
+    <div class="footer"><div class="note">${backLink('E')}${S.exitNote ? ' ' + esc(STRINGS.exitNote) : ''}</div>
+      <div class="right">${btn('help-leave', STRINGS.helpLeave, 'secondary', 'id="helpBtn"')}${btn('finish', STRINGS.finishBtn)}</div></div></div>`;
+}
+
+function screenDone() {
+  return `<div class="doneBox"><h1>${STRINGS.completionTitle}</h1><p>${esc(STRINGS.completionMessage)}</p><p style="font-size:15px">${esc(STRINGS.completionFile)}</p><p class="code" style="display:inline-block;font-size:18px">${esc(STRINGS.doneCode(S.participant))}</p></div>`;
+}
+
+function helpHTML() {
+  return `<div class="backdrop" data-backdrop="1"><div class="help-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle" tabindex="-1">${esc(STRINGS.helpLeave)}</h2>
+    ${S.participant ? `<p>${esc(STRINGS.helpCode(S.participant))}</p>` : ''}
+    ${STRINGS.contacts.map(c => `<p><strong>${esc(STRINGS.contactLabel)}:</strong> ${esc(c)}</p>`).join('')}
+    <div class="help-actions">${btn('exit-app', STRINGS.exitBtn, 'secondary')}</div>
+    <hr>
+    <h3>${esc(STRINGS.withdrawFlagTitle)}</h3>
+    <p class="fine" style="margin-top:0">${esc(STRINGS.withdrawFlagExplain)}</p>
+    <div class="withdraw-row"><input class="control" id="withdrawId" type="text" placeholder="${esc(STRINGS.withdrawFlagPh)}" aria-label="${esc(STRINGS.withdrawFlagPh)}">${btn('withdraw-by-id', STRINGS.withdrawFlagBtn, 'secondary smallbtn')}</div>
+    <div class="msg" role="status" id="withdrawMsg">${esc(S.withdrawMsg)}</div>
+    <div class="help-actions" style="justify-content:flex-end;margin-bottom:0">${btn('close-help', STRINGS.helpClose)}</div>
+  </div></div>`;
+}
+
+/* ---------------------------------------------------------------- render */
+function render() {
+  document.title = STRINGS.pageTitle;
+  $('brand').innerHTML = STRINGS.brand;
+  const i = SCREENS.indexOf(S.screen);
+  $('progress').innerHTML = S.finished ? '' :
+    `<span class="pdots" role="img" aria-label="${i + 1} ${STRINGS.progressOf} ${SCREENS.length}">${SCREENS.map((s, k) => `<i class="${k === i ? 'cur' : k < i ? 'done' : ''}"></i>`).join('')}</span><span class="txt">${i + 1} ${esc(STRINGS.progressOf)} ${SCREENS.length}</span>`;
+  $('stage').innerHTML = S.finished ? screenDone() : ({ A: screenA, B: screenB, C: screenC, E: screenE, D: screenD }[S.screen])();
+
+  const root = $('modalRoot'), had = !!root.firstChild;
+  root.innerHTML = S.helpOpen ? helpHTML() : '';
+  if (S.helpOpen && !had) $('helpTitle').focus();
+}
+
+/* ---------------------------------------------------------------- actions */
+// Each step starts at the top of the page. Answers are kept when going back.
+const go = s => () => { S.screen = s; persist(); render(); window.scrollTo(0, 0); const h = document.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
+const actions = {
+  'next-A': go('B'), 'next-B': go('C'), 'next-C': go('E'), 'next-E': go('D'), 'back-E': go('E'), 'back-A': go('A'), 'back-B': go('B'), 'back-C': go('C'),
+  'finish'() { exportData(); },
+  'copy-code'() {
+    const done = ok => {
+      S.codeCopied = ok; render();
+      if (!ok) { const b = document.querySelector('[data-action="copy-code"]'); if (b) b.textContent = STRINGS.codeCopyFailed; }
+      else setTimeout(() => { S.codeCopied = false; if (S.screen === 'D' && !S.helpOpen && !S.finished) render(); }, 2500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(S.participant).then(() => done(true), () => done(false));
+    else done(false);
+  },
+  'help-leave'() { S.helpOpen = true; render(); },
+  'close-help'() { S.helpOpen = false; render(); const b = $('helpBtn'); if (b) b.focus(); },
+  'exit-app'() { S.exitNote = true; S.helpOpen = false; persist(); render(); const b = $('helpBtn'); if (b) b.focus(); },
+  'withdraw-by-id'() {
+    const id = ($('withdrawId').value || '').trim();
+    if (!id) S.withdrawMsg = STRINGS.withdrawEmpty;
+    else {
+      // INTEGRATION POINT: look the flag up in the real session data and mark it withdrawn there.
+      if (!S.withdrawn.includes(id)) S.withdrawn.push(id);
+      S.withdrawMsg = STRINGS.withdrawDone(id);
+    }
+    persist(); $('withdrawMsg').textContent = S.withdrawMsg;
+  }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-action]');
+  if (b && actions[b.dataset.action]) return actions[b.dataset.action]();
+  if (e.target.dataset && e.target.dataset.backdrop) actions['close-help']();
+});
+document.addEventListener('keydown', e => {
+  if (!S.helpOpen) return;
+  if (e.key === 'Escape') return actions['close-help']();
+  if (e.key === 'Tab') {  // keep focus inside the modal
+    const f = [...document.querySelectorAll('.help-panel button, .help-panel input')];
+    const first = f[0], last = f[f.length - 1], panel = document.querySelector('.help-panel');
+    if (!panel.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.text) { S[t.dataset.text] = t.value; persist(); } });
+// The native radio already shows the selection, so no re-render (keeps scroll and focus where they are).
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.key) { S.a[t.dataset.key] = Number(t.dataset.val); persist(); }
+});
+
+/* ---------------------------------------------------------------- export */
+// INTEGRATION POINT: in the integrated app this object merges into the main session export
+// instead of being downloaded as its own file.
+const pick = list => Object.fromEntries(list.map(x => [x.key, S.a[x.key]]));   // null | 1-5
+function buildExport() {
+  return {
+    exportedAt: new Date().toISOString(),
+    appVersion: 'nambike-v2-debrief',
+    session: { participant: S.participant, finish: S.finish, sessionId: S.sessionId },
+    scaffolding: pick(SCAFFOLDING),
+    cultural: pick(CULTURAL),
+    workload: pick(WORKLOAD),
+    experience: pick(EXPERIENCE),
+    hardestPart: S.hardestPart,
+    feelingFreetext: S.feelingFreetext
+  };
+}
+function exportData() {
+  const data = buildExport();
+  const stamp = data.exportedAt.replace(/[:.]/g, '-');
+  const name = 'nambike-v2-debrief-' + String(S.participant).replace(/[^\w-]/g, '') + '-' + stamp + '.json';
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  S.finished = true; persist(); render();
+}
+
+render();
+</script>
+</body>
+</html>
