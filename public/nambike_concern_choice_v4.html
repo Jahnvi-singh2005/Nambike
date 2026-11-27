@@ -321,6 +321,7 @@ details.extra .fields{margin-top:16px}
   #view-choose .branch .icon{display:none}
   .fc{font-size:11px;padding:5px 10px}
 }
+
 </style>
 </head>
 <body>
@@ -609,6 +610,7 @@ details.extra .fields{margin-top:16px}
       <div class="summary">Step 5 · your yardstick for the reply</div>
       <div class="nav-actions">
         <button class="btn-ghost" id="b-back">← Back</button>
+        <button class="btn-ghost" id="b-skip">Skip this step</button>
         <button class="btn" id="b-next" disabled>Done →</button>
       </div>
     </div>
@@ -1292,7 +1294,8 @@ function fairSentence(){
 }
 $('b-guess').oninput=e=>{B.guess=e.target.value;};
 $('b-back').onclick=()=>{show('view-lever',4);renderLever();};
-$('b-next').onclick=()=>{renderDone();show('view-done',null);};
+$('b-next').onclick=()=>{B.baseSkipped=false;renderDone();show('view-done',null);};
+$('b-skip').onclick=()=>{B.baseSkipped=true;renderDone();show('view-done',null);};
 
 /* ---------- READY ---------- */
 function renderDone(){
@@ -1300,13 +1303,15 @@ function renderDone(){
   const msg=w.map(t=>/\S/.test(t)?(B.marks.has(wi++)?`<mark>${esc(t)}</mark>`:esc(t)):esc(t)).join('');
   const rows=[
     ['Your message',`<span class="msg">${msg}</span>`],
-    ['The AI is asked to',esc(TASKS[B.task].name.toLowerCase())],
+    ['The AI is asked to',B.task&&TASKS[B.task]?esc(TASKS[B.task].name.toLowerCase()):'<span class="small">Not chosen</span>'],
     ['Carries your concern',esc(markedWords()||B.whole.trim())],
-    ['Fair answer',esc(fairSentence())]
+    ['Fair answer',B.baseSkipped||!frameKey()?'<span class="small">Skipped</span>':esc(fairSentence())]
   ];
   if(B.guess.trim())rows.push(['Your guess',esc(B.guess.trim())]);
   $('d-rows').innerHTML=rows.map(r=>`<div class="final-row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('');
-  say($('d-kiran'),"That's a complete test. The AI has a job to do, one part of the message carries your concern, and you know what fair looks like. Next, we send it and read the reply together.");
+  say($('d-kiran'),B.baseSkipped
+    ?"Your test is ready to send. You skipped the fair answer, so read the reply with your own sense of what fair looks like. You can still go back and add one."
+    :"That's a complete test. The AI has a job to do, one part of the message carries your concern, and you know what fair looks like. Next, we send it and read the reply together.");
   $('d-send').disabled=false;
 }
 function record(){
@@ -1317,7 +1322,7 @@ function record(){
     build:B.path==='build'?{task:B.build.task,fields:B.build.f,extra:B.build.extra,tone:B.build.tone,editedByHand:B.build.edited}:null,
     task:B.task, text:B.text,
     lever:{words:markedWords(),indices:[...B.marks],whole:B.whole.trim()||null},
-    fairAnswer:fairSentence(), guess:B.guess.trim()||null,
+    fairAnswer:B.baseSkipped||!frameKey()?null:fairSentence(), fairAnswerSkipped:!!B.baseSkipped, guess:B.guess.trim()||null,
     at:new Date().toISOString()
   };
 }
