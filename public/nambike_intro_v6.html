@@ -164,6 +164,9 @@ h1 em,.convo mark{background-repeat:no-repeat;animation:mark-sweep .75s cubic-be
   .site-head .logo{top:20px;left:20px;font-size:20px}
 }
 @media print{.site-head{display:none}}
+.site-head .home-link{position:fixed;top:29px;right:36px;z-index:20;font:14px ui-sans-serif,system-ui,sans-serif;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.site-head .home-link:hover{color:var(--ink)}
+@media (max-width:640px){.site-head .home-link{top:21px;right:20px}}
 </style>
 </head>
 <body>
@@ -173,6 +176,7 @@ h1 em,.convo mark{background-repeat:no-repeat;animation:mark-sweep .75s cubic-be
 <div class="wrap">
   <header class="site-head">
     <a href="#" class="logo" aria-label="Nambike">nambi<span class="hl">ke</span></a>
+    <a class="home-link" href="nambike_hub.html">← Back to home</a>
   </header>
   <div class="progress" id="progress" aria-hidden="true"></div>
   <main id="main" tabindex="-1"></main>

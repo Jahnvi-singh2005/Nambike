@@ -17,6 +17,12 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--serif);-webkit-font-smoothing:antialiased}
 .wrap{max-width:860px;margin:0 auto;padding:32px 32px 24px;min-height:100%;display:flex;flex-direction:column}
 .header{display:flex;justify-content:space-between;font:600 13px var(--sans);letter-spacing:.08em;opacity:.7;margin-bottom:28px}
+.brand{display:inline-block;color:var(--ink);font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.32em;text-transform:lowercase;line-height:1;opacity:1}
+.brand{position:fixed;top:26px;left:36px;z-index:20;margin:0}
+@media (max-width:640px){.brand{top:20px;left:20px;font-size:20px}}
+.header .step{margin-left:auto}
+.header{min-height:36px}
+.brand .hl{background:linear-gradient(transparent 15%,var(--mark) 15%,var(--mark) 90%,transparent 90%);padding:0 3px;letter-spacing:.32em}
 .header .step{font-weight:400;text-transform:uppercase}
 h1{font:500 32px/1.3 var(--serif);letter-spacing:-.01em;margin:0 0 4px}
 .sub{font-size:15px;color:var(--ink-faint);margin:0 0 20px}
@@ -52,7 +58,7 @@ h1{font:500 32px/1.3 var(--serif);letter-spacing:-.01em;margin:0 0 4px}
 </head>
 <body>
 <div class="wrap">
-  <header class="header"><div>nambike</div><div class="step" id="step"></div></header>
+  <header class="header"><div class="brand">nambi<span class="hl">ke</span></div><div class="step" id="step"></div></header>
   <h1 id="title"></h1>
   <p class="sub" id="sub"></p>
   <div class="cols" aria-hidden="true"><div><span id="lo"></span><span id="hi"></span></div></div>

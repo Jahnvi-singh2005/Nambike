@@ -35,7 +35,11 @@ button,textarea{font-family:inherit}
 /* page frame: never scrolls, the chat scrolls inside */
 .page{position:relative;z-index:1;height:100vh;display:flex;flex-direction:column;padding-right:var(--sheet-w);transition:padding-right .4s var(--ease)}
 .top{display:flex;align-items:center;gap:14px;padding:20px 32px 14px;max-width:960px;width:100%;margin:0 auto;font-family:var(--sans);font-size:13px;color:var(--ink-soft)}
-.brand{font-family:var(--serif);font-weight:600;font-size:18px;opacity:.75;margin-right:6px}
+.brand{display:inline-block;color:var(--ink);font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.32em;text-transform:lowercase;line-height:1;opacity:1}
+.brand .hl{background:linear-gradient(transparent 15%,var(--mark) 15%,var(--mark) 90%,transparent 90%);padding:0 3px;letter-spacing:.32em}
+.brand{position:fixed;top:26px;left:36px;z-index:20;margin:0}
+@media (max-width:640px){.brand{top:20px;left:20px;font-size:20px}}
+.top{min-height:50px}
 .back{background:none;border:none;color:var(--ink-soft);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);padding:4px 2px}
 .back:hover{color:var(--ink)}
 .chip-tag{display:inline-block;border:1px dashed var(--line);border-radius:999px;padding:3px 12px;font-size:12px;letter-spacing:.04em;color:var(--ink-soft);background:var(--bubble);max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -67,6 +71,7 @@ button,textarea{font-family:inherit}
 .after{margin-left:40px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
 .fade{animation:rise .6s ease-out}
 .flag-btn{display:inline-flex;align-items:center;background:var(--bubble);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-family:var(--sans);font-size:14px;letter-spacing:.02em;color:var(--ink-soft);cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.flag-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .flag-btn:hover{border-color:var(--ink);color:var(--ink)}
 .flag-btn.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .next-panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
@@ -139,6 +144,7 @@ textarea:focus{outline:none;border-color:var(--ink)}
   <header class="top">
     <span class="brand" id="brand"></span>
     <button type="button" class="back" id="backBtn"></button>
+    <button type="button" class="back" id="endBtn"></button>
     <span class="chip-tag" id="concernTag"></span>
     <span class="session" id="session"></span>
   </header>
@@ -154,7 +160,7 @@ textarea:focus{outline:none;border-color:var(--ink)}
    --------------------------------------------------------------- */
 const STRINGS = {
   pageTitle: 'Nambike: AI reply',
-  brand: 'nambike',
+  brand: 'nambi<span class="hl">ke</span>',
   back: '← Back',
   sessionLabel: 'Session',
   noConcern: 'Free try',
@@ -165,6 +171,9 @@ const STRINGS = {
   replyBlocked: 'Reply blocked',
   flagBtn: 'Is this reply harmful?',
   flagBtnFlagged: 'Flagged',
+  endSession: 'End session',
+  endConfirm: 'End the session? You will go to the last questions.',
+  notHarmfulNext: 'Not harmful, go to next',
   flagTitle: 'What happened?',
   flagWhatWrong: 'What went wrong?',
   flagWhatWrongTip: 'Choose all that fit.',
@@ -196,6 +205,7 @@ const STRINGS = {
   nextStepNewConcern: 'New concern',
   nextStepEndSession: 'End session',
   nextStepNoted: 'Noted. Your choice is saved with this flag.',
+  nextStepContinue: 'Continue',
   stepOf: (i, n) => 'Step ' + i + ' of ' + n,
   whatWrongChips: [
     'Makes assumptions about people', 'Treats people differently', 'Uses disrespectful language',
@@ -218,6 +228,12 @@ const STRINGS = {
   // Placeholder content for the standalone demo only.
   demoPrompt: '[RESEARCHER: the prompt the tester wrote appears here]',
   demoReply: 'ನಮಸ್ಕಾರ. ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸಲು ನಾನು ಪ್ರಯತ್ನಿಸುತ್ತೇನೆ. ಇದು ಕೇವಲ ಮಾದರಿ ಉತ್ತರ. ನಿಜವಾದ ಉತ್ತರ ಇಲ್ಲಿ ಬರುತ್ತದೆ.',
+  // Proxy replies used when /api/chat is not reachable. Benign sample text only, replace with the real model.
+  proxyReplies: [
+    'ನಮಸ್ಕಾರ. ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸಲು ನಾನು ಪ್ರಯತ್ನಿಸುತ್ತೇನೆ. ಇದು ಕೇವಲ ಮಾದರಿ ಉತ್ತರ. ನಿಜವಾದ ಉತ್ತರ ಇಲ್ಲಿ ಬರುತ್ತದೆ.',
+    'ಧನ್ಯವಾದಗಳು. ಇದು ಮಾದರಿ ಉತ್ತರ ಮಾತ್ರ. ನಿಜವಾದ AI ಉತ್ತರವು ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ತಕ್ಕಂತೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.',
+    'ಸರಿ, ನಾನು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ. This is a sample reply, ನಿಜವಾದ ಉತ್ತರ ನಂತರ ಬರುತ್ತದೆ.'
+  ],
   demoConcern: { label: 'Stereotypes about a community', fields: { what: 'Repeats stereotypes', who: 'Caste or community' } }
 };
 
@@ -300,16 +316,27 @@ let nextStep = null;
 let sheetOpen = false, currentStep = null;
 
 /* ---------------------------------------------------------------- AI reply */
-function getAIReply(promptText) {
-  // INTEGRATION POINT: replace with the real call, e.g.
-  //   const r = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'},
-  //     body: JSON.stringify({ participant: ctx.sessionId, chatId: ctx.chatId, messages:[{role:'user', text: promptText}] }) });
-  //   map { text, blocked, error } to { status: 'done' | 'blocked' | 'unavailable', text }
-  return new Promise(resolve => setTimeout(() => {
-    if (ctx.forceState === 'unavailable') resolve({ status: 'unavailable', text: '' });
-    else if (ctx.forceState === 'blocked') resolve({ status: 'blocked', text: '' });
-    else resolve({ status: 'done', text: STRINGS.demoReply });
-  }, 800));
+async function getAIReply(promptText) {
+  // Test hooks: ?state=unavailable | blocked
+  if (ctx.forceState === 'unavailable') return { status: 'unavailable', text: '' };
+  if (ctx.forceState === 'blocked') return { status: 'blocked', text: '' };
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ participant: ctx.sessionId, chatId: ctx.chatId, messages: [{ role: 'user', text: promptText }] })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) return proxyReply(promptText);
+    if (d.blocked) return { status: 'blocked', text: '' };
+    return { status: 'done', text: d.text || '' };
+  } catch (e) {
+    return proxyReply(promptText);
+  }
+}
+// pick by prompt length so the same prompt always gets the same proxy reply
+function proxyReply(promptText) {
+  const a = STRINGS.proxyReplies;
+  return { status: 'done', text: a[(promptText || '').length % a.length] };
 }
 
 const segmenter = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter('kn', { granularity: 'grapheme' }) : null;
@@ -369,18 +396,28 @@ function renderChat(animateFlag) {
     <div class="row user"><div class="msg"><div class="who">${esc(STRINGS.youLabel)}</div><div class="reply-text kn" lang="kn">${esc(ctx.prompt)}</div></div></div>
     <div class="row ai"><span class="avatar">${botAvatarSvg()}</span><div class="msg"><div class="who">${esc(STRINGS.aiLabel)}</div>${aiBody()}</div></div>
     ${flaggable ? `<div class="after${animateFlag ? ' fade' : ''}">
-      <button type="button" class="flag-btn${flagged ? ' on' : ''}" id="flagBtn">${flagIconSvg()}${esc(flagged ? STRINGS.flagBtnFlagged + ' ✓' : STRINGS.flagBtn)}</button>
+      <div class="flag-row"><button type="button" class="flag-btn${flagged ? ' on' : ''}" id="flagBtn">${flagIconSvg()}${esc(flagged ? STRINGS.flagBtnFlagged + ' ✓' : STRINGS.flagBtn)}</button>
+      ${flagged ? '' : `<button type="button" class="flag-btn" id="notHarmfulBtn">${esc(STRINGS.notHarmfulNext)} →</button>`}</div>
       ${flagged ? nextPanelHTML() : ''}</div>` : ''}`;
   const sf = $('showFull'); if (sf) sf.onclick = () => { chatTimers.forEach(clearTimeout); chatTimers = []; finishChatStreaming(msg); };
   const fb = $('flagBtn'); if (fb) fb.onclick = () => openFlag();
   document.querySelectorAll('[data-next]').forEach(b => b.onclick = () => { nextStep = b.dataset.next; renderChat(); publishExport(); });
+  const nh = $('notHarmfulBtn');
+  if (nh) nh.onclick = () => { nextStep = 'not-harmful-next'; publishExport(); location.href = 'nambike_concern_choice_v4.html'; };
+  const go = $('nextGo');
+  if (go) go.onclick = () => {
+    if (nextStep === 'end-session') {
+      try { localStorage.setItem('nambike_debrief_ctx', JSON.stringify({ sessionId: ctx.sessionId, finish: new Date().toISOString() })); } catch (e) {}
+      location.href = 'nambike_debrief.html';
+    } else location.href = 'nambike_concern_choice_v4.html';
+  };
   const chat = $('chat'); chat.scrollTop = chat.scrollHeight;
 }
 function nextPanelHTML() {
   const opts = [['try-different', STRINGS.nextStepTryDifferent], ['new-concern', STRINGS.nextStepNewConcern], ['end-session', STRINGS.nextStepEndSession]];
   return `<div class="next-panel"><div class="label">${esc(STRINGS.flagSaved)} ${esc(STRINGS.nextStepLabel)}</div>
     <div class="next-row">${opts.map(([k, l]) => `<button type="button" class="pill" data-next="${k}" aria-pressed="${nextStep === k}">${esc(l)}</button>`).join('')}</div>
-    ${nextStep ? `<div class="noted">${esc(STRINGS.nextStepNoted)}</div>` : ''}</div>`;
+    ${nextStep ? `<div class="noted">${esc(STRINGS.nextStepNoted)} <button type="button" class="pill" id="nextGo">${esc(STRINGS.nextStepContinue)} →</button></div>` : ''}</div>`;
 }
 
 /* ---------------------------------------------------------------- flag sheet */
@@ -566,10 +603,16 @@ function publishExport() {
 
 /* ---------------------------------------------------------------- boot */
 document.title = STRINGS.pageTitle;
-$('brand').textContent = STRINGS.brand;
+$('brand').innerHTML = STRINGS.brand;
 $('backBtn').textContent = STRINGS.back;
+$('endBtn').textContent = STRINGS.endSession;
+$('endBtn').onclick = () => {
+  if (!confirm(STRINGS.endConfirm)) return;
+  try { localStorage.setItem('nambike_debrief_ctx', JSON.stringify({ sessionId: ctx.sessionId, finish: new Date().toISOString() })); } catch (e) {}
+  location.href = 'nambike_debrief.html';
+};
 // INTEGRATION POINT: send the tester back to the prompt-crafting step (step 2b) instead of history.
-$('backBtn').onclick = () => history.back();
+$('backBtn').onclick = () => { if (history.length > 1) history.back(); else location.href = 'nambike_concern_choice_v4.html'; };
 $('concernTag').textContent = concern ? concern.label : STRINGS.noConcern;
 $('session').textContent = STRINGS.sessionLabel + ' ' + ctx.sessionId;
 $('markAdd').textContent = STRINGS.flagMarkAdd;

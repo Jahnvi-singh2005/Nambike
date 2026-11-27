@@ -35,7 +35,12 @@ button,input,textarea{font-family:inherit}
 /* one scrollable column, questions sit directly on the page */
 .frame{position:relative;z-index:1;max-width:1120px;height:100vh;margin:0 auto;padding:16px 32px 0;display:flex;flex-direction:column}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.brand{font-weight:600;font-size:18px;opacity:.75}
+.brand{display:inline-block;color:var(--ink);font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.32em;text-transform:lowercase;line-height:1;opacity:1}
+.brand{position:fixed;top:26px;left:36px;z-index:20;margin:0}
+@media (max-width:640px){.brand{top:20px;left:20px;font-size:20px}}
+.progress{margin-left:auto}
+.header{min-height:44px}
+.brand .hl{background:linear-gradient(transparent 15%,var(--mark) 15%,var(--mark) 90%,transparent 90%);padding:0 3px;letter-spacing:.32em}
 .progress{display:flex;align-items:center;gap:10px;font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
 .pdots{display:flex;gap:7px}
 .pdots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink-faint);transition:background .3s}
@@ -71,14 +76,17 @@ h2{font:400 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:
 .bubble input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}
 
 /* screen D */
-.control{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bubble);padding:10px 12px;font-size:16px;color:var(--ink)}
+.control{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:12px 16px;font-size:16px;color:var(--ink)}
 .control:focus{outline:none;border-color:var(--ink)}
 textarea.control{resize:vertical}
+.dwrap{max-width:600px;width:100%;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.dwrap .q,.dwrap .deroling,.dwrap .sec{margin:0 0 32px}
 .q{margin:0 0 10px}
 .q label{display:block;font-family:var(--sans);font-size:15px;color:var(--ink-soft);margin-bottom:6px}
-.deroling{font-size:21px;line-height:1.45;color:var(--ink);margin:12px 0;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%)}
+.deroling{font-size:21px;line-height:1.5;font-style:italic;color:var(--ink);border-left:3px solid #c9a84c;padding-left:16px}
 .code-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.code{font-family:var(--sans);font-weight:700;letter-spacing:2px;font-size:20px;background:var(--bubble);border:1px dashed var(--line);border-radius:10px;padding:8px 16px}
+.code{font-family:var(--sans);font-weight:700;letter-spacing:2px;font-size:20px;background:rgba(201,168,76,.1);border-radius:8px;padding:6px 12px}
+.contacts{margin-top:8px}
 .contacts p{margin:0 0 4px;font-size:16px;color:var(--ink-soft)}
 .sec{margin:0 0 12px}
 
@@ -90,6 +98,7 @@ textarea.control{resize:vertical}
 .btn.smallbtn{padding:6px 14px;font-size:13px}
 .stage>*{flex-shrink:0}
 .footer{margin-top:auto;position:sticky;bottom:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0 12px}
+.dwrap .footer{padding:32px 0 28px}
 .footer .note{font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
 .footer .right{display:flex;gap:10px;align-items:center;margin-left:auto}
 
@@ -131,12 +140,11 @@ textarea.control{resize:vertical}
    --------------------------------------------------------------- */
 const STRINGS = {
   pageTitle: 'Nambike: Debrief',
-  brand: 'nambike',
+  brand: 'nambi<span class="hl">ke</span>',
   nextBtn: 'Next',
   backBtn: 'Back',
   finishBtn: 'Finish',
   progressOf: 'of',
-  progressDone: 'Done',
 
   scale: ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'],
   scaleLo: 'Strongly\ndisagree',
@@ -281,7 +289,7 @@ const screenC = () => `${header(STRINGS.screenCTitle, STRINGS.screenCTime)}${blo
 const screenE = () => `${header(STRINGS.screenETitle, STRINGS.screenETime)}${block(EXPERIENCE)}${footerNext('next-E', 'C')}`;
 
 function screenD() {
-  return `${header(STRINGS.screenDTitle, STRINGS.screenDTime)}
+  return `<div class="dwrap">${header(STRINGS.screenDTitle, STRINGS.screenDTime)}
     ${textQ('hardestPart', STRINGS.hardestPartLabel, 2)}
     ${textQ('feelingFreetext', STRINGS.feelingLabel, 2)}
     <p class="deroling">${esc(STRINGS.derolingLine)}</p>
@@ -290,7 +298,7 @@ function screenD() {
       <p class="fine">${esc(STRINGS.codeBody)}</p></div>
     <div class="contacts"><div class="label">${esc(STRINGS.contactLabel)}</div>${STRINGS.contacts.map(c => `<p>${esc(c)}</p>`).join('')}</div>
     <div class="footer"><div class="note">${backLink('E')}${S.exitNote ? ' ' + esc(STRINGS.exitNote) : ''}</div>
-      <div class="right">${btn('help-leave', STRINGS.helpLeave, 'secondary', 'id="helpBtn"')}${btn('finish', STRINGS.finishBtn)}</div></div>`;
+      <div class="right">${btn('help-leave', STRINGS.helpLeave, 'secondary', 'id="helpBtn"')}${btn('finish', STRINGS.finishBtn)}</div></div></div>`;
 }
 
 function screenDone() {
@@ -315,9 +323,9 @@ function helpHTML() {
 /* ---------------------------------------------------------------- render */
 function render() {
   document.title = STRINGS.pageTitle;
-  $('brand').textContent = STRINGS.brand;
+  $('brand').innerHTML = STRINGS.brand;
   const i = SCREENS.indexOf(S.screen);
-  $('progress').innerHTML = S.finished ? `<span class="txt">${esc(STRINGS.progressDone)}</span>` :
+  $('progress').innerHTML = S.finished ? '' :
     `<span class="pdots" role="img" aria-label="${i + 1} ${STRINGS.progressOf} ${SCREENS.length}">${SCREENS.map((s, k) => `<i class="${k === i ? 'cur' : k < i ? 'done' : ''}"></i>`).join('')}</span><span class="txt">${i + 1} ${esc(STRINGS.progressOf)} ${SCREENS.length}</span>`;
   $('stage').innerHTML = S.finished ? screenDone() : ({ A: screenA, B: screenB, C: screenC, E: screenE, D: screenD }[S.screen])();
 
