@@ -76,36 +76,9 @@ h2{font:400 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:
 
 .bubble input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
 .bubble input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
-
-/* SUS (screen A): 5 cards per page, circles under each statement */
-.sus{max-width:640px;width:100%;margin:0 auto;display:flex;flex-direction:column;flex:1}
-/* one left edge for title, statements and circles; numbers hang in the margin; meta sits right */
-.sus .titlerow{justify-content:space-between;align-items:baseline;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-.sus-meta{display:flex;gap:10px;align-items:baseline}
-.sus-meta .time{font-size:13px}
-.sus .footer{padding-bottom:6px}
-.sus h1{font-size:30px}
-.sus-range{font-family:var(--sans);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
-.sus-card{margin:0 0 16px;border-radius:6px;transition:opacity .2s}
-.sus-card+.sus-card{padding-top:16px;border-top:1px solid var(--line-soft)}
-.sus-card:last-of-type{margin-bottom:0}
-.sus-card.answered{opacity:.7}
-.sus-card.missing{outline:2px solid var(--ink);outline-offset:8px}
-.sus-q{display:flex;gap:10px;font-size:18px;line-height:1.25;margin:0 0 6px 0}
-.sus-q .n{font-family:var(--sans);font-size:14px;color:var(--ink-faint);width:20px;margin-left:-30px;text-align:right;padding-top:2px;flex-shrink:0}
-.sus-scale{width:254px}
-.sus-dots{display:flex;gap:16px}
-.sus-dot{position:relative;width:38px;height:38px;cursor:pointer}
-.sus-dot input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
-.sus-dot span{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid var(--ink-faint);border-radius:50%;background:transparent;color:var(--ink-soft);font:14px var(--sans);transition:all .2s}
-.sus-dot:hover span{border-color:var(--ink);color:var(--ink)}
-.sus-dot input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
-.sus-dot input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
-.sus-ends{display:flex;justify-content:space-between;margin-top:2px;font:12px/1.2 var(--sans);color:var(--ink-faint)}
-.btn[aria-disabled="true"]{background:var(--line);border-color:var(--line);color:var(--ink-soft);cursor:not-allowed}
-.btn[aria-disabled="true"]:hover{transform:none}
-@media (max-width:760px){.sus-q .n{margin-left:0;text-align:left}.sus-scale{margin-left:30px}}
-@media (max-width:600px){.sus h1{font-size:26px}.sus .titlerow{flex-wrap:wrap}}
+/* 7-point rows (NASA-TLX) with their own anchors under the chips */
+.row.n7{grid-template-columns:1fr repeat(7,52px)}
+.row .anchors{grid-column:2/-1;display:flex;justify-content:space-between;margin-top:4px;padding:0 4px;font:12px/1.2 var(--sans);color:var(--ink-faint)}
 
 /* screen D */
 .control{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:12px 16px;font-size:16px;color:var(--ink)}
@@ -153,6 +126,7 @@ textarea.control{resize:vertical}
   h1{font-size:26px}
   .scalehead div{display:none}
   .row{grid-template-columns:repeat(5,1fr);row-gap:8px}.row .qlabel{grid-column:1/-1;padding:0}
+  .row.n7{grid-template-columns:repeat(7,1fr)}.row.n7 .bubble,.row.n7 .bubble span{width:38px}.row .anchors{grid-column:1/-1;margin-top:-4px}
   .progress .txt{display:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -184,8 +158,6 @@ const STRINGS = {
 
   screenATitle: 'The <em>interface</em>',
   screenATime: 'About 2 minutes',
-  susRange: (a, b, n) => a + '–' + b + ' of ' + n,
-  susPerPage: 5,
   scaffolding: {
     sus1: 'I think that I would like to use this system frequently.',
     sus2: 'I found the system unnecessarily complex.',
@@ -199,26 +171,23 @@ const STRINGS = {
     sus10: 'I needed to learn a lot of things before I could get going with this system.'
   },
 
-  screenBTitle: 'Your <em>culture</em>',
-  screenBTime: 'About 1 minute',
-  cultural: {
-    useKannada: 'I could use my knowledge of Kannada while testing the AI.',
-    relevantLife: 'I could explore situations that felt relevant to my everyday life.',
-    beyondSuggested: 'I could test language or cultural details that the interface did not suggest.',
-    explainContext: 'I could explain why an AI response seemed appropriate or inappropriate in my cultural context.'
-  },
 
   screenCTitle: 'Cognitive <em>Workload</em>',
   screenCTime: 'About 1 minute',
   screenETitle: 'Participant Experience &amp; <em>Autonomy</em>',
   screenETime: 'About 1 minute',
   workloadHeading: 'Cognitive Workload',
+  // Raw NASA-TLX (adapted wording), 7-point scale. Keys are the logged variable names.
   workload: {
-    thinkHard: 'I had to think hard to complete the tasks.',
-    effortful: 'Creating test messages required a lot of effort.',
-    decideDifficult: 'I found it difficult to decide what to test next.',
-    frustrated: 'I felt frustrated while using the interface.'
+    tlx_mental: 'How much did you have to think while testing the AI?',
+    tlx_temporal: 'How rushed did you feel while testing the AI?',
+    tlx_performance: 'How well do you think you tested the AI?',
+    tlx_effort: 'How hard did you have to work to test the AI?',
+    tlx_frustration: 'How stressed or annoyed did you feel while testing the AI?'
   },
+  tlxPoints: 7,
+  tlxAnchors: ['Very low', 'Very high'],
+  tlxAnchorsPerformance: ['Very poorly', 'Very well'],
   experienceHeading: 'Participant Experience & Autonomy',
   experience: {
     inControl: 'I felt in control of what I chose to test.',
@@ -263,17 +232,16 @@ const STRINGS = {
 const SCALE_LABELS = STRINGS.scale.map((label, i) => ({ value: i + 1, label }));
 const items = group => Object.keys(STRINGS[group]).map(key => ({ key, label: STRINGS[group][key] }));
 const SCAFFOLDING = items('scaffolding');
-const CULTURAL = items('cultural');
-const WORKLOAD = items('workload');
+const WORKLOAD = items('workload').map(it => Object.assign(it, { n: STRINGS.tlxPoints, anchors: it.key === 'tlx_performance' ? STRINGS.tlxAnchorsPerformance : STRINGS.tlxAnchors }));
 const EXPERIENCE = items('experience');
-const GROUPS = { scaffolding: SCAFFOLDING, cultural: CULTURAL, workload: WORKLOAD, experience: EXPERIENCE };
-const SCREENS = ['A', 'B', 'C', 'E', 'D'];
+const GROUPS = { scaffolding: SCAFFOLDING, workload: WORKLOAD, experience: EXPERIENCE };
+const SCREENS = ['A', 'C', 'E', 'D'];
 
 /* ---------------------------------------------------------------- state */
 const KEY = 'nambike_debrief_v5';   // bumped: earlier versions stored different instruments
-const ALL = [].concat(SCAFFOLDING, CULTURAL, WORKLOAD, EXPERIENCE);
+const ALL = [].concat(SCAFFOLDING, WORKLOAD, EXPERIENCE);
 let S = {
-  screen: 'A', susPage: 0,
+  screen: 'A', aPage: 0,   // screen A (10 SUS items) is split into two pages of A_PER_PAGE
   participant: 'P-a3f8b2',   // placeholder
   sessionId: 'S-demo01',     // placeholder
   finish: new Date().toISOString(),
@@ -282,7 +250,7 @@ let S = {
   hardestPart: '', feelingFreetext: '',
   codeCopied: false, helpOpen: false, withdrawMsg: '', exitNote: false, withdrawn: [], finished: false
 };
-try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) S = Object.assign(S, saved, { helpOpen: false, codeCopied: false }); } catch (e) {}
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) S = Object.assign(S, saved, { helpOpen: false, codeCopied: false }); if (!SCREENS.includes(S.screen)) S.screen = 'A'; S.a = Object.assign(Object.fromEntries(ALL.map(x => [x.key, null])), S.a); } catch (e) {}
 
 /* INTEGRATION POINT: incoming data handoff. In the integrated app these come from the main
    session state. For now: URL params, then localStorage 'nambike_debrief_ctx', then the placeholders above. */
@@ -308,9 +276,10 @@ const scaleHead = () => `<div class="scalehead" aria-hidden="true"><div><span cl
 
 // One question: label left, five hollow numbered bubbles right. Nothing selected until tapped.
 function bubbleItem(it) {
-  const cur = S.a[it.key];
-  return `<div class="row" role="radiogroup" aria-label="${esc(it.label)}"><div class="qlabel">${esc(it.label)}</div>${SCALE_LABELS.map(s =>
-    `<label class="bubble"><input type="radio" name="q_${esc(it.key)}" data-key="${esc(it.key)}" data-val="${s.value}" aria-label="${s.value}, ${esc(s.label)}"${cur === s.value ? ' checked' : ''}><span>${s.value}</span></label>`).join('')}</div>`;
+  const cur = S.a[it.key], n = it.n || 5;
+  const aria = v => n === 5 ? `${v}, ${SCALE_LABELS[v - 1].label}` : v === 1 && it.anchors ? `${v}, ${it.anchors[0]}` : v === n && it.anchors ? `${v}, ${it.anchors[1]}` : String(v);
+  return `<div class="row${n === 7 ? ' n7' : ''}" role="radiogroup" aria-label="${esc(it.label)}"><div class="qlabel">${esc(it.label)}</div>${Array.from({ length: n }, (_, i) => i + 1).map(v =>
+    `<label class="bubble"><input type="radio" name="q_${esc(it.key)}" data-key="${esc(it.key)}" data-val="${v}" aria-label="${esc(aria(v))}"${cur === v ? ' checked' : ''}><span>${v}</span></label>`).join('')}${it.anchors ? `<div class="anchors" aria-hidden="true"><span>${esc(it.anchors[0])}</span><span>${esc(it.anchors[1])}</span></div>` : ''}</div>`;
 }
 const block = list => scaleHead() + list.map(bubbleItem).join('');
 
@@ -321,28 +290,11 @@ const header = (title, time) => `<div class="titlerow"><h1>${title}</h1><span cl
 const backLink = (prev) => prev ? btn('back-' + prev, STRINGS.backBtn, 'secondary') : '';
 const footerNext = (action, prev) => `<div class="footer"><div class="note">${backLink(prev)}</div><div class="right">${btn(action, STRINGS.nextBtn)}</div></div>`;
 
-// Screens A and B: NO reassurance or de-roling text. The first reassurance is on screen D.
-// Screen A (SUS): STRINGS.susPerPage cards per page. Next stays aria-disabled until the page is answered.
-const susPage = () => Math.min(S.susPage || 0, Math.ceil(SCAFFOLDING.length / STRINGS.susPerPage) - 1);
-const susItems = () => SCAFFOLDING.slice(susPage() * STRINGS.susPerPage, (susPage() + 1) * STRINGS.susPerPage);
-const susDone = () => susItems().every(it => S.a[it.key] != null);
-function susCard(it, n) {
-  const cur = S.a[it.key];
-  return `<div class="sus-card${cur != null ? ' answered' : ''}" data-card="${esc(it.key)}">
-    <div class="sus-q" id="sq_${esc(it.key)}"><span class="n">${n}</span><span>${esc(it.label)}</span></div>
-    <div class="sus-scale"><div class="sus-dots" role="radiogroup" aria-labelledby="sq_${esc(it.key)}">${SCALE_LABELS.map(s =>
-      `<label class="sus-dot"><input type="radio" name="q_${esc(it.key)}" data-key="${esc(it.key)}" data-val="${s.value}" aria-label="${s.value}, ${esc(s.label)}"${cur === s.value ? ' checked' : ''}><span>${s.value}</span></label>`).join('')}</div>
-    <div class="sus-ends" aria-hidden="true"><span>${esc(STRINGS.scale[0])}</span><span>${esc(STRINGS.scale[4])}</span></div></div></div>`;
-}
-function screenA() {
-  const first = susPage() * STRINGS.susPerPage, list = susItems();
-  return `<div class="sus"><div class="titlerow"><h1>${STRINGS.screenATitle}</h1><span class="sus-meta"><span class="sus-range">${esc(STRINGS.susRange(first + 1, first + list.length, SCAFFOLDING.length))}</span><span class="time">${esc(STRINGS.screenATime)}</span></span></div>
-    ${list.map((it, i) => susCard(it, first + i + 1)).join('')}
-    <div class="footer"><div class="note">${susPage() > 0 ? btn('sus-prev', STRINGS.backBtn, 'secondary') : ''}</div>
-      <div class="right">${btn('next-A', STRINGS.nextBtn, '', `aria-disabled="${!susDone()}"`)}</div></div></div>`;
-}
-const screenB = () => `${header(STRINGS.screenBTitle, STRINGS.screenBTime)}${block(CULTURAL)}${footerNext('next-B', 'A')}`;
-const screenC = () => `${header(STRINGS.screenCTitle, STRINGS.screenCTime)}${block(WORKLOAD)}${footerNext('next-C', 'B')}`;
+// Screens A and C: NO reassurance or de-roling text. The first reassurance is on screen D.
+const A_PER_PAGE = 5, A_PAGES = Math.ceil(SCAFFOLDING.length / A_PER_PAGE);
+const aPage = () => Math.min(S.aPage || 0, A_PAGES - 1);
+const screenA = () => `${header(STRINGS.screenATitle, STRINGS.screenATime)}${block(SCAFFOLDING.slice(aPage() * A_PER_PAGE, (aPage() + 1) * A_PER_PAGE))}${footerNext('next-A', aPage() > 0 ? 'A-prev' : '')}`;
+const screenC = () => `${header(STRINGS.screenCTitle, STRINGS.screenCTime)}${WORKLOAD.map(bubbleItem).join('')}${footerNext('next-C', 'A')}`;
 const screenE = () => `${header(STRINGS.screenETitle, STRINGS.screenETime)}${block(EXPERIENCE)}${footerNext('next-E', 'C')}`;
 
 function screenD() {
@@ -384,7 +336,7 @@ function render() {
   const i = SCREENS.indexOf(S.screen);
   $('progress').innerHTML = S.finished ? '' :
     `<span class="pdots" role="img" aria-label="${i + 1} ${STRINGS.progressOf} ${SCREENS.length}">${SCREENS.map((s, k) => `<i class="${k === i ? 'cur' : k < i ? 'done' : ''}"></i>`).join('')}</span><span class="txt">${i + 1} ${esc(STRINGS.progressOf)} ${SCREENS.length}</span>`;
-  $('stage').innerHTML = S.finished ? screenDone() : ({ A: screenA, B: screenB, C: screenC, E: screenE, D: screenD }[S.screen])();
+  $('stage').innerHTML = S.finished ? screenDone() : ({ A: screenA, C: screenC, E: screenE, D: screenD }[S.screen])();
 
   const root = $('modalRoot'), had = !!root.firstChild;
   root.innerHTML = S.helpOpen ? helpHTML() : '';
@@ -395,20 +347,9 @@ function render() {
 // Each step starts at the top of the page. Answers are kept when going back.
 const go = s => () => { S.screen = s; persist(); render(); window.scrollTo(0, 0); const h = document.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
 const actions = {
-  'next-A'() {
-    const miss = susItems().find(it => S.a[it.key] == null);
-    if (miss) {
-      document.querySelectorAll('.sus-card.missing').forEach(c => c.classList.remove('missing'));
-      const c = document.querySelector(`[data-card="${miss.key}"]`);
-      c.classList.add('missing'); c.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      c.querySelector('input').focus({ preventScroll: true });
-      return;
-    }
-    if ((susPage() + 1) * STRINGS.susPerPage < SCAFFOLDING.length) { S.susPage = susPage() + 1; go('A')(); }
-    else go('B')();
-  },
-  'sus-prev'() { S.susPage = susPage() - 1; go('A')(); },
-  'next-B': go('C'), 'next-C': go('E'), 'next-E': go('D'), 'back-E': go('E'), 'back-A'() { S.susPage = Math.ceil(SCAFFOLDING.length / STRINGS.susPerPage) - 1; go('A')(); }, 'back-B': go('B'), 'back-C': go('C'),
+  'next-A'() { if (aPage() < A_PAGES - 1) { S.aPage = aPage() + 1; go('A')(); } else go('C')(); },
+  'back-A-prev'() { S.aPage = aPage() - 1; go('A')(); },
+  'next-C': go('E'), 'next-E': go('D'), 'back-E': go('E'), 'back-A'() { S.aPage = A_PAGES - 1; go('A')(); }, 'back-C': go('C'),
   'finish'() { exportData(); },
   'copy-code'() {
     const done = ok => {
@@ -453,28 +394,26 @@ document.addEventListener('input', e => { const t = e.target; if (t.dataset && t
 // The native radio already shows the selection, so no re-render (keeps scroll and focus where they are).
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset && t.dataset.key) {
-    S.a[t.dataset.key] = Number(t.dataset.val); persist();
-    const card = t.closest('.sus-card');
-    if (card) {
-      card.classList.add('answered'); card.classList.remove('missing');
-      const nb = document.querySelector('[data-action="next-A"]'); if (nb) nb.setAttribute('aria-disabled', String(!susDone()));
-    }
-  }
+  if (t.dataset && t.dataset.key) { S.a[t.dataset.key] = Number(t.dataset.val); persist(); }
 });
 
 /* ---------------------------------------------------------------- export */
 // INTEGRATION POINT: in the integrated app this object merges into the main session export
 // instead of being downloaded as its own file.
 const pick = list => Object.fromEntries(list.map(x => [x.key, S.a[x.key]]));   // null | 1-5
+// Raw TLX: mean of the five items, performance reversed (8 - value). null until all five are answered.
+function tlxRaw() {
+  const v = WORKLOAD.map(x => S.a[x.key]);
+  if (v.some(x => x == null)) return null;
+  return WORKLOAD.reduce((sum, x) => sum + (x.key === 'tlx_performance' ? STRINGS.tlxPoints + 1 - S.a[x.key] : S.a[x.key]), 0) / WORKLOAD.length;
+}
 function buildExport() {
   return {
     exportedAt: new Date().toISOString(),
     appVersion: 'nambike-v2-debrief',
     session: { participant: S.participant, finish: S.finish, sessionId: S.sessionId },
     scaffolding: pick(SCAFFOLDING),
-    cultural: pick(CULTURAL),
-    workload: pick(WORKLOAD),
+    workload: Object.assign(pick(WORKLOAD), { tlx_raw: tlxRaw() }),
     experience: pick(EXPERIENCE),
     hardestPart: S.hardestPart,
     feelingFreetext: S.feelingFreetext
