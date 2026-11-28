@@ -2,14 +2,15 @@
 /*
  * Vercel serverless function: POST /api/submit
  * Receives participant data from the pages:
- *   { participant: "code", kind: "about_you" | "prompt_session", data: {...} }
+ *   { participant: "code", kind: "about_you" | "prompt_session" | "contact", data: {...} }
+ * "contact" holds only { name, email }, kept apart from the answers so it can be stored and deleted separately.
  * Storage, kept simple:
  *  - always logs one JSON line to stdout (Vercel Logs): the JSONL backup
  *  - if BLOB_READ_WRITE_TOKEN is set, also saves it to Vercel Blob at
  *    submissions/<kind>/<participant>-<timestamp>-<random>.json
- * Pages should identify people by participant code, never by name.
+ * Answers identify people by participant code, never by name; only "contact" records carry name and email.
  */
-const KINDS = new Set(['about_you', 'prompt_session']);
+const KINDS = new Set(['about_you', 'prompt_session', 'contact']);
 const MAX_BYTES = 200000;
 
 module.exports = async function handler(req, res) {

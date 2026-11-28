@@ -224,7 +224,7 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
       <div class="label">Protection of confidentiality</div>
       <p>We will do everything we can to protect your privacy.</p>
       <ul>
-        <li>We do not ask for your name. You get a random participant code.</li>
+        <li>We ask for your name and email so we can contact you about this study. We store them separately from your answers, which are linked only to a random participant code.</li>
         <li>We store your prompts, the AI responses, your ratings, your questionnaire answers and your actions on the website.</li>
         <li>Your prompts go to Google's Gemini service, which generates the AI responses. Do not type your name, phone number, address or details about any real person.</li>
         <li>Only the research team can access the data. We store it on [SECURE_LOCATION] for [N] years, and then we delete it.</li>
@@ -367,7 +367,7 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
     let code = '';
     try { code = localStorage.getItem('nambike_participant') || ''; } catch(e){}
     if (!code) { code = 'P' + Math.random().toString(36).slice(2, 8).toUpperCase(); try { localStorage.setItem('nambike_participant', code); } catch(e){} }
-    const consent = { consent_given: true, consent_timestamp: at, consent_version: 'v1-2026-11-28', participant: code };
+    const consent = { consent_given: true, consent_timestamp: at, consent_version: 'v2-2026-11-28', participant: code };
     try { localStorage.setItem('nambike_consent', JSON.stringify(consent)); sessionStorage.setItem('nambikeConsentAt', at); } catch(e){}
     console.log('[nambike] consent', consent);
     window.location = 'nambike_about_you_v2.html';

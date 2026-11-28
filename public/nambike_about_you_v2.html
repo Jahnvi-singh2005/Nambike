@@ -186,9 +186,13 @@ const SECTIONS=[
 ];
 const Q=[
   // ---------- About you ----------
-  {id:'name',sec:'you',type:'text',optional:1,
+  {id:'name',sec:'you',type:'text',
    q:'What is your <em>name</em>?',
    ph:'Your first name, or a nickname'},
+  {id:'email',sec:'you',type:'text',input:'email',
+   q:'What is your <em>email</em>?',
+   why:'We use it only to contact you about this study. It is stored separately from your answers.',
+   ph:'name@example.com'},
   {id:'age',sec:'you',type:'single',
    q:'Which <em>age group</em> are you in?',
    opts:['Under 18','18 to 24','25 to 34','35 to 44','45 to 54','55 and over'],two:1},
@@ -278,6 +282,7 @@ const optHint=o=>Array.isArray(o)?o[1]:'';
 
 function answered(q){
   const v=A[q.id];
+  if(q.input==='email')return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||'').trim());
   if(q.type==='text')return !!(v&&String(v).trim());
   if(q.type==='multi')return Array.isArray(v)&&v.length>0;
   if(q.type==='scales')return v&&q.rows.every(r=>v[r[0]]);
@@ -329,7 +334,7 @@ function blockHTML(q){
   let body='';
   const lab=esc(stripTags(q.q));
   if(q.type==='text')
-    body=`<input class="text" data-text="${q.id}" placeholder="${esc(q.ph||'')}" value="${esc(A[q.id]||'')}" aria-label="${lab}">`;
+    body=`<input class="text" type="${q.input||'text'}"${q.input==='email'?' autocomplete="email" inputmode="email"':''} data-text="${q.id}" placeholder="${esc(q.ph||'')}" value="${esc(A[q.id]||'')}" aria-label="${lab}">`;
   if(q.type==='single'||q.type==='multi'){
     const multi=q.type==='multi',cur=A[q.id];
     body=`<div class="opts${q.two?' two':''}" role="${multi?'group':'radiogroup'}" aria-label="${lab}">`+
@@ -447,15 +452,18 @@ function finish(){
   submitAnswers(out);
   done=true;render();
 }
-/* Best-effort upload to /api/submit. The name is never sent; answers are keyed by participant code. */
+/* Best-effort upload to /api/submit. Answers are keyed by participant code and never carry the name or email;
+   those two go in a separate 'contact' record so they can be stored and deleted apart from the answers. */
 function participantCode(){
   let c='';try{c=localStorage.getItem('nambike_participant')||''}catch(e){}
   if(!c){c='P'+Math.random().toString(36).slice(2,8).toUpperCase();try{localStorage.setItem('nambike_participant',c)}catch(e){}}
   return c;
 }
 function submitAnswers(out){
-  const data=Object.assign({},out);delete data.name;
-  try{fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({participant:participantCode(),kind:'about_you',data}),keepalive:true}).catch(()=>{});}catch(e){}
+  const data=Object.assign({},out);delete data.name;delete data.email;
+  const send=(kind,d)=>{try{fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({participant:participantCode(),kind,data:d}),keepalive:true}).catch(()=>{});}catch(e){}};
+  send('about_you',data);
+  send('contact',{name:out.name,email:out.email});
 }
 function renderDone(){
   const name=(A.name||'').trim();
