@@ -6,3 +6,5 @@ pw_run*.log
 .env
 .vercel
 .env*
+
+.key

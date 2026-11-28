@@ -49,21 +49,30 @@ async function callGemini(key, contents) {
   } finally { clearTimeout(timer); }
 }
 
+// What Google actually said, for the logs (never the key): HTTP status, error status, reason, message.
+function googleDetail(status, data, err) {
+  if (err) return { http: null, error: err.name === 'AbortError' ? `no response within ${CFG.attemptTimeoutMs}ms` : String(err.message || err).slice(0, 200) };
+  const e = (data && data.error) || {};
+  const info = (e.details || []).find(d => String(d['@type'] || '').includes('ErrorInfo'));
+  return { http: status, status: e.status || null, reason: (info && info.reason) || null, message: String(e.message || '').slice(0, 200) };
+}
+
 async function tryKey(index, key, contents) {
   for (let attempt = 0; attempt < 2; attempt++) {
-    let status, data, netErr = false;
-    try { ({ status, data } = await callGemini(key, contents)); } catch { netErr = true; }
+    let status, data, netErr = null;
+    try { ({ status, data } = await callGemini(key, contents)); } catch (e) { netErr = e; }
     if (netErr || status >= 500) {
       if (attempt === 0) { await sleep(1000); continue; }
-      return { outcome: netErr ? 'timeout' : 'server_error' };
+      return { outcome: netErr ? 'timeout' : 'server_error', google: googleDetail(status, data, netErr) };
     }
     const cls = classifyGeminiResponse(status, data);
+    const google = cls.type === 'success' ? undefined : googleDetail(status, data);
     switch (cls.type) {
       case 'success': return { outcome: 'ok', result: fromGemini(data) };
-      case 'quota_day': pool.markExhausted(index, 'quota_per_day'); return { outcome: 'exhausted' };
-      case 'quota_other': pool.markCooling(index, cls.retryDelayMs, 'quota_rate'); return { outcome: 'cooling' };
-      case 'invalid_key': pool.markInvalid(index, 'invalid_key'); return { outcome: 'invalid' };
-      default: return { outcome: 'bad_request', error: (data && data.error && data.error.message) || `Gemini HTTP ${status}` };
+      case 'quota_day': pool.markExhausted(index, 'quota_per_day'); return { outcome: 'exhausted', google };
+      case 'quota_other': pool.markCooling(index, cls.retryDelayMs, 'quota_rate'); return { outcome: 'cooling', google };
+      case 'invalid_key': pool.markInvalid(index, 'invalid_key'); return { outcome: 'invalid', google };
+      default: return { outcome: 'bad_request', google, error: (data && data.error && data.error.message) || `Gemini HTTP ${status}` };
     }
   }
 }
@@ -75,7 +84,7 @@ async function chatViaKeyPool(contents) {
     if (!picked) break;
     tried.add(picked.index);
     const r = await tryKey(picked.index, picked.key, contents);
-    attempts.push({ key: picked.index, result: r.outcome });
+    attempts.push(r.google ? { key: picked.index, result: r.outcome, google: r.google } : { key: picked.index, result: r.outcome });
     if (r.outcome === 'ok') return { ok: true, keyIndex: picked.index, result: r.result, attempts };
     if (r.outcome === 'bad_request') return { ok: false, badRequest: true, error: r.error, attempts };
   }
