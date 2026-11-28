@@ -106,6 +106,20 @@ h1 em{background-repeat:no-repeat;animation:mark-sweep .75s cubic-bezier(.3,.7,.
   .site-head .logo{top:20px;left:20px;font-size:20px}
 }
 @media print{.site-head{display:none}}
+
+/* fit one screen on desktop (1366x768): wider text column so step text runs two lines, tighter spacing */
+@media (min-width:641px){
+  .wrap{max-width:900px;padding:32px 28px 20px}
+  .site-head{margin:0 0 24px}
+  .title-row{margin:0 0 24px}
+  h1{max-width:none}
+  .steps{margin:0 0 20px}
+  .step{padding:18px 0}
+  .step .body p{max-width:none}
+  .pv{min-height:76px;padding:12px}
+  .foot{padding-top:18px}
+  .site-foot{margin-top:16px}
+}
 </style>
 </head>
 <body>
