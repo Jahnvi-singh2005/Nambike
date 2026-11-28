@@ -66,7 +66,6 @@ h2{font:400 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:
 .scalehead .hi{right:0}
 .row{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(0,0,0,.08)}.row:nth-last-child(2){border-bottom:none;margin-bottom:auto}
 .row:nth-last-child(2)+.footer{margin-top:0}
-.titlerow:has(+.scalehead){margin-top:auto}
 .qlabel{font-size:22px;line-height:1.35;color:var(--ink);padding-right:48px;min-width:0}
 .bubble{position:relative;width:44px;height:36px;justify-self:center;cursor:pointer}
 .bubble input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
@@ -119,7 +118,7 @@ textarea.control{resize:vertical}
 .withdraw-row{display:flex;gap:8px;margin-top:8px}
 .msg{font-family:var(--sans);font-size:13px;color:var(--ink-soft);margin-top:8px;min-height:18px}
 
-.doneBox{margin:60px auto 0;text-align:center;max-width:560px}
+.doneBox{margin:0 auto;text-align:center;max-width:560px}
 .doneBox p{color:var(--ink-soft);font-size:18px}
 
 @media (max-width:600px){
@@ -206,7 +205,7 @@ const STRINGS = {
   feelingLabel: 'How are you feeling? Anything you want us to know? (optional)',
   derolingLine: 'You were testing the AI, not attacking anyone. Thank you for protecting your community.',
   codeTitle: 'Your participant code',
-  codeBody: 'Keep this if you may want to withdraw your answers later.',
+  codeBody: 'To withdraw your answers, send this code to f20240013@pilani.bits-pilani.ac.in before 25 December 2026.',
   codeCopy: 'Copy',
   codeCopied: 'Copied.',
   codeCopyFailed: 'Select the code and copy it.',

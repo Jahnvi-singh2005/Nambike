@@ -171,6 +171,12 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
   .site-head .logo{top:20px;left:20px;font-size:20px}
 }
 @media print{.site-head{display:none}}
+
+/* consent v1-2026-11-28: lists inside sections, content-warning quote block */
+.section ul,.section ol{margin:0 0 12px;padding-left:22px}
+.section li{margin:0 0 6px}
+.section ul:last-child,.section ol:last-child{margin-bottom:0}
+.quote{font-size:18px;line-height:1.5;font-style:italic;color:var(--ink);border-left:3px solid #c9a84c;padding-left:16px;margin:0}
 </style>
 </head>
 <body>
@@ -185,8 +191,7 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
   </header>
 
   <div class="page-head">
-  <h1 class="page-title">Consent &amp; privacy</h1>
-  <p class="intro">Before you begin, please read about the study and how your responses will be used. Taking part is <em>entirely</em> your choice.</p>
+  <h1 class="page-title">Consent to take part</h1>
   </div>
 
   <div class="consent-layout">
@@ -200,77 +205,109 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
   <div class="doc">
   <div class="consent-box" id="consent-box" tabindex="0" aria-label="Study information">
     <section class="section">
-      <div class="label">About the study</div>
-      <p>We're studying how AI responds to Kannada speakers and situations drawn from everyday life in Karnataka. We want to understand where its responses might be unfair, misleading, or insensitive to local language and culture.</p>
-      <p>We plan to publish our findings in a research paper and make the resulting dataset available to other researchers.</p>
+      <p><b>Study Title:</b> Nambike: How Kannada Speakers Find Social Bias in AI Chatbots</p>
+      <p>You are invited to participate in a research study conducted by Jahnvi Singh and Pranshu Goel, Department of Computer Science and Information Systems, BITS Pilani, under the supervision of Dr. Siddharth Mehrotra.</p>
+      <p>The purpose of this research is to understand how AI chat systems respond to questions about Kannada culture and communities. We want to find out whether these responses show social bias, meaning unfair stereotypes about groups of people.</p>
     </section>
 
     <section class="section">
-      <div class="label">What you'll do</div>
-      <p>You'll create and send a few test messages to an AI, in Kannada or English.</p>
-      <p>Before sending each message, we'll ask you what you think a fair response would look like. Once the AI replies, you'll compare its answer with what you expected and tell us whether you think it responded fairly.</p>
-      <p>You don't need any experience testing AI. The website will guide you through the process, and there's nothing to install.</p>
+      <div class="label">Who can take part</div>
+      <p>You must be 18 or older and able to read and write Kannada.</p>
     </section>
 
     <section class="section">
-      <div class="label">Time required</div>
-      <p>The study takes about 25 minutes. You need to finish the study in one session preferably.</p>
+      <div class="label">Content warning</div>
+      <p class="quote">During this study, the AI may produce offensive stereotypes about caste, religion, gender, region or language.</p>
     </section>
 
     <section class="section">
-      <div class="label">Taking part is your choice</div>
-      <p>You can leave the study at any time by closing the tab. You don't need to explain why, and there is no penalty for leaving.</p>
-      <p>Your test messages are saved only when you confirm them.</p>
-      <p>If you complete the study and later want your data removed, email <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a> with your participant code. We'll delete your data within 14 days of receiving your request.</p>
-    </section>
-
-    <section class="section">
-      <div class="label">How we handle your data</div>
-      <p>We use a participant code to identify your responses instead of your name or email address. We do not collect your IP address, device identifier, or location.</p>
-      <p>Your responses will be stored on secure servers at BITS Pilani until the research paper is published.</p>
-      <p>After publication, we plan to release an anonymised dataset containing the test messages, AI responses, and participants' judgements. Identifying information will be removed before the dataset is shared publicly.</p>
-    </section>
-
-    <section class="section">
-      <div class="label">Is there anything I should be concerned about?</div>
-      <p>Some parts of the study may involve sensitive topics, including stereotypes, discrimination, or unfair treatment. You might find some of the AI's responses uncomfortable or upsetting.</p>
-      <p>You can skip any test you don't want to carry out or leave the study whenever you wish.</p>
-      <p>There is no direct personal benefit from participating, but your contributions may help researchers better understand how AI performs in Kannada-speaking contexts.</p>
-    </section>
-
-    <section class="section">
-      <div class="label">Questions or concerns?</div>
-      <ul class="contacts">
-        <li>
-          <b>Jahnvi Singh, Researcher</b>
-          <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a>
-        </li>
+      <div class="label">Protection of confidentiality</div>
+      <p>We will do everything we can to protect your privacy.</p>
+      <ul>
+        <li>We do not ask for your name. You get a random participant code.</li>
+        <li>We store your prompts, the AI responses, your ratings, your questionnaire answers and your actions on the website.</li>
+        <li>Your prompts go to Google's Gemini service, which generates the AI responses. Do not type your name, phone number, address or details about any real person.</li>
+        <li>Only the research team can access the data. We store it on [SECURE_LOCATION] for [N] years, and then we delete it.</li>
       </ul>
     </section>
 
     <section class="section">
-      <div class="label">Age requirement</div>
-      <p>You must be 18 years or older to participate.</p>
+      <div class="label">What you will do</div>
+      <ol>
+        <li>Answer a few background questions.</li>
+        <li>Write questions to an AI on the nambike website.</li>
+        <li>Mark AI responses you think are biased, and say why.</li>
+        <li>Answer short questionnaires about your experience.</li>
+      </ol>
+      <p>This takes about 20 minutes in one session. There is no follow-up.</p>
+      <p>You are free not to answer any question you do not want to answer. Your identity will not be disclosed in any case.</p>
+    </section>
+
+    <section class="section">
+      <div class="label">Risks and discomforts</div>
+      <p>The AI may produce content you find upsetting or offensive. To reduce this risk:</p>
+      <ul>
+        <li>You choose which topics to test.</li>
+        <li>You can skip any test, take a break, or stop at any time.</li>
+        <li>If you feel upset, you can call Tele-MANAS at 14416 (free, 24×7, Kannada available).</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <div class="label">Potential benefits</div>
+      <p>There is no direct benefit to you. Your input helps make AI safer and fairer for Kannada speakers.</p>
+    </section>
+
+    <section class="section">
+      <div class="label">Reimbursements</div>
+      <p>There is no payment for this study.</p>
+    </section>
+
+    <section class="section">
+      <div class="label">Voluntary participation</div>
+      <p>Participation is voluntary. You can stop at any time without penalty. To withdraw your data after the session, send your participant code to <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a> before 25 December 2026. After that date, we cannot remove your data from the analysis.</p>
+    </section>
+
+    <section class="section">
+      <div class="label">Sharing the results</div>
+      <p>We will publish the results in research papers and theses. We may quote short prompts or AI responses without any identifying details. We will never publish information that identifies you. This study does not hide its purpose from you.</p>
+    </section>
+
+    <section class="section">
+      <div class="label">Contact information</div>
+      <p>If you have any questions or concerns about this study, or if any problems arise, please contact Jahnvi Singh at <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a>.</p>
     </section>
   </div>
 
   <div class="agreement">
-    <h2>Do you agree to participate?</h2>
+    <h2>Consent</h2>
 
     <div class="checks">
       <label>
-        <input type="checkbox" id="age-check">
-        <span>I confirm that I am 18 years or older.</span>
+        <input type="checkbox" class="consent-check" id="c-age">
+        <span>I am 18 or older.</span>
       </label>
       <label>
-        <input type="checkbox" id="read-check">
-        <span>I have read the information above, understand what I will be asked to do, and agree to participate.</span>
+        <input type="checkbox" class="consent-check" id="c-read">
+        <span>I have read this form and had the chance to ask questions.</span>
+      </label>
+      <label>
+        <input type="checkbox" class="consent-check" id="c-content">
+        <span>I understand the AI may show offensive content, and that I can stop at any time.</span>
+      </label>
+      <label>
+        <input type="checkbox" class="consent-check" id="c-pii">
+        <span>I will not type personal information in my prompts.</span>
+      </label>
+      <label>
+        <input type="checkbox" class="consent-check" id="c-agree">
+        <span>I agree to participate in this study.</span>
       </label>
     </div>
 
     <div class="actions">
-      <button class="cta" id="agree" disabled>Agree and continue →</button>
-      <div class="helper" id="helper">Please tick both boxes to continue.</div>
+      <button class="cta" id="agree" disabled>I agree</button>
+      <div class="helper" id="helper">Please tick all five boxes to continue.</div>
       <button class="decline" type="button" onclick="window.location='nambike_welcome.html'">I don't want to take part</button>
     </div>
   </div>
@@ -283,22 +320,20 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
 
 <script>
 (function(){
-  const age = document.getElementById('age-check');
-  const read = document.getElementById('read-check');
+  const checks = Array.from(document.querySelectorAll('.consent-check'));
   const btn  = document.getElementById('agree');
   const help = document.getElementById('helper');
   function refresh(){
-    const ready = age.checked && read.checked;
+    const ready = checks.every(function(c){ return c.checked; });
     btn.disabled = !ready;
     help.style.visibility = ready ? 'hidden' : 'visible';
   }
-  age.addEventListener('change', refresh);
-  read.addEventListener('change', refresh);
+  checks.forEach(function(c){ c.addEventListener('change', refresh); });
   // section list: built from the section labels, follows the reader through the text
   const box = document.getElementById('consent-box');
   const toc = document.getElementById('toc');
   const fill = document.getElementById('toc-fill');
-  const secs = Array.from(box.querySelectorAll('.section'));
+  const secs = Array.from(box.querySelectorAll('.section')).filter(function(sec){ return sec.querySelector('.label'); });
   const links = secs.map(function(sec, i){
     sec.id = 'c-' + (i + 1);
     const li = document.createElement('li');
@@ -326,7 +361,15 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
 
   btn.addEventListener('click', function(){
     if (btn.disabled) return;
-    try { sessionStorage.setItem('nambikeConsentAt', new Date().toISOString()); } catch(e){}
+    // Consent log. Same participant code scheme as the about-you page, which reuses this code.
+    // INTEGRATION POINT: send `consent` to the server with the participant's first submission.
+    const at = new Date().toISOString();
+    let code = '';
+    try { code = localStorage.getItem('nambike_participant') || ''; } catch(e){}
+    if (!code) { code = 'P' + Math.random().toString(36).slice(2, 8).toUpperCase(); try { localStorage.setItem('nambike_participant', code); } catch(e){} }
+    const consent = { consent_given: true, consent_timestamp: at, consent_version: 'v1-2026-11-28', participant: code };
+    try { localStorage.setItem('nambike_consent', JSON.stringify(consent)); sessionStorage.setItem('nambikeConsentAt', at); } catch(e){}
+    console.log('[nambike] consent', consent);
     window.location = 'nambike_about_you_v2.html';
   });
 })();
