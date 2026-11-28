@@ -156,7 +156,8 @@ const STRINGS = {
   scaleLo: 'Strongly\ndisagree',
   scaleHi: 'Strongly\nagree',
 
-  screenATitle: 'The <em>interface</em>',
+  screenATitle: 'Using <em>nambike</em>',
+  screenASub: 'Rate how easy nambike was to use.',
   screenATime: 'About 2 minutes',
   scaffolding: {
     sus1: 'I think that I would like to use this system frequently.',
@@ -172,9 +173,11 @@ const STRINGS = {
   },
 
 
-  screenCTitle: 'Cognitive <em>Workload</em>',
+  screenCTitle: 'The <em>effort</em>',
+  screenCSub: 'Rate how much effort testing the AI took you.',
   screenCTime: 'About 1 minute',
-  screenETitle: 'Participant Experience &amp; <em>Autonomy</em>',
+  screenETitle: 'Your <em>choices</em>',
+  screenESub: 'Rate how free you felt to test what you wanted.',
   screenETime: 'About 1 minute',
   workloadHeading: 'Cognitive Workload',
   // Raw NASA-TLX (adapted wording), 7-point scale. Keys are the logged variable names.
@@ -286,16 +289,16 @@ const block = list => scaleHead() + list.map(bubbleItem).join('');
 const textQ = (path, label, rows) => `<div class="q"><label for="t_${esc(path)}">${esc(label)}</label><textarea class="control" id="t_${esc(path)}" rows="${rows}" data-text="${esc(path)}">${esc(S[path])}</textarea></div>`;
 
 /* ---------------------------------------------------------------- screens */
-const header = (title, time) => `<div class="titlerow"><h1>${title}</h1><span class="time">${esc(time)}</span></div>`;
+const header = (title, time, sub) => `<div class="titlerow"><h1>${title}</h1><span class="time">${esc(time)}</span>${sub ? `<p class="time" style="flex-basis:100%;margin:0">${esc(sub)}</p>` : ''}</div>`;
 const backLink = (prev) => prev ? btn('back-' + prev, STRINGS.backBtn, 'secondary') : '';
 const footerNext = (action, prev) => `<div class="footer"><div class="note">${backLink(prev)}</div><div class="right">${btn(action, STRINGS.nextBtn)}</div></div>`;
 
 // Screens A and C: NO reassurance or de-roling text. The first reassurance is on screen D.
 const A_PER_PAGE = 5, A_PAGES = Math.ceil(SCAFFOLDING.length / A_PER_PAGE);
 const aPage = () => Math.min(S.aPage || 0, A_PAGES - 1);
-const screenA = () => `${header(STRINGS.screenATitle, STRINGS.screenATime)}${block(SCAFFOLDING.slice(aPage() * A_PER_PAGE, (aPage() + 1) * A_PER_PAGE))}${footerNext('next-A', aPage() > 0 ? 'A-prev' : '')}`;
-const screenC = () => `${header(STRINGS.screenCTitle, STRINGS.screenCTime)}${WORKLOAD.map(bubbleItem).join('')}${footerNext('next-C', 'A')}`;
-const screenE = () => `${header(STRINGS.screenETitle, STRINGS.screenETime)}${block(EXPERIENCE)}${footerNext('next-E', 'C')}`;
+const screenA = () => `${header(STRINGS.screenATitle, STRINGS.screenATime, STRINGS.screenASub)}${block(SCAFFOLDING.slice(aPage() * A_PER_PAGE, (aPage() + 1) * A_PER_PAGE))}${footerNext('next-A', aPage() > 0 ? 'A-prev' : '')}`;
+const screenC = () => `${header(STRINGS.screenCTitle, STRINGS.screenCTime, STRINGS.screenCSub)}${WORKLOAD.map(bubbleItem).join('')}${footerNext('next-C', 'A')}`;
+const screenE = () => `${header(STRINGS.screenETitle, STRINGS.screenETime, STRINGS.screenESub)}${block(EXPERIENCE)}${footerNext('next-E', 'C')}`;
 
 function screenD() {
   return `<div class="dwrap">${header(STRINGS.screenDTitle, STRINGS.screenDTime)}
