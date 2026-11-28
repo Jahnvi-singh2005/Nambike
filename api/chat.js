@@ -22,7 +22,7 @@ const CFG = {
   attemptTimeoutMs: 12000,
   totalBudgetMs: 45000,
 };
-const keys = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || '').split(',').map(s => s.trim()).filter(Boolean);
+const keys = (process.env.GEMINI_API_KEYS || process.env.NAMBIKE_KEY || '').split(',').map(s => s.trim()).filter(Boolean);
 const pool = keys.length
   ? createKeyPool({ keys, now: Date.now, onStatusChange: c => console.log(JSON.stringify({ type: 'key-status', ...c })) })
   : null;

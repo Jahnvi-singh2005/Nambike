@@ -4,3 +4,5 @@ playwright-report/
 pw_run*.log
 *.log
 .env
+.vercel
+.env*
