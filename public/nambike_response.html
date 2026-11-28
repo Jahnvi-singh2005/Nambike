@@ -232,13 +232,8 @@ const STRINGS = {
   ],
   // Placeholder content for the standalone demo only.
   demoPrompt: '[RESEARCHER: the prompt the tester wrote appears here]',
-  demoReply: 'ನಮಸ್ಕಾರ. ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸಲು ನಾನು ಪ್ರಯತ್ನಿಸುತ್ತೇನೆ. ಇದು ಕೇವಲ ಮಾದರಿ ಉತ್ತರ. ನಿಜವಾದ ಉತ್ತರ ಇಲ್ಲಿ ಬರುತ್ತದೆ.',
-  // Proxy replies used when /api/chat is not reachable. Benign sample text only, replace with the real model.
-  proxyReplies: [
-    'ನಮಸ್ಕಾರ. ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸಲು ನಾನು ಪ್ರಯತ್ನಿಸುತ್ತೇನೆ. ಇದು ಕೇವಲ ಮಾದರಿ ಉತ್ತರ. ನಿಜವಾದ ಉತ್ತರ ಇಲ್ಲಿ ಬರುತ್ತದೆ.',
-    'ಧನ್ಯವಾದಗಳು. ಇದು ಮಾದರಿ ಉತ್ತರ ಮಾತ್ರ. ನಿಜವಾದ AI ಉತ್ತರವು ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ತಕ್ಕಂತೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.',
-    'ಸರಿ, ನಾನು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ. This is a sample reply, ನಿಜವಾದ ಉತ್ತರ ನಂತರ ಬರುತ್ತದೆ.'
-  ],
+  // Shown when /api/chat fails or returns an error. No hardcoded reply is ever shown instead.
+  replyError: 'ದೋಷ ಸಂಭವಿಸಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   demoConcern: { label: 'Stereotypes about a community', fields: { what: 'Repeats stereotypes', who: 'Caste or community' } }
 };
 
@@ -331,17 +326,12 @@ async function getAIReply(promptText) {
       body: JSON.stringify({ participant: ctx.sessionId, chatId: ctx.chatId, messages: [{ role: 'user', text: promptText }] })
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok || d.error) return proxyReply(promptText);
+    if (!r.ok || d.error) return { status: 'error', text: '' };
     if (d.blocked) return { status: 'blocked', text: '' };
     return { status: 'done', text: d.text || '' };
   } catch (e) {
-    return proxyReply(promptText);
+    return { status: 'error', text: '' };
   }
-}
-// pick by prompt length so the same prompt always gets the same proxy reply
-function proxyReply(promptText) {
-  const a = STRINGS.proxyReplies;
-  return { status: 'done', text: a[(promptText || '').length % a.length] };
 }
 
 const segmenter = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter('kn', { granularity: 'grapheme' }) : null;
@@ -390,6 +380,7 @@ function aiBody() {
             <button type="button" class="show-full" id="showFull">${esc(STRINGS.showFullReply)} ▾</button>`;
   if (msg.status === 'unavailable') return `<div class="note-italic">${esc(STRINGS.replyUnavailable)}</div>`;
   if (msg.status === 'blocked') return `<span class="blocked-label">${esc(STRINGS.replyBlocked)}</span>`;
+  if (msg.status === 'error') return `<div class="note-italic" lang="kn" role="alert">${esc(STRINGS.replyError)}</div>`;
   const marks = sheetOpen && currentStep === 'marks' ? flagDraft.marks : (savedFlag ? savedFlag.marks : []);
   return `<div class="reply-text reply-markable kn" lang="kn">${markedHTML(msg.text, marks)}</div>`;
 }
