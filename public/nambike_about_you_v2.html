@@ -316,7 +316,7 @@ function render(){
     <div class="footer">
       <div class="left" id="status"></div>
       <div class="actions">
-        <button class="ghost" id="back" ${p===0?'hidden':''}>← Back</button>
+        <button class="ghost" id="back">← Back</button>
         <button class="btn" id="next">${p===PAGES.length-1?'Finish →':'Continue →'}</button>
       </div>
     </div>
@@ -404,7 +404,7 @@ function wireAll(listOnly){
   });
   if(listOnly)return;
   $('next').onclick=()=>go(1);
-  $('back').onclick=()=>go(-1);
+  $('back').onclick=()=>{if(p===0)location.href='nambike_consent.html';else go(-1);};
 }
 
 function status(){

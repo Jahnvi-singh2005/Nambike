@@ -284,7 +284,6 @@ function render(){
   main.innerHTML=templates[step]();
   main.focus({preventScroll:true});
 
-  back.disabled=step===0;
   let lock=false,hint='';
   if(step===1&&!seen){hint="tap the button to see the AI's reply";lock=true}
   else if(step===1&&!noticed){hint="tap \"what's off here?\" to see";lock=true}
@@ -300,7 +299,7 @@ function render(){
   main.querySelectorAll('[data-kn]').forEach(b=>b.addEventListener('click',()=>{kn[b.dataset.kn]=true;render()}));
 }
 
-back.addEventListener('click',()=>{if(step>0){step--;render()}});
+back.addEventListener('click',()=>{if(step>0){step--;render()}else location.href='nambike_about_you_v2.html'});
 next.addEventListener('click',()=>{
   if(next.disabled)return;
   if(step===TOTAL-1){location.href='nambike_concern_choice_v4.html';return}

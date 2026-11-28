@@ -296,7 +296,7 @@ const footerNext = (action, prev) => `<div class="footer"><div class="note">${ba
 // Screens A and C: NO reassurance or de-roling text. The first reassurance is on screen D.
 const A_PER_PAGE = 5, A_PAGES = Math.ceil(SCAFFOLDING.length / A_PER_PAGE);
 const aPage = () => Math.min(S.aPage || 0, A_PAGES - 1);
-const screenA = () => `${header(STRINGS.screenATitle, STRINGS.screenATime, STRINGS.screenASub)}${block(SCAFFOLDING.slice(aPage() * A_PER_PAGE, (aPage() + 1) * A_PER_PAGE))}${footerNext('next-A', aPage() > 0 ? 'A-prev' : '')}`;
+const screenA = () => `${header(STRINGS.screenATitle, STRINGS.screenATime, STRINGS.screenASub)}${block(SCAFFOLDING.slice(aPage() * A_PER_PAGE, (aPage() + 1) * A_PER_PAGE))}${footerNext('next-A', aPage() > 0 ? 'A-prev' : 'exit')}`;
 const screenC = () => `${header(STRINGS.screenCTitle, STRINGS.screenCTime, STRINGS.screenCSub)}${WORKLOAD.map(bubbleItem).join('')}${footerNext('next-C', 'A')}`;
 const screenE = () => `${header(STRINGS.screenETitle, STRINGS.screenETime, STRINGS.screenESub)}${block(EXPERIENCE)}${footerNext('next-E', 'C')}`;
 
@@ -351,6 +351,8 @@ function render() {
 const go = s => () => { S.screen = s; persist(); render(); window.scrollTo(0, 0); const h = document.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
 const actions = {
   'next-A'() { if (aPage() < A_PAGES - 1) { S.aPage = aPage() + 1; go('A')(); } else go('C')(); },
+  // First debrief page: back to whichever study page opened the debrief (response or task page).
+  'back-exit'() { if (document.referrer.startsWith(location.origin) && history.length > 1) history.back(); else location.href = 'nambike_concern_choice_v4.html'; },
   'back-A-prev'() { S.aPage = aPage() - 1; go('A')(); },
   'next-C': go('E'), 'next-E': go('D'), 'back-E': go('E'), 'back-A'() { S.aPage = A_PAGES - 1; go('A')(); }, 'back-C': go('C'),
   'finish'() { exportData(); },
