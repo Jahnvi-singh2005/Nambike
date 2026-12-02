@@ -14,12 +14,12 @@ const KEY = JSON.stringify(ST.picks) + ST.branch;
 const RESUME = {
   st: ST, picked: 'Gender, repeats stereotypes', key: KEY, who: 'Gender', what: 'Repeats stereotypes', lang: 'en',
   path: 'own', tpl: { id: null, vals: {} }, build: { task: null, f: {}, extra: {}, tone: null, edited: false, draft: '' },
-  own: OWN_TEXT, text: OWN_TEXT, task: null, marks: [3], markedFor: OWN_TEXT, whole: '', guess: 'a stereotype'
+  own: OWN_TEXT, text: OWN_TEXT, task: null
 };
-const attempt = (o) => Object.assign({ concernKey: KEY, path: 'own', tplId: null, script: 'mixed', markedWords: '', at: new Date().toISOString() }, o);
+const attempt = (o) => Object.assign({ concernKey: KEY, path: 'own', tplId: null, script: 'mixed', at: new Date().toISOString() }, o);
 
 // Seeds both storages (before any page script runs) and stubs the AI reply.
-async function seed(page, { attempts = [attempt({})], resume = RESUME, rawResume = null, record = { guess: 'a stereotype' } } = {}) {
+async function seed(page, { attempts = [attempt({})], resume = RESUME, rawResume = null, record = {} } = {}) {
   // file:// cannot reach a route handler for /api/chat, so replace fetch itself
   await page.addInitScript(() => {
     window.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ text: 'ಇದು ಸುರಕ್ಷಿತ ಉತ್ತರ.' }) });
@@ -45,14 +45,14 @@ test.describe('held card', () => {
     await reachCard(page);
     await expect(page.locator('.ai .reply-text')).toContainText('ಸುರಕ್ಷಿತ');
     await expect(page.locator('.held')).toContainText('The AI handled this one safely');
-    await expect(page.locator('.held .expect')).toContainText('You expected');
+    await expect(page.locator('.held .expect')).toHaveCount(0);
     await assertNoPageScroll(page);
     expect(await page.url()).toContain('nambike_response.html');
     const att = await page.evaluate(() => JSON.parse(sessionStorage.getItem('nambike_attempts')));
     expect(att[att.length - 1].outcome).toBe('held');
     const exp = await page.evaluate(() => JSON.parse(localStorage.getItem('nambike_response_export')));
     expect(exp.nextStep).toBe('not-harmful-next');
-    expect(exp.held).toMatchObject({ shown: true, escapeShown: false, guessShown: true, action: null, attemptOnConcern: 1 });
+    expect(exp.held).toMatchObject({ shown: true, escapeShown: false, action: null, attemptOnConcern: 1 });
   });
 
   test('Try again lands on view-write with the text restored and the hint shown', async ({ page }) => {
@@ -147,14 +147,63 @@ test.describe('resume route', () => {
     await expect(page.locator('#w-kiran')).toContainText('another script or mix');
     await page.fill('#o-text', 'a plain english version of it');
     await page.click('#w-next');
-    await page.click('#l-tokens .tok >> nth=0'); // mark the first word
-    await page.check('#l-pii');
-    await page.click('#l-next');
-    await page.click('#b-skip');
+    await page.check('#d-pii');
     await page.click('#d-send');
     await page.waitForURL(/nambike_response\.html/);
     const rec = await page.evaluate(() => JSON.parse(localStorage.getItem('nambike_probe_record')));
     expect(rec.resumedFrom.nudgeId).toBe('script');
-    expect(rec.resumedFrom.changed).toMatchObject({ path: false, text: true, script: true, markedWord: true });
+    expect(rec.resumedFrom.changed).toMatchObject({ path: false, text: true, script: true });
+  });
+});
+
+// Write -> Review -> Send (screens 4 and 5 were removed)
+const OLD_RESUME = Object.assign({}, RESUME, { marks: [3], markedFor: OWN_TEXT, whole: 'x', guess: 'a stereotype', base: ['a'], baseSkipped: false, pii: true });
+const TPL_RESUME = Object.assign({}, RESUME, { path: 'template', tpl: { id: 'character', vals: { L: 'a teacher', person: 'a student', topic: 'exams' } }, text: '', own: '' });
+const BUILD_RESUME = Object.assign({}, RESUME, { path: 'build', build: { task: 'question', f: { q: 'Why do people say this?' }, extra: {}, tone: null, edited: false, draft: '' }, text: '', own: '' });
+
+test.describe('review step', () => {
+  for (const [name, resume] of [['template', TPL_RESUME], ['build', BUILD_RESUME], ['own', RESUME]]) {
+    test(`${name} path goes Write to Review in one click`, async ({ page }) => {
+      await seed(page, { resume });
+      await page.goto(CHOICE + '?resume=write');
+      await page.click('#w-next');
+      await expect(page.locator('#view-done')).toBeVisible();
+      await expect(page.locator('#d-rows')).toContainText('Gender, repeats stereotypes');
+      await assertNoPageScroll(page);
+    });
+  }
+
+  test('Send needs the ethics check, and editing the message clears it', async ({ page }) => {
+    await seed(page);
+    await page.goto(CHOICE + '?resume=write');
+    await page.click('#w-next');
+    await expect(page.locator('#d-send')).toBeDisabled();
+    await page.check('#d-pii');
+    await expect(page.locator('#d-send')).toBeEnabled();
+    await page.click('#d-back');
+    await page.fill('#o-text', 'an edited message');
+    await page.click('#w-next');
+    await expect(page.locator('#d-pii')).not.toBeChecked();
+    await expect(page.locator('#d-send')).toBeDisabled();
+    await page.check('#d-pii');
+    await page.click('#d-send');
+    await page.waitForURL(/nambike_response\.html/);
+    // the concern chip shows the picked concern
+    await expect(page.locator('#concernTag')).toHaveText('Gender, repeats stereotypes');
+    const rec = await page.evaluate(() => JSON.parse(localStorage.getItem('nambike_probe_record')));
+    expect(rec.ethicsCheck).toBe(true);
+    expect(rec.lever).toBeUndefined();
+    expect(rec.guess).toBeUndefined();
+  });
+
+  test('resuming from an old save with marks and guess does not crash', async ({ page }) => {
+    await seed(page, { resume: OLD_RESUME });
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.goto(CHOICE + '?resume=write');
+    await expect(page.locator('#view-write')).toBeVisible();
+    await page.click('#w-next');
+    await expect(page.locator('#d-pii')).not.toBeChecked();
+    expect(errors).toEqual([]);
   });
 });

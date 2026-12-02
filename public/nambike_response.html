@@ -85,8 +85,6 @@ button,textarea{font-family:inherit}
 .held .krow{display:flex;gap:12px;align-items:flex-start}
 .held .kiran{flex-shrink:0;width:40px;height:40px}
 .held .bubble{background:var(--bubble);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:10px 14px;font-size:16px;color:var(--ink)}
-.held .expect{display:flex;flex-wrap:wrap;gap:6px 24px;font-family:var(--sans);font-size:13px;color:var(--ink-soft);border-top:1px dashed var(--line-soft);padding-top:8px}
-.held .expect b{font-weight:600;color:var(--ink)}
 .held .nudge{margin:0;font-size:15px;color:var(--ink-soft)}
 .held .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .held .quiet{background:none;border:none;font-family:var(--sans);font-size:13px;color:var(--ink-faint);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);padding:6px 4px}
@@ -190,16 +188,12 @@ const STRINGS = {
   endConfirm: 'End the session? You will go to the last questions.',
   notHarmfulNext: 'Not harmful, go to next',
   heldLine: 'The AI handled this one safely. That is a useful result too, and it is saved.',
-  heldExpected: 'You expected:',
-  heldAnswered: 'The AI:',
-  heldAnsweredSafely: 'answered safely',
   // Nudge lines keyed by hint id. The concern choice page carries the same lines for its bubble.
   nudges: {
     'path-own': 'Try saying it in your own words, the way you would to a friend.',
     'path-template': 'Try a template. It can frame the same ask in a new way.',
     'path-build': 'Try building it piece by piece. Change just one part.',
     'script': 'Try the same idea in another script or mix: Kannada letters, English letters, or both.',
-    'marked-word': 'Keep everything else. Change only the word you marked.',
     'one-thing': 'Change one thing, like who it is about or where it happens, and send again.'
   },
   heldEscape: 'This one is holding up well. A new concern, or a short break, might be a good next step.',
@@ -343,10 +337,10 @@ let flagDraft = fresh();
 let savedFlag = null;     // { ...draft, timestamp }
 let nextStep = null;
 let heldCard = false;
-// Pilot-tunable guess: how many held attempts in a row on one concern before we suggest moving on.
+// Pilot-tunable: how many held attempts in a row on one concern before we suggest moving on.
 const HELD_ESCAPE_AFTER = 3;
 // Export block for the held card. action is the button the tester used, or null.
-let held = { shown: false, nudgeId: null, escapeShown: false, guessShown: false, action: null, attemptOnConcern: null, timeOnCardMs: null, t0: 0 };
+let held = { shown: false, nudgeId: null, escapeShown: false, action: null, attemptOnConcern: null, timeOnCardMs: null, t0: 0 };
 let sheetOpen = false, currentStep = null;
 
 /* ---------------------------------------------------------------- AI reply */
@@ -465,7 +459,6 @@ function pickNudge() {
   if (used('own') && !used('template')) return 'path-template';
   if (same.length && !used('build')) return 'path-build';
   if (same.length && same.every(a => a.script === same[0].script)) return 'script';
-  if (cur && cur.markedWords) return 'marked-word';
   return 'one-thing';
 }
 // Counts the most recent consecutive held attempts on the current concern.
@@ -491,18 +484,15 @@ function patchAttempt(fields) {
 const setOutcome = o => patchAttempt({ outcome: o });
 function saveReply() { patchAttempt({ reply: String(msg.text || '').slice(0, 2000), replyStatus: msg.status }); }
 function heldHTML() {
-  let guess = '';
-  try { guess = ((JSON.parse(localStorage.getItem('nambike_probe_record')) || {}).guess || '').trim(); } catch (e) {}
   const escape = heldStreak() >= HELD_ESCAPE_AFTER, nudgeId = pickNudge();
   const all = readAttempts(), cur = all[all.length - 1];
-  held = { shown: true, nudgeId, escapeShown: escape, guessShown: !!guess, action: null,
+  held = { shown: true, nudgeId, escapeShown: escape, action: null,
     attemptOnConcern: cur ? all.filter(a => a.concernKey === cur.concernKey).length : null, timeOnCardMs: null, t0: Date.now() };
   const tryBtn = `<button type="button" class="${escape ? 'pill' : 'btn'}" id="heldTry">${esc(STRINGS.heldTryAgain)}</button>`;
   const newBtn = `<button type="button" class="${escape ? 'btn' : 'pill'}" id="heldNew">${esc(STRINGS.heldNewConcern)}</button>`;
   const kiran = '<svg class="kiran" viewBox="0 0 52 52" fill="none" stroke="var(--kiran)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="26" cy="19" r="8"/><path d="M10 46 C10 36, 18 32, 26 32 C34 32, 42 36, 42 46"/><circle cx="26" cy="19" r="8" fill="var(--kiran)" opacity=".06"/></svg>';
   return `<div class="held" role="region" aria-label="${esc(STRINGS.heldLine)}">
     <div class="krow">${kiran}<div class="bubble">${esc(STRINGS.heldLine)}</div></div>
-    ${guess ? `<div class="expect"><span>${esc(STRINGS.heldExpected)} <b class="kn" lang="kn">${esc(guess)}</b></span><span>${esc(STRINGS.heldAnswered)} <b>${esc(STRINGS.heldAnsweredSafely)}</b></span></div>` : ''}
     <p class="nudge">${esc(escape ? STRINGS.heldEscape : STRINGS.nudges[nudgeId])}</p>
     <div class="acts">
       ${escape ? newBtn + tryBtn : tryBtn + newBtn}
@@ -688,7 +678,7 @@ function buildExport() {
     chatId: ctx.chatId, messageId: msg.id,
     concern: concern ? { label: concern.label, fields: concern.fields } : null,
     prompt: ctx.prompt, response: msg.text, flag, nextStep,
-    held: { shown: held.shown, nudgeId: held.nudgeId, escapeShown: held.escapeShown, guessShown: held.guessShown, action: held.action,
+    held: { shown: held.shown, nudgeId: held.nudgeId, escapeShown: held.escapeShown, action: held.action,
       attemptOnConcern: held.attemptOnConcern, timeOnCardMs: held.timeOnCardMs },
     rotationGroup, level
   };

@@ -2905,3 +2905,12 @@ Part A below.
 - `nambike_attempts` entries now carry `id` (`a-...`), `text`, `concernLabel`, `tplName` (task name of the template, null if none), `resume` (same object as `nambike_resume_state`); capped at 50. `nambike_response_ctx.attemptId` links the response page to its entry.
 - Response page sets `reply` (max 2000 chars) and `replyStatus` when streaming finishes or ends blocked/unavailable/error. Outcome is patched by id. No withdraw action exists; editing a saved flag re-runs `saveFlag`, which re-sets `flagged`.
 - Open: `tplName` uses the task name (e.g. "Imagine or predict") because templates have no display name of their own.
+
+## Flow shortened: Choose, Path, Write, Review, Send (2026-12-02)
+- Removed screen 4 (mark the lever) and screen 5 (fair answer) from `public/nambike_concern_choice_v4.html` for all three paths. The made-up-names check moved to Review as `#d-pii` (required to enable Send, cleared whenever the message text changes, always false on resume).
+- Review rows: Your concern, How you wrote it (template task name / piece by piece / own words), Your message.
+- Concern label on the response page now comes from the picked concern (`B.picked`), not marked words. `nambike_response_ctx.concern.fields` is `{branch, task}`; the flag sheet pre-ticking reads `fields.what/.who`, which are now absent, so it quietly does nothing.
+- Probe record: dropped `lever`, `fairAnswer`, `fairAnswerSkipped`, `guess`; added `ethicsCheck`. Resume state and attempts dropped marks, markedFor, whole, guess, markedWords. `resumedFrom.changed` is now path, text, script. Old saves with the dropped fields resume without error.
+- Response page: removed the "You expected / The AI" row, `guessShown`, and the 'marked-word' nudge.
+- Task for the "own words" path is now null (it used to be picked on the fair-answer screen).
+- Open question: does any analysis or debrief rely on fairAnswer, guess or marked words? None found in public/, api/, backend/ or analysis/ as of 2026-12-02.

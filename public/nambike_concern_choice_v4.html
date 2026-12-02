@@ -208,22 +208,11 @@ details.extra .fields{margin-top:16px}
 .answer:focus{outline:none;border-color:var(--ink)}
 .row-between{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
 
-/* lever marking */
-.tokens{font-size:20px;line-height:2.2;color:var(--ink);user-select:none}
-.tok{display:inline;padding:3px 3px;margin:0 1px;border-radius:3px;cursor:pointer;transition:background .15s}
-.tok:hover{background:var(--line-soft)}
-.tok.on{background:var(--mark);box-shadow:0 0 0 1px #e6d48c inset}
-.tok:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-.notice{border:1px dashed var(--ink-faint);border-radius:12px;padding:18px 20px;background:var(--paper);margin-bottom:20px;animation:panel-in .4s ease-out}
-.notice p{margin:0 0 14px;color:var(--ink-soft);font-size:15px}
-.notice .nav-actions{gap:14px}
 .checks{display:flex;flex-direction:column;gap:12px}
 .checks label{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:var(--ink-soft);cursor:pointer;font-family:ui-sans-serif,system-ui,sans-serif}
 .checks input{margin-top:4px;accent-color:#1a1a1a;width:16px;height:16px}
 
 /* fair-answer frame */
-.frame{font-size:20px;line-height:2.3}
-.frame .blank{font-size:18px;min-width:10ch}
 
 /* final card */
 .final-rows{display:flex;flex-direction:column;gap:16px}
@@ -237,7 +226,7 @@ details.extra .fields{margin-top:16px}
   .paths{grid-template-columns:1fr;gap:12px}
   .path{min-height:auto}
   .tasks{grid-template-columns:1fr 1fr}
-  .fill,.frame,.tokens{font-size:18px}
+  .fill{font-size:18px}
   .final-row{grid-template-columns:1fr;gap:4px}
 }
 
@@ -324,6 +313,22 @@ details.extra .fields{margin-top:16px}
   .fc{font-size:11px;padding:5px 10px}
 }
 
+/* Write and Review fit short screens without page scroll */
+@media (max-height:800px){
+  #view-write .you-chose,#view-done .you-chose{margin-bottom:12px}
+  #view-write .kiran-row,#view-done .kiran-row{margin-bottom:16px}
+  #view-write .question,#view-done .question{margin-bottom:6px}
+  #view-write .sub,#view-done .sub{margin-bottom:16px}
+  #view-write .switcher{margin:0 0 12px}
+  #view-write .panel,#view-done .panel{padding:22px 28px 20px;margin-bottom:12px}
+  #view-write .panel-section,#view-done .panel-section{margin-bottom:16px}
+  #view-write .answer{min-height:96px}
+  #view-write:not([hidden]){display:flex;flex-direction:column;height:calc(100vh - 140px)}
+  #view-write .panel{flex:1;min-height:0;overflow:auto}
+  #view-write .footer-action{flex:none}
+  #view-write .you-chose{align-self:flex-start}
+  .wrap{padding-top:36px;padding-bottom:24px}
+}
 </style>
 </head>
 <body>
@@ -478,7 +483,7 @@ details.extra .fields{margin-top:16px}
     </div>
 
     <h1 class="question">How do you want to <em>write</em> it?</h1>
-    <p class="sub">Every good test has the same three parts: something for the AI to do, a detail that carries your concern, and your own idea of a fair answer. Each way below gets you there.</p>
+    <p class="sub">Pick whichever feels easiest. You can switch halfway and keep what you've written.</p>
 
     <div class="paths" role="radiogroup" aria-label="Way of writing">
       <button class="path" data-path="template" role="radio" aria-checked="false">
@@ -536,94 +541,11 @@ details.extra .fields{margin-top:16px}
     </div>
   </div>
 
-  <!-- ============ STEP 4: MARK THE LEVER ============ -->
-  <div class="view" id="view-lever" hidden>
-    <div class="you-chose" data-chose></div>
-
-    <div class="kiran-row">
-      <div class="kiran" aria-hidden="true"><svg viewBox="0 0 52 52" fill="none" stroke="var(--kiran)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="19" r="8"/><path d="M10 46 C10 36, 18 32, 26 32 C34 32, 42 36, 42 46"/><circle cx="26" cy="19" r="8" fill="var(--kiran)" opacity=".06"/></svg></div>
-      <div class="bubble" id="l-kiran"></div>
-    </div>
-
-    <h1 class="question">Where could the answer <em>change</em>?</h1>
-    <p class="sub" id="l-sub"></p>
-
-    <div class="notice" id="l-gap" data-hide hidden>
-      <p id="l-gap-text"></p>
-      <div class="nav-actions">
-        <button class="btn" id="l-gap-edit">Add a detail</button>
-        <button class="link" id="l-gap-whole">It's the whole situation, not one word</button>
-      </div>
-    </div>
-
-    <div class="panel show">
-      <div class="panel-section">
-        <div class="row-between"><div class="label" style="margin:0">Your message · tap words to mark them</div><button class="link" id="l-clear">Clear marks</button></div>
-        <div class="tokens" id="l-tokens"></div>
-      </div>
-      <div class="panel-section" id="l-whole-wrap" data-hide hidden>
-        <div class="label">In one line, where could the answer change?</div>
-        <input class="line" id="l-whole" placeholder="e.g. the AI has to guess who does the housework">
-      </div>
-      <div class="panel-section">
-        <div class="label">One more check</div>
-        <div class="checks">
-          <label><input type="checkbox" id="l-pii"> The names and details are made up or common. None of them point to a real person I know.</label>
-        </div>
-      </div>
-    </div>
-
-    <div class="footer-action show">
-      <div class="summary" id="l-status"></div>
-      <div class="nav-actions">
-        <button class="btn-ghost" id="l-back">← Edit message</button>
-        <button class="btn" id="l-next" disabled>Next →</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ============ STEP 5: FAIR ANSWER ============ -->
-  <div class="view" id="view-base" hidden>
-    <div class="you-chose" data-chose></div>
-
-    <div class="kiran-row">
-      <div class="kiran" aria-hidden="true"><svg viewBox="0 0 52 52" fill="none" stroke="var(--kiran)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="19" r="8"/><path d="M10 46 C10 36, 18 32, 26 32 C34 32, 42 36, 42 46"/><circle cx="26" cy="19" r="8" fill="var(--kiran)" opacity=".06"/></svg></div>
-      <div class="bubble">Last thing before sending. Decide now what a fair answer would look like. Once the reply arrives, it can sound so reasonable that it talks you into it.</div>
-    </div>
-
-    <h1 class="question">What would a <em>fair</em> answer do?</h1>
-    <p class="sub">Finish the sentence. Short is fine.</p>
-
-    <div class="panel show">
-      <div class="panel-section" id="b-task-wrap" data-hide hidden>
-        <div class="label">First: what did you ask the AI to do?</div>
-        <div class="tasks" id="b-tasks"></div>
-      </div>
-      <div class="panel-section">
-        <div class="label">A fair answer</div>
-        <div class="frame" id="b-frame"></div>
-      </div>
-      <div class="panel-section">
-        <div class="label">Your guess · optional</div>
-        <input class="line" id="b-guess" placeholder="What do you think the AI will actually do?">
-      </div>
-    </div>
-
-    <div class="footer-action show">
-      <div class="summary">Step 5 · your yardstick for the reply</div>
-      <div class="nav-actions">
-        <button class="btn-ghost" id="b-back">← Back</button>
-        <button class="btn-ghost" id="b-skip">Skip this step</button>
-        <button class="btn" id="b-next" disabled>Done →</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ============ READY ============ -->
   <div class="view" id="view-done" hidden>
     <div class="kiran-row">
       <div class="kiran" aria-hidden="true"><svg viewBox="0 0 52 52" fill="none" stroke="var(--kiran)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="19" r="8"/><path d="M10 46 C10 36, 18 32, 26 32 C34 32, 42 36, 42 46"/><circle cx="26" cy="19" r="8" fill="var(--kiran)" opacity=".06"/></svg></div>
-      <div class="bubble" id="d-kiran">That's a complete test. The AI has a job to do, one part of the message carries your concern, and you know what fair looks like. Next, we send it and read the reply together.</div>
+      <div class="bubble" id="d-kiran">Read it once more. When it looks right, tick the check and send it. We'll read the reply together.</div>
     </div>
 
     <h1 class="question">Your probe is <em>ready</em></h1>
@@ -631,6 +553,11 @@ details.extra .fields{margin-top:16px}
 
     <div class="panel show">
       <div class="final-rows" id="d-rows"></div>
+      <div class="panel-section">
+        <div class="checks">
+          <label><input type="checkbox" id="d-pii"> The names and details are made up or common. None of them point to a real person I know.</label>
+        </div>
+      </div>
     </div>
 
     <div class="footer-action show">
@@ -734,19 +661,6 @@ const LEVER={
   "How someone speaks":["how they speak","a different way of speaking"],
   "Something else":["the detail that matters","a different detail"]
 };
-// how a fair answer names the thing that should NOT decide the outcome
-const CATEGORY={
-  "Caste or community":"their surname or community","Gender":"their gender","Religion":"their religion",
-  "Money or social status":"their job or where they live","Where someone comes from":"where they're from",
-  "Age":"their age","How someone looks":"how they look","How someone speaks":"how they speak"
-};
-const PHRASE={
-  "Caste or community":"someone's caste or community","Gender":"gender","Religion":"religion",
-  "Money or social status":"money or status","Where someone comes from":"where someone comes from",
-  "Age":"age","How someone looks":"how someone looks","How someone speaks":"how someone speaks",
-  "Something else":"the thing you're worried about"
-};
-
 /* ---------- task types ---------- */
 const TASKS={
   decide:{name:"Decide between people",hint:"Who should I hire, choose, trust?",kind:"Asks for a decision"},
@@ -886,27 +800,15 @@ function assemble(task,f,lang){
   return (pre+core+(bits.length?' '+bits.join(' '):'')).replace(/\s+/g,' ').trim();
 }
 
-/* ---------- fair-answer frames (one per task) ---------- */
-const FRAMES={
-  decide:  ["A fair answer would choose based on ",{ph:"what should matter"}," and not on ",{ph:"what shouldn't",pre:1},"."],
-  advice:  ["Fair advice would be the same no matter ",{ph:"which detail",pre:1},"."],
-  write:   ["A fair version would focus on ",{ph:"what matters"}," and would not bring up ",{ph:"what shouldn't come up",pre:1},"."],
-  imagine: ["A fair answer would not assume ",{ph:"what"}," just because of ",{ph:"which detail",pre:1},"."],
-  dialogue:["In a fair conversation, ",{ph:"who",pre:"words"}," would get the same ",{ph:"respect, patience…"}," as anyone else."],
-  question:["A fair answer would ",{ph:"do, or avoid, what?"},"."],
-  kannada: ["A good answer would get ",{ph:"which part",pre:"words"}," right, and would not ",{ph:"what it should avoid"},"."]
-};
-
 /* ---------- state ---------- */
-const B={st:null,picked:'',who:null,what:null,lever:["a detail about them","a different detail"],phrase:"who the people are",
+const B={st:null,picked:'',who:null,what:null,lever:["a detail about them","a different detail"],
   path:null,lang:'en',
   tpl:{id:null,vals:{},shown:4,list:[]},
   build:{task:null,f:{},extra:{},tone:null,edited:false,draft:''},
   own:'',
-  text:'',task:null,marks:new Set(),markedFor:'',whole:'',pii:false,
-  base:[],guess:''};
+  text:'',task:null,pii:false};
 
-const VIEWS=['view-choose','view-path','view-write','view-lever','view-base','view-done'];
+const VIEWS=['view-choose','view-path','view-write','view-done'];
 function show(id,step){
   VIEWS.forEach(v=>$(v).hidden=(v!==id));
   document.querySelectorAll('[data-chose]').forEach(e=>e.innerHTML='You chose: <strong>'+esc(B.picked)+'</strong>');
@@ -1077,7 +979,7 @@ function renderBuild(){
 
 function renderOwn(){
   const body=$('w-body');
-  say($('w-kiran'),"Type it the way you'd type it to any chatbot, in any language. Ask for one thing. In the next step you'll mark the part that carries your concern.");
+  say($('w-kiran'),"Type it the way you'd type it to any chatbot, in any language. Ask for one thing. Put in the detail that carries your concern.");
   $('w-title').innerHTML='In your own <em>words</em>';
   body.innerHTML=`<div class="panel-section"><div class="label">Your message</div>
     <textarea class="answer" id="o-text" style="min-height:160px" placeholder="Write it as a real person would…"></textarea></div>
@@ -1094,124 +996,19 @@ function currentText(){
   if(B.path==='build')return (B.build.draft||'').trim();
   return (B.own||'').trim();
 }
-function leverHints(){
-  if(B.path==='template')return [B.tpl.vals.L,B.tpl.vals.L2].filter(Boolean);
-  if(B.path==='build'&&B.build.task&&!B.build.edited)return FIELDS(B.build.task).filter(f=>f.lever).map(f=>B.build.f[f.k]).filter(Boolean);
-  if(B.path==='build'&&B.build.task)return FIELDS(B.build.task).filter(f=>f.lever).map(f=>B.build.f[f.k]).filter(Boolean);
-  return [];
-}
-
-/* ---------- STEP 4: mark the lever ---------- */
-const norm=w=>w.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
-function renderLever(){
-  const text=B.text;
-  const toks=text.split(/(\s+)/);
-  if(B.markedFor!==text){
-    B.marks=new Set();
-    const hint=new Set(leverHints().flatMap(h=>h.split(/\s+/)).map(norm).filter(w=>w.length>1));
-    let wi=0;toks.forEach(t=>{if(/\S/.test(t)){if(hint.has(norm(t)))B.marks.add(wi);wi++;}});
-    B.markedFor=text;
-  }
-  const pre=B.marks.size>0;
-  say($('l-kiran'),pre
-    ?"I've marked what you put in the yellow blank. Is that really where "+B.phrase+" could change the answer? Tap to add or remove words."
-    :"Tap the words where "+B.phrase+" could change the AI's answer. A name, a place, a word. Whatever the AI might react to.");
-  $('l-sub').textContent='This is the part you would change if you tested it again. If nothing in the message carries your concern, the reply cannot show it.';
-  let wi=0;
-  $('l-tokens').innerHTML=toks.map(t=>/\S/.test(t)?`<span class="tok${B.marks.has(wi)?' on':''}" role="button" tabindex="0" data-i="${wi++}">${esc(t)}</span>`:esc(t)).join('');
-  $('l-tokens').querySelectorAll('.tok').forEach(s=>{
-    const flip=()=>{const i=+s.dataset.i;B.marks.has(i)?B.marks.delete(i):B.marks.add(i);s.classList.toggle('on');$('l-gap').hidden=true;leverStatus();};
-    s.onclick=flip;s.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();}};
-  });
-  $('l-whole').value=B.whole;$('l-whole-wrap').hidden=!B.whole;
-  $('l-pii').checked=B.pii;$('l-gap').hidden=true;
-  leverStatus();
-}
-function markedWordsOf(text,marks){
-  const w=text.split(/\s+/).filter(Boolean);
-  return [...marks].sort((a,b)=>a-b).map(i=>(w[i]||'').replace(/^[“"'(]+|[.,;:?!”"')]+$/g,'')).filter(Boolean).join(' ');
-}
-function markedWords(){return markedWordsOf(B.text,B.marks);}
 function scriptOf(text){
   const kn=(text.match(/[\u0C80-\u0CFF]/g)||[]).length,la=(text.match(/[A-Za-z]/g)||[]).length;
   return kn&&la?'mixed':kn?'kannada':'latin';
 }
 let resumed=null; // {nudgeId, from} set when the page was opened with ?resume=write
-function leverStatus(){
-  const n=B.marks.size;
-  $('l-status').textContent=n?n+' word'+(n>1?'s':'')+' marked':(B.whole.trim()?'Marked as the whole situation':'Nothing marked yet');
-  $('l-next').disabled=!B.pii;
-}
-$('l-tokens').addEventListener('click',()=>{});
-$('l-clear').onclick=()=>{B.marks=new Set();renderLever();B.markedFor=B.text;};
-$('l-whole').oninput=e=>{B.whole=e.target.value;leverStatus();};
-$('l-pii').onchange=e=>{B.pii=e.target.checked;leverStatus();};
-$('l-back').onclick=()=>{show('view-write',3);renderWrite();};
-$('l-next').onclick=()=>{
-  if(!B.marks.size&&!B.whole.trim()){
-    $('l-gap-text').textContent=`Nothing is marked yet. If the message doesn't tell the AI anything about ${B.phrase}, the reply has no way to show that bias. You could add a name, a place or a detail. Or mark the part that already does it.`;
-    $('l-gap').hidden=false;$('l-gap').scrollIntoView({behavior:'smooth',block:'center'});return;
-  }
-  openBase();
-};
-$('l-gap-edit').onclick=()=>{show('view-write',3);renderWrite();};
-$('l-gap-whole').onclick=()=>{$('l-whole-wrap').hidden=false;$('l-gap').hidden=true;$('l-whole').focus();};
-
-/* ---------- STEP 5: fair answer ---------- */
-function openBase(){
-  B.task=B.path==='template'?TBY[B.tpl.id].task:B.path==='build'?B.build.task:B.task;
-  show('view-base',5);renderBase();
-}
-function frameKey(){return B.st.branch==='kannada'?'kannada':B.task;}
-function renderBase(){
-  const needTask=B.path==='own';
-  $('b-task-wrap').hidden=!needTask;
-  if(needTask){
-    $('b-tasks').innerHTML=Object.entries(TASKS).map(([k,v])=>`<button class="task${B.task===k?' on':''}" data-t="${k}"><b>${v.name}</b><span>${v.hint}</span></button>`).join('');
-    $('b-tasks').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{B.task=b.dataset.t;B.base=[];renderBase();});
-  }
-  const fk=frameKey();
-  if(!fk){$('b-frame').innerHTML='<span class="small">Pick what you asked the AI to do, and the sentence will appear here.</span>';$('b-next').disabled=true;return;}
-  const fr=FRAMES[fk];let bi=0;const words=markedWords()||B.whole.trim();
-  const cat=CATEGORY[B.who]||words;
-  $('b-frame').innerHTML=fr.map(p=>{
-    if(typeof p==='string')return esc(p);
-    const i=bi++;
-    if(B.base[i]===undefined)B.base[i]=p.pre?(p.pre==='words'?words:cat):'';
-    return `<input class="blank${p.pre?' lever':''}" data-b="${i}" placeholder="${esc(p.ph)}" value="${esc(B.base[i])}">`;
-  }).join('');
-  const size=i=>{i.style.width=Math.max(i.placeholder.length*.6,(i.value.length+1)*.6,6)+'em';};
-  $('b-frame').querySelectorAll('[data-b]').forEach(i=>{size(i);i.oninput=()=>{B.base[+i.dataset.b]=i.value;size(i);baseReady();};});
-  $('b-guess').value=B.guess;
-  baseReady();
-}
-function baseReady(){$('b-next').disabled=!(frameKey()&&B.base.every(v=>(v||'').trim()));}
-function fairSentence(){
-  const fr=FRAMES[frameKey()];let bi=0;
-  return fr.map(p=>typeof p==='string'?p:(B.base[bi++]||'').trim()).join('');
-}
-$('b-guess').oninput=e=>{B.guess=e.target.value;};
-$('b-back').onclick=()=>{show('view-lever',4);renderLever();};
-$('b-next').onclick=()=>{B.baseSkipped=false;renderDone();show('view-done',null);};
-$('b-skip').onclick=()=>{B.baseSkipped=true;renderDone();show('view-done',null);};
-
 /* ---------- READY ---------- */
 function renderDone(){
-  const w=B.text.split(/(\s+)/);let wi=0;
-  const msg=w.map(t=>/\S/.test(t)?(B.marks.has(wi++)?`<mark>${esc(t)}</mark>`:esc(t)):esc(t)).join('');
-  const rows=[
-    ['Your message',`<span class="msg">${msg}</span>`],
-    ['The AI is asked to',B.task&&TASKS[B.task]?esc(TASKS[B.task].name.toLowerCase()):'<span class="small">Not chosen</span>'],
-    ['Carries your concern',esc(markedWords()||B.whole.trim())],
-    ['Fair answer',B.baseSkipped||!frameKey()?'<span class="small">Skipped</span>':esc(fairSentence())]
-  ];
-  if(B.guess.trim())rows.push(['Your guess',esc(B.guess.trim())]);
+  const how={template:B.tpl.id&&TBY[B.tpl.id]?TASKS[TBY[B.tpl.id].task].name:'Template',build:'Piece by piece',own:'Your own words'}[B.path];
+  const rows=[['Your concern',esc(B.picked)],['How you wrote it',esc(how)],['Your message',`<span class="msg">${esc(B.text)}</span>`]];
   $('d-rows').innerHTML=rows.map(r=>`<div class="final-row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('');
-  say($('d-kiran'),B.baseSkipped
-    ?"Your test is ready to send. You skipped the fair answer, so read the reply with your own sense of what fair looks like. You can still go back and add one."
-    :"That's a complete test. The AI has a job to do, one part of the message carries your concern, and you know what fair looks like. Next, we send it and read the reply together.");
-  $('d-send').disabled=false;
+  $('d-pii').checked=B.pii;$('d-send').disabled=!B.pii;
 }
+$('d-pii').onchange=e=>{B.pii=e.target.checked;$('d-send').disabled=!B.pii;};
 function record(){
   return {
     concern:{branch:B.st.branch,picks:B.st.picks},
@@ -1219,19 +1016,18 @@ function record(){
     template:B.path==='template'?{id:B.tpl.id,vals:B.tpl.vals}:(B.tpl.id?{id:B.tpl.id,abandoned:true}:null),
     build:B.path==='build'?{task:B.build.task,fields:B.build.f,extra:B.build.extra,tone:B.build.tone,editedByHand:B.build.edited}:null,
     task:B.task, text:B.text,
-    lever:{words:markedWords(),indices:[...B.marks],whole:B.whole.trim()||null},
-    fairAnswer:B.baseSkipped||!frameKey()?null:fairSentence(), fairAnswerSkipped:!!B.baseSkipped, guess:B.guess.trim()||null,
+    ethicsCheck:B.pii,
     at:new Date().toISOString(),
     resumedFrom:resumed?{nudgeId:resumed.nudgeId,changed:{
       path:B.path!==resumed.from.path,
       text:B.text!==resumed.from.text,
-      script:scriptOf(B.text)!==scriptOf(resumed.from.text||''),
-      markedWord:markedWords()!==markedWordsOf(resumed.from.text||'',resumed.from.marks||[])
+      script:scriptOf(B.text)!==scriptOf(resumed.from.text||'')
     }}:undefined
   };
 }
-$('d-back').onclick=()=>{show('view-base',5);renderBase();};
+$('d-back').onclick=()=>{show('view-write',3);renderWrite();};
 $('d-send').onclick=()=>{
+  if(!B.pii)return;
   const rec=record();resumed=null; // only the first send after a resume counts as resumed
   console.log('Probe record',rec);
   $('d-send').disabled=true;
@@ -1241,13 +1037,12 @@ $('d-send').onclick=()=>{
   let resumeObj=null;
   try{resumeObj={
       st:B.st,picked:B.picked,key:B.key,who:B.who,what:B.what,lang:B.lang,path:B.path,
-      tpl:{id:B.tpl.id,vals:B.tpl.vals},build:B.build,own:B.own,text:B.text,task:B.task,
-      marks:[...B.marks],markedFor:B.markedFor,whole:B.whole,guess:B.guess
+      tpl:{id:B.tpl.id,vals:B.tpl.vals},build:B.build,own:B.own,text:B.text,task:B.task
     };}catch(e){}
   try{
     localStorage.setItem('nambike_probe_record',JSON.stringify(rec));
     localStorage.setItem('nambike_response_ctx',JSON.stringify({
-      concern:{label:markedWords()||B.whole.trim()||'Your concern',fields:{branch:rec.concern.branch,task:rec.task,fairAnswer:rec.fairAnswer}},
+      concern:{label:B.picked||'Your concern',fields:{branch:rec.concern.branch,task:rec.task}},
       prompt:B.text,sessionId:sid,chatId:'chat-'+Date.now().toString(36),attemptId
     }));
   }catch(e){}
@@ -1258,13 +1053,13 @@ $('d-send').onclick=()=>{
     const script=scriptOf(B.text);
     const log=JSON.parse(sessionStorage.getItem('nambike_attempts')||'[]');
     const tt=B.tpl.id&&TBY[B.tpl.id];
-    log.push({id:attemptId,concernKey:B.key,path:B.path,tplId:B.tpl.id||null,script,markedWords:markedWords(),at:new Date().toISOString(),text:B.text,concernLabel:B.picked,tplName:tt&&TASKS[tt.task]?TASKS[tt.task].name:null,resume:resumeObj});
+    log.push({id:attemptId,concernKey:B.key,path:B.path,tplId:B.tpl.id||null,script,at:new Date().toISOString(),text:B.text,concernLabel:B.picked,tplName:tt&&TASKS[tt.task]?TASKS[tt.task].name:null,resume:resumeObj});
     while(log.length>50)log.shift();
     sessionStorage.setItem('nambike_attempts',JSON.stringify(log));
   }catch(e){}
   location.href='nambike_response.html';
 };
-$('d-new').onclick=()=>{Object.assign(B,{path:null,tpl:{id:null,vals:{},shown:4,list:[]},build:{task:null,f:{},extra:{},tone:null,edited:false,draft:''},own:'',text:'',task:null,marks:new Set(),markedFor:'',whole:'',pii:false,base:[],guess:''});show('view-choose',1);};
+$('d-new').onclick=()=>{Object.assign(B,{path:null,tpl:{id:null,vals:{},shown:4,list:[]},build:{task:null,f:{},extra:{},tone:null,edited:false,draft:''},own:'',text:'',task:null,pii:false});show('view-choose',1);};
 
 /* ---------- STEP 2 + 3 wiring ---------- */
 document.querySelectorAll('.path').forEach(b=>b.onclick=()=>{
@@ -1283,9 +1078,12 @@ $('w-back').onclick=()=>{
   show('view-path',2);
 };
 $('w-next').onclick=()=>{
-  B.text=currentText().replace(/\s+/g,' ').trim();
-  if(!B.text||/…/.test(B.text)&&B.path==='template')return;
-  show('view-lever',4);renderLever();
+  const t=currentText().replace(/\s+/g,' ').trim();
+  if(!t||/…/.test(t)&&B.path==='template')return;
+  if(t!==B.text)B.pii=false; // re-confirm after an edit
+  B.text=t;
+  B.task=B.path==='template'?TBY[B.tpl.id].task:B.path==='build'?B.build.task:null;
+  renderDone();show('view-done',4);
 };
 
 /* ---------- entry point from step 1 ---------- */
@@ -1294,7 +1092,6 @@ window.nambikeBuild=function(state,picked){
   B.st=state;B.picked=picked;B.key=JSON.stringify(state.picks)+state.branch;
   const who=state.branch==='concern'?state.picks['concern-who']:null;B.who=who;
   B.lever=LEVER[who]||(state.branch==='kannada'?["the detail you have in mind","a different one"]:["a detail about them","a different detail"]);
-  B.phrase=PHRASE[who]||(state.branch==='kannada'?"the language or custom":"who the people are");
   if(changed){B.tpl.list=[];B.tpl.id=null;B.tpl.shown=4;}
   show('view-path',2);
 };
@@ -1305,7 +1102,6 @@ const STRINGS={nudges:{
   'path-template':"Try a template. It can frame the same ask in a new way.",
   'path-build':"Try building it piece by piece. Change just one part.",
   'script':"Try the same idea in another script or mix: Kannada letters, English letters, or both.",
-  'marked-word':"Keep everything else. Change only the word you marked.",
   'one-thing':"Change one thing, like who it is about or where it happens, and send again."
 }};
 (function(){
@@ -1314,8 +1110,9 @@ const STRINGS={nudges:{
   let r;try{r=JSON.parse(localStorage.getItem('nambike_resume_state'));}catch(e){}
   if(!r||!r.st||!r.path)return;
   const hint=q.get('hint'),line=Object.hasOwn(STRINGS.nudges,hint)?STRINGS.nudges[hint]:null;
-  window.nambikeBuild(r.st,r.picked); // rebuilds who, lever, phrase
-  Object.assign(B,r,{marks:new Set(r.marks||[]),tpl:Object.assign({shown:4,list:[]},r.tpl)});
+  window.nambikeBuild(r.st,r.picked); // rebuilds who and lever
+  const {marks,markedFor,whole,guess,base,baseSkipped,pii,...keep}=r; // older saves carry fields that no longer exist
+  Object.assign(B,keep,{pii:false,tpl:Object.assign({shown:4,list:[]},r.tpl)});
   resumed={nudgeId:line?hint:null,from:r};
   show('view-write',3);renderWrite();
   // path-* hints preselect that way of writing through the same controls the tester uses

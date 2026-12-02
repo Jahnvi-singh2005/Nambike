@@ -17,7 +17,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.6;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;overflow-x:hidden}
+body{height:100vh;height:100dvh;overflow:hidden}
 
 /* drifting glyphs */
 .glyphs{position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:.07;z-index:0}
@@ -30,40 +30,40 @@ body{min-height:100vh;overflow-x:hidden}
 @keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(20px,-15px) rotate(2deg)}50%{transform:translate(-10px,25px) rotate(-1deg)}75%{transform:translate(-25px,-10px) rotate(1deg)}}
 
 /* layout */
-.wrap{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:56px 28px 64px;min-height:100vh;display:flex;flex-direction:column}
+.wrap{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:clamp(56px,9vh,72px) 28px clamp(12px,3vh,32px);height:100vh;height:100dvh;display:flex;flex-direction:column}
 
 /* logo */
-.site-head{text-align:center;margin:0 0 72px}
+.site-head{text-align:center;margin:0 0 clamp(8px,4vh,48px)}
 .logo{display:inline-block;text-decoration:none;color:var(--ink);font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.32em;text-transform:lowercase;line-height:1}
 .logo .hl{background:linear-gradient(transparent 15%,var(--mark) 15%,var(--mark) 90%,transparent 90%);padding:0 3px;letter-spacing:.32em}
 
 /* hero */
-.hero{text-align:center;animation:in .5s ease-out;flex:1}
+.hero{text-align:center;animation:in .5s ease-out;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:0;padding-bottom:clamp(16px,6vh,56px)}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 .greeting{font-family:var(--kn-serif);font-size:26px;color:var(--ink-soft);margin:0 0 4px;font-weight:500;line-height:1}
-.greeting-en{font-family:var(--sans);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 48px}
+.greeting-en{font-family:var(--sans);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 clamp(14px,4vh,40px)}
 
-h1{font-size:clamp(28px,4.4vw,38px);line-height:1.25;font-weight:500;letter-spacing:-.01em;margin:0 0 32px;font-family:var(--serif)}
+h1{font-size:clamp(28px,4.4vw,38px);line-height:1.25;font-weight:500;letter-spacing:-.01em;margin:0 0 clamp(12px,3vh,28px);font-family:var(--serif)}
 h1 em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding:0 2px}
 
-.lead{font-size:17px;color:var(--ink-soft);margin:0 auto 18px;max-width:480px;line-height:1.65}
-.lead:last-of-type{margin-bottom:40px}
+.lead{font-size:17px;color:var(--ink-soft);margin:0 auto clamp(8px,2vh,16px);max-width:480px;line-height:1.65}
+.lead:last-of-type{margin-bottom:clamp(14px,4vh,32px)}
 
-.meta{font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-faint);margin:0 0 36px}
+.meta{font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-faint);margin:0 0 clamp(14px,3.5vh,28px)}
 .meta .sep{color:var(--line);margin:0 10px}
 
 .cta{display:inline-block;padding:14px 38px;background:var(--ink);color:#fff;border:none;border-radius:999px;font-family:var(--sans);font-size:15px;cursor:pointer;text-decoration:none;transition:transform .2s}
 .cta:hover{transform:translateY(-1px)}
 
-.secondary{display:flex;justify-content:center;gap:28px;margin-top:28px;flex-wrap:wrap}
+.secondary{display:flex;justify-content:center;gap:28px;margin-top:clamp(12px,3vh,24px);flex-wrap:wrap}
 .link{background:none;border:none;color:var(--ink-faint);font-family:var(--sans);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-soft);padding:0}
 .link:hover{color:var(--ink);text-decoration-color:var(--ink-faint)}
 
-.site-foot{text-align:center;margin-top:72px;font-family:var(--sans);font-size:12px;color:var(--ink-faint);letter-spacing:.02em}
+.site-foot{text-align:center;margin-top:12px;font-family:var(--sans);font-size:12px;color:var(--ink-faint);letter-spacing:.02em}
 
 @media(max-width:640px){
-  .wrap{padding:32px 20px 48px}
+  .wrap{padding:72px 20px 12px}
   .site-head{margin-bottom:48px}
   .lead{font-size:16px}
 }
