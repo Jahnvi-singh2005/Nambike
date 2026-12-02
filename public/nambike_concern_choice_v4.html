@@ -329,6 +329,26 @@ html,body{height:100vh;overflow:hidden}
 .wrap>*:not(.view){flex:none}
 .wrap>.view:not([hidden]){flex:1;min-height:0;overflow:auto}
 #view-choose{min-height:0}
+/* Everything on one screen: once a card is picked, shrink the cards so the panel and Continue fit */
+.wrap{padding-top:28px;max-width:1000px}
+#view-choose:has(.panel.show) .fig,#view-choose:has(.panel.show) .branch p,#view-choose:has(.panel.show) .sub{display:none}
+#view-choose:has(.panel.show) .question{font-size:30px;margin-bottom:14px}
+#view-choose:has(.panel.show) .branches{margin-bottom:14px;gap:14px}
+#view-choose:has(.panel.show) .branch{padding:12px 18px;flex-direction:row;align-items:center;gap:14px}
+#view-choose:has(.panel.show) .branch .icon{position:static}
+#view-choose:has(.panel.show) .branch h3{margin:0;font-size:20px}
+#view-choose:has(.panel.show) .branch .more{margin:0 0 0 auto}
+#view-choose .panel{padding:18px 24px 14px;margin-bottom:8px}
+#view-choose .panel .panel-sub{margin-bottom:12px}
+#view-choose .panel-section{margin-bottom:12px}
+#view-choose .panel-section .label{margin-bottom:8px}
+#view-choose .chip{padding:6px 12px}
+#view-choose .own-input{margin-top:12px;padding-top:12px}
+#view-choose .own-input textarea,#view-choose .sit-own textarea{min-height:52px;height:52px}
+#view-choose .seg{margin-bottom:12px}
+#view-choose .footer-action{padding-top:8px;margin-top:0}
+@media (max-height:800px){#view-choose .sub{margin-bottom:16px}#view-choose .branches{margin-bottom:18px}#view-choose .fig{height:110px}}
+@media (max-height:740px){#view-choose .panel{padding:12px 24px 8px}#view-choose .own-input textarea,#view-choose .sit-own textarea{min-height:40px;height:40px}#view-choose .own-input{margin-top:8px;padding-top:8px}#view-choose .panel-section{margin-bottom:8px}}
 /* Write view never page-scrolls at any height: panel scrolls inside */
 html:has(#view-write:not([hidden])),body:has(#view-write:not([hidden])){height:100vh;overflow:hidden}
 .wrap:has(#view-write:not([hidden])){height:100vh;min-height:0;padding-top:36px;padding-bottom:24px;box-sizing:border-box;display:flex;flex-direction:column}
