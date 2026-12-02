@@ -1282,6 +1282,19 @@ window.nambikeBuild=function(state,picked){
   if(changed){B.tpl.list=[];B.tpl.id=null;B.tpl.shown=4;}
   show('view-path',2);
 };
+
+/* ---------- resume at the writing step: ?resume=write[&hint=<id>] ---------- */
+const STRINGS={nudgeOneThing:"Change one thing, like who it is about or where it happens, and send again."};
+(function(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('resume')!=='write')return;
+  let r;try{r=JSON.parse(localStorage.getItem('nambike_resume_state'));}catch(e){}
+  if(!r||!r.st||!r.path)return;
+  window.nambikeBuild(r.st,r.picked); // rebuilds who, lever, phrase
+  Object.assign(B,r,{marks:new Set(r.marks||[]),tpl:Object.assign({shown:4,list:[]},r.tpl)});
+  show('view-write',3);renderWrite();
+  if(Object.hasOwn(STRINGS,q.get('hint')))say($('w-kiran'),STRINGS[q.get('hint')]);
+})();
 })();
 </script>
 

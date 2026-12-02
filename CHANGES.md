@@ -2871,3 +2871,9 @@ Part A below.
 - `concern_choice_v4` send now also writes `localStorage.nambike_resume_state` (everything needed to rebuild B at the writing step; marks as array) and appends to `sessionStorage.nambike_attempts` (concernKey, path, tplId, script, markedWords, at).
 - Script is `kannada` / `latin` / `mixed` by character counts: Kannada block U+0C80 to U+0CFF vs A-Z/a-z. Digits and punctuation are ignored; text with neither counts as `latin`.
 - Nothing reads these yet. Open: restoring B from the resume state is not wired.
+
+## Resume at writing step (2026-12-02)
+
+- `nambike_concern_choice_v4.html?resume=write` restores B from `nambike_resume_state` and opens the writing step. Missing or unparsable state: param ignored, normal start.
+- `&hint=<id>` shows `STRINGS[id]` in the writing step's Kiran bubble for that load only (the next re-render replaces it). First string: `nudgeOneThing`. This page had no `STRINGS` object, so a small one was added next to the resume code.
+- Open: the URL keeps the params, so a browser refresh resumes again.
