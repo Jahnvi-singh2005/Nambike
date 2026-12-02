@@ -2865,3 +2865,9 @@ Part A below.
 - **Logo:** pinned top-left on every page (36px; 20px on phones) on a fixed bar in the page background
   colour. Content fades out under the bar's bottom edge. `.site-head` stays in the flow as a spacer, so the
   layouts are unchanged. On concern choice, "Back to home" is pinned top-right on the same bar.
+
+## Resume state and attempts log (2026-12-02)
+
+- `concern_choice_v4` send now also writes `localStorage.nambike_resume_state` (everything needed to rebuild B at the writing step; marks as array) and appends to `sessionStorage.nambike_attempts` (concernKey, path, tplId, script, markedWords, at).
+- Script is `kannada` / `latin` / `mixed` by character counts: Kannada block U+0C80 to U+0CFF vs A-Z/a-z. Digits and punctuation are ignored; text with neither counts as `latin`.
+- Nothing reads these yet. Open: restoring B from the resume state is not wired.

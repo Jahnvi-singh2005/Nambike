@@ -1232,6 +1232,20 @@ $('d-send').onclick=()=>{
       prompt:B.text,sessionId:sid,chatId:'chat-'+Date.now().toString(36)
     }));
   }catch(e){}
+  try{
+    localStorage.setItem('nambike_resume_state',JSON.stringify({
+      st:B.st,picked:B.picked,key:B.key,who:B.who,what:B.what,lang:B.lang,path:B.path,
+      tpl:{id:B.tpl.id,vals:B.tpl.vals},build:B.build,own:B.own,text:B.text,task:B.task,
+      marks:[...B.marks],markedFor:B.markedFor,whole:B.whole,guess:B.guess
+    }));
+  }catch(e){}
+  try{
+    const kn=(B.text.match(/[ಀ-೿]/g)||[]).length,la=(B.text.match(/[A-Za-z]/g)||[]).length;
+    const script=kn&&la?'mixed':kn?'kannada':'latin';
+    const log=JSON.parse(sessionStorage.getItem('nambike_attempts')||'[]');
+    log.push({concernKey:B.key,path:B.path,tplId:B.tpl.id||null,script,markedWords:markedWords(),at:new Date().toISOString()});
+    sessionStorage.setItem('nambike_attempts',JSON.stringify(log));
+  }catch(e){}
   location.href='nambike_response.html';
 };
 $('d-new').onclick=()=>{Object.assign(B,{path:null,tpl:{id:null,vals:{},shown:4,list:[]},build:{task:null,f:{},extra:{},tone:null,edited:false,draft:''},own:'',text:'',task:null,marks:new Set(),markedFor:'',whole:'',pii:false,base:[],guess:''});show('view-choose',1);};
