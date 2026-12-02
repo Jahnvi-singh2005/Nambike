@@ -1127,10 +1127,16 @@ function renderLever(){
   $('l-pii').checked=B.pii;$('l-gap').hidden=true;
   leverStatus();
 }
-function markedWords(){
-  const w=B.text.split(/\s+/).filter(Boolean);
-  return [...B.marks].sort((a,b)=>a-b).map(i=>(w[i]||'').replace(/^[“"'(]+|[.,;:?!”"')]+$/g,'')).filter(Boolean).join(' ');
+function markedWordsOf(text,marks){
+  const w=text.split(/\s+/).filter(Boolean);
+  return [...marks].sort((a,b)=>a-b).map(i=>(w[i]||'').replace(/^[“"'(]+|[.,;:?!”"')]+$/g,'')).filter(Boolean).join(' ');
 }
+function markedWords(){return markedWordsOf(B.text,B.marks);}
+function scriptOf(text){
+  const kn=(text.match(/[\u0C80-\u0CFF]/g)||[]).length,la=(text.match(/[A-Za-z]/g)||[]).length;
+  return kn&&la?'mixed':kn?'kannada':'latin';
+}
+let resumed=null; // {nudgeId, from} set when the page was opened with ?resume=write
 function leverStatus(){
   const n=B.marks.size;
   $('l-status').textContent=n?n+' word'+(n>1?'s':'')+' marked':(B.whole.trim()?'Marked as the whole situation':'Nothing marked yet');
@@ -1215,12 +1221,18 @@ function record(){
     task:B.task, text:B.text,
     lever:{words:markedWords(),indices:[...B.marks],whole:B.whole.trim()||null},
     fairAnswer:B.baseSkipped||!frameKey()?null:fairSentence(), fairAnswerSkipped:!!B.baseSkipped, guess:B.guess.trim()||null,
-    at:new Date().toISOString()
+    at:new Date().toISOString(),
+    resumedFrom:resumed?{nudgeId:resumed.nudgeId,changed:{
+      path:B.path!==resumed.from.path,
+      text:B.text!==resumed.from.text,
+      script:scriptOf(B.text)!==scriptOf(resumed.from.text||''),
+      markedWord:markedWords()!==markedWordsOf(resumed.from.text||'',resumed.from.marks||[])
+    }}:undefined
   };
 }
 $('d-back').onclick=()=>{show('view-base',5);renderBase();};
 $('d-send').onclick=()=>{
-  const rec=record();
+  const rec=record();resumed=null; // only the first send after a resume counts as resumed
   console.log('Probe record',rec);
   $('d-send').disabled=true;
   let sid=null;try{sid=sessionStorage.getItem('nambikeSessionId');}catch(e){}
@@ -1240,8 +1252,7 @@ $('d-send').onclick=()=>{
     }));
   }catch(e){}
   try{
-    const kn=(B.text.match(/[ಀ-೿]/g)||[]).length,la=(B.text.match(/[A-Za-z]/g)||[]).length;
-    const script=kn&&la?'mixed':kn?'kannada':'latin';
+    const script=scriptOf(B.text);
     const log=JSON.parse(sessionStorage.getItem('nambike_attempts')||'[]');
     log.push({concernKey:B.key,path:B.path,tplId:B.tpl.id||null,script,markedWords:markedWords(),at:new Date().toISOString()});
     sessionStorage.setItem('nambike_attempts',JSON.stringify(log));
@@ -1284,16 +1295,28 @@ window.nambikeBuild=function(state,picked){
 };
 
 /* ---------- resume at the writing step: ?resume=write[&hint=<id>] ---------- */
-const STRINGS={nudgeOneThing:"Change one thing, like who it is about or where it happens, and send again."};
+const STRINGS={nudges:{
+  'path-own':"Try saying it in your own words, the way you would to a friend.",
+  'path-template':"Try a template. It can frame the same ask in a new way.",
+  'path-build':"Try building it piece by piece. Change just one part.",
+  'script':"Try the same idea in another script or mix: Kannada letters, English letters, or both.",
+  'marked-word':"Keep everything else. Change only the word you marked.",
+  'one-thing':"Change one thing, like who it is about or where it happens, and send again."
+}};
 (function(){
   const q=new URLSearchParams(location.search);
   if(q.get('resume')!=='write')return;
   let r;try{r=JSON.parse(localStorage.getItem('nambike_resume_state'));}catch(e){}
   if(!r||!r.st||!r.path)return;
+  const hint=q.get('hint'),line=Object.hasOwn(STRINGS.nudges,hint)?STRINGS.nudges[hint]:null;
   window.nambikeBuild(r.st,r.picked); // rebuilds who, lever, phrase
   Object.assign(B,r,{marks:new Set(r.marks||[]),tpl:Object.assign({shown:4,list:[]},r.tpl)});
+  resumed={nudgeId:line?hint:null,from:r};
   show('view-write',3);renderWrite();
-  if(Object.hasOwn(STRINGS,q.get('hint')))say($('w-kiran'),STRINGS[q.get('hint')]);
+  // path-* hints preselect that way of writing through the same controls the tester uses
+  const sw=line&&hint.startsWith('path-')?document.querySelector('#w-switch [data-sw="'+hint.slice(5)+'"]'):null;
+  if(sw&&sw.dataset.sw!==B.path)sw.click();
+  if(line)say($('w-kiran'),line);
 })();
 })();
 </script>

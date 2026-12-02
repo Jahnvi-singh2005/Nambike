@@ -2884,3 +2884,19 @@ Part A below.
 - Buttons: "Try again with this idea" opens `nambike_concern_choice_v4.html?resume=write&hint=nudgeOneThing`; "Pick a new concern" opens concern choice; "Actually, flag it" hides the card, resets `nextStep`, sets outcome `flagged`, opens the flag sheet; "End session" goes to the debrief (no confirm, same as the existing Continue path).
 - Decision: the link uses `hint=nudgeOneThing`, not `hint=one-thing`. The concern-choice page looks hints up by `STRINGS` key, so `one-thing` would show nothing.
 - Checked at 1366x768 and 1280x720 in headless Chrome: card ends well above the viewport bottom, no page scroll.
+
+## Nudges, escape line, flagged resume, held export (2026-12-02)
+
+- **pickNudge()** (response page) returns a hint id from the current probe and the `nambike_attempts` entries with the same `concernKey`. First match wins: `path-own` (templates used, own words never), `path-template` (own words used, template never), `path-build` (build never used), `script` (every attempt used one script), `marked-word` (current attempt marked a word), `one-thing` (fallback). The line is looked up in `STRINGS.nudges`, which both pages carry. Hints never ask for a more extreme ask and contain no example attack text.
+- **Concern choice** shows the hint in the Kiran bubble. For `path-*` hints it preselects that way of writing by clicking the existing `data-sw` control. The old hint key `nudgeOneThing` is replaced by `one-thing`.
+- **Flag then "Try a different way"**: `#nextGo` goes to `?resume=write&hint=<pickNudge()>`, and the next panel shows `flaggedTryLine`. "New concern" still goes to the start. Saving a flag marks the latest attempt `outcome:'flagged'`. "Actually, flag it" on the held card no longer marks it flagged until a flag is saved.
+- **Escape line**: `HELD_ESCAPE_AFTER = 3`. When the held card opens and the latest 3 attempts on this concern in a row are `held`, the nudge becomes `heldEscape` and "Pick a new concern" is the primary button. **3 is a pilot-tunable guess.**
+- **Export**: `held: { shown, nudgeId, escapeShown, guessShown, action, attemptOnConcern, timeOnCardMs }`. `publishExport()` runs when the card opens and when an action is taken. `held.shown` is false when the card never opened.
+- **resumedFrom** on the probe record of the first send after a resume: `{ nudgeId, changed: { path, text, script, markedWord } }`, compared with `nambike_resume_state`.
+- **Tests**: `tests/held_resume.spec.js` (8 tests, 4 viewport projects). `/api/chat` is stubbed by replacing `fetch`, because file:// pages cannot be intercepted by a route handler.
+- **Open questions**
+  - Where does `level` come from? The response page defaults it to 2 when no param or stored value is given, and nothing in this flow sets it.
+  - Escape threshold: is 3 right, and should a flag in between reset the count (it does now)?
+  - Jahnvi to review the resume route (`?resume=write`, what is restored, what the hint preselects) before the pilot.
+  - The resume params stay in the URL, so a refresh resumes again.
+- **Existing tests do not run from the repo root.** `tests/*.spec.js` (except the new one) and `tests/unit/*.test.js` open `nambike_v2.html`, which now only exists in `Old interface designs/`. They fail with ENOENT before and after this change, so there was nothing of mine to fix there. Open: point them at the current pages, or retire them. `node backend/test.js` passes.
