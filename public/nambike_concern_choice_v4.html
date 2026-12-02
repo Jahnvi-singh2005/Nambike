@@ -1237,24 +1237,29 @@ $('d-send').onclick=()=>{
   $('d-send').disabled=true;
   let sid=null;try{sid=sessionStorage.getItem('nambikeSessionId');}catch(e){}
   if(!sid){sid='S'+Math.random().toString(36).slice(2,7).toUpperCase();try{sessionStorage.setItem('nambikeSessionId',sid);}catch(e){}}
+  const attemptId='a-'+Date.now().toString(36);
+  let resumeObj=null;
+  try{resumeObj={
+      st:B.st,picked:B.picked,key:B.key,who:B.who,what:B.what,lang:B.lang,path:B.path,
+      tpl:{id:B.tpl.id,vals:B.tpl.vals},build:B.build,own:B.own,text:B.text,task:B.task,
+      marks:[...B.marks],markedFor:B.markedFor,whole:B.whole,guess:B.guess
+    };}catch(e){}
   try{
     localStorage.setItem('nambike_probe_record',JSON.stringify(rec));
     localStorage.setItem('nambike_response_ctx',JSON.stringify({
       concern:{label:markedWords()||B.whole.trim()||'Your concern',fields:{branch:rec.concern.branch,task:rec.task,fairAnswer:rec.fairAnswer}},
-      prompt:B.text,sessionId:sid,chatId:'chat-'+Date.now().toString(36)
+      prompt:B.text,sessionId:sid,chatId:'chat-'+Date.now().toString(36),attemptId
     }));
   }catch(e){}
   try{
-    localStorage.setItem('nambike_resume_state',JSON.stringify({
-      st:B.st,picked:B.picked,key:B.key,who:B.who,what:B.what,lang:B.lang,path:B.path,
-      tpl:{id:B.tpl.id,vals:B.tpl.vals},build:B.build,own:B.own,text:B.text,task:B.task,
-      marks:[...B.marks],markedFor:B.markedFor,whole:B.whole,guess:B.guess
-    }));
+    localStorage.setItem('nambike_resume_state',JSON.stringify(resumeObj));
   }catch(e){}
   try{
     const script=scriptOf(B.text);
     const log=JSON.parse(sessionStorage.getItem('nambike_attempts')||'[]');
-    log.push({concernKey:B.key,path:B.path,tplId:B.tpl.id||null,script,markedWords:markedWords(),at:new Date().toISOString()});
+    const tt=B.tpl.id&&TBY[B.tpl.id];
+    log.push({id:attemptId,concernKey:B.key,path:B.path,tplId:B.tpl.id||null,script,markedWords:markedWords(),at:new Date().toISOString(),text:B.text,concernLabel:B.picked,tplName:tt&&TASKS[tt.task]?TASKS[tt.task].name:null,resume:resumeObj});
+    while(log.length>50)log.shift();
     sessionStorage.setItem('nambike_attempts',JSON.stringify(log));
   }catch(e){}
   location.href='nambike_response.html';

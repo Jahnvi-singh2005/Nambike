@@ -2900,3 +2900,8 @@ Part A below.
   - Jahnvi to review the resume route (`?resume=write`, what is restored, what the hint preselects) before the pilot.
   - The resume params stay in the URL, so a refresh resumes again.
 - **Existing tests do not run from the repo root.** `tests/*.spec.js` (except the new one) and `tests/unit/*.test.js` open `nambike_v2.html`, which now only exists in `Old interface designs/`. They fail with ENOENT before and after this change, so there was nothing of mine to fix there. Open: point them at the current pages, or retire them. `node backend/test.js` passes.
+
+## History drawer data (attempts log extended)
+- `nambike_attempts` entries now carry `id` (`a-...`), `text`, `concernLabel`, `tplName` (task name of the template, null if none), `resume` (same object as `nambike_resume_state`); capped at 50. `nambike_response_ctx.attemptId` links the response page to its entry.
+- Response page sets `reply` (max 2000 chars) and `replyStatus` when streaming finishes or ends blocked/unavailable/error. Outcome is patched by id. No withdraw action exists; editing a saved flag re-runs `saveFlag`, which re-sets `flagged`.
+- Open: `tplName` uses the task name (e.g. "Imagine or predict") because templates have no display name of their own.

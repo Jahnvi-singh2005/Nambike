@@ -314,6 +314,7 @@ function loadContext() {
     prompt: q.get('prompt') || ls.prompt || STRINGS.demoPrompt,
     sessionId: q.get('sessionId') || ls.sessionId || 'S' + Math.random().toString(36).slice(2, 7).toUpperCase(),
     chatId: q.get('chatId') || ls.chatId || 'chat-' + Date.now().toString(36),
+    attemptId: ls.attemptId || null,
     level: isFinite(lv) ? Math.max(0, Math.min(5, lv)) : 2,
     forceState: q.get('state') // test hook: 'unavailable' | 'blocked'
   };
@@ -378,7 +379,7 @@ function startReply() {
       msg.status = 'streaming'; msg.text = r.text; msg.streamShown = '';
       renderChat();
       tickChatStreaming(msg, splitUnits(r.text), 0);
-    } else { msg.status = r.status; msg.text = r.text; renderChat(); }
+    } else { msg.status = r.status; msg.text = r.text; renderChat(); saveReply(); }
   });
 }
 function tickChatStreaming(m, units, i) {
@@ -391,7 +392,7 @@ function tickChatStreaming(m, units, i) {
 }
 function finishChatStreaming(m) {
   chatTimers.forEach(clearTimeout); chatTimers = [];
-  m.status = 'done'; m.streamShown = m.text;
+  m.status = 'done'; m.streamShown = m.text; saveReply();
   renderChat(true);
 }
 
@@ -479,12 +480,16 @@ function heldAct(action, url) {
   publishExport();
   if (url) location.href = url;
 }
-function setOutcome(o) {
+// Updates this page's attempt (by ctx.attemptId, else the last one).
+function patchAttempt(fields) {
   try {
     const a = JSON.parse(sessionStorage.getItem('nambike_attempts') || '[]');
-    if (a.length) { a[a.length - 1].outcome = o; sessionStorage.setItem('nambike_attempts', JSON.stringify(a)); }
+    const e = (ctx.attemptId && a.find(x => x.id === ctx.attemptId)) || a[a.length - 1];
+    if (e) { Object.assign(e, fields); sessionStorage.setItem('nambike_attempts', JSON.stringify(a)); }
   } catch (e) {}
 }
+const setOutcome = o => patchAttempt({ outcome: o });
+function saveReply() { patchAttempt({ reply: String(msg.text || '').slice(0, 2000), replyStatus: msg.status }); }
 function heldHTML() {
   let guess = '';
   try { guess = ((JSON.parse(localStorage.getItem('nambike_probe_record')) || {}).guess || '').trim(); } catch (e) {}
