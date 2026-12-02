@@ -2947,3 +2947,10 @@ Open questions:
 - OPEN, needs research team: consent page says "able to read and write Kannada" (nambike_consent.html:215), which conflicts with None/Basic read/write. Under 18 still ends the flow with nothing stored; no minor consent pathway exists. `analysis/make_synthetic_exports.py` and the analysis scripts still use the old scales/keys.
 - Tests: tests/about_you.spec.js.
 - Trust: 'Not sure' is the fifth option in the same segmented row (replaces the separate full-width button). It is NON-ORDINAL: code it as missing/unsure, never as above 'A lot'.
+
+## 2026-12-02: "Why you" page (public/nambike_why_you.html)
+- New page between the intro and concern choice: why native speakers, not professional testers, and what the tester will do. Reading plus Continue only; cards fade in one by one (off under reduced motion). No progress dots (not a step of the intro's 7).
+- Routing: intro Finish and both intro skip links now land on it. Back goes to the intro, Continue to concern choice. Concern choice "Back to intro" unchanged. `backend/server.js` serves pages generically, so no change there.
+- Continue writes `sessionStorage['nambike_why_you_seen']` = `{seenAt, timeOnPageMs}`. Nothing is blocked on it.
+- Copy is a DRAFT for the researcher to review. All text is in `STRINGS`.
+- Tests: tests/why_you.spec.js. No existing test expected intro -> concern choice directly.
