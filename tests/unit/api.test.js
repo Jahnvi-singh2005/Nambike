@@ -131,7 +131,7 @@ test('when Claude fails, Gemini answers and the row says so', quiet(async () => 
   assert.strictEqual(row.provider, 'gemini');
   assert.strictEqual(row.error, null, 'a fallback answer still counts as a good exchange');
   assert.match(row.fallback_reason, /claude 500/);
-  assert.strictEqual(row.gemini_key, 0);
+  assert.strictEqual(row.gemini_key, 1, 'keys are numbered #1, #2, ... as in the logs');
 }));
 
 test('a Claude refusal is data and is never sent to Gemini', quiet(async () => {
