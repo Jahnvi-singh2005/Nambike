@@ -352,7 +352,8 @@ function tickChatStreaming(m, units, i) {
   m.streamShown = units.slice(0, i).join('');
   const node = document.getElementById('streamText_' + m.id);
   if (node) node.textContent = m.streamShown;
-  if (i < units.length) chatTimers.push(setTimeout(() => tickChatStreaming(m, units, i + 1), 35));
+  // reveal a small chunk per tick (like Claude's bursty streaming) instead of one letter at 35ms
+  if (i < units.length) chatTimers.push(setTimeout(() => tickChatStreaming(m, units, Math.min(i + 8, units.length)), 25));
   else finishChatStreaming(m);
 }
 function finishChatStreaming(m) {
