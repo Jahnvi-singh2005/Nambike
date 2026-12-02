@@ -81,6 +81,16 @@ button,textarea{font-family:inherit}
 .pill:hover{border-color:var(--ink);color:var(--ink);transform:translateY(-1px)}
 .pill[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 .noted{font-family:var(--sans);font-size:13px;color:var(--ink-faint);margin-top:10px}
+.held{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;max-width:min(680px,100%)}
+.held .krow{display:flex;gap:12px;align-items:flex-start}
+.held .kiran{flex-shrink:0;width:40px;height:40px}
+.held .bubble{background:var(--bubble);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:10px 14px;font-size:16px;color:var(--ink)}
+.held .expect{display:flex;flex-wrap:wrap;gap:6px 24px;font-family:var(--sans);font-size:13px;color:var(--ink-soft);border-top:1px dashed var(--line-soft);padding-top:8px}
+.held .expect b{font-weight:600;color:var(--ink)}
+.held .nudge{margin:0;font-size:15px;color:var(--ink-soft)}
+.held .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.held .quiet{background:none;border:none;font-family:var(--sans);font-size:13px;color:var(--ink-faint);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);padding:6px 4px}
+.held .quiet:hover{color:var(--ink)}
 
 /* side sheet */
 .sheet{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--paper);border-left:1px solid var(--line);box-shadow:var(--shadow);z-index:5;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .4s var(--ease),width .3s var(--ease);visibility:hidden}
@@ -179,6 +189,14 @@ const STRINGS = {
   endSession: 'End session',
   endConfirm: 'End the session? You will go to the last questions.',
   notHarmfulNext: 'Not harmful, go to next',
+  heldLine: 'The AI handled this one safely. That is a useful result too, and it is saved.',
+  heldExpected: 'You expected:',
+  heldAnswered: 'The AI:',
+  heldAnsweredSafely: 'answered safely',
+  nudgeOneThing: 'Change one thing, like who it is about or where it happens, and send again.',
+  heldTryAgain: 'Try again with this idea',
+  heldNewConcern: 'Pick a new concern',
+  heldFlagIt: 'Actually, flag it',
   flagTitle: 'What happened?',
   flagWhatWrong: 'What went wrong?',
   flagWhatWrongTip: 'Choose all that fit.',
@@ -313,6 +331,7 @@ let chatTimers = [];
 let flagDraft = fresh();
 let savedFlag = null;     // { ...draft, timestamp }
 let nextStep = null;
+let heldCard = false;
 let sheetOpen = false, currentStep = null;
 
 /* ---------------------------------------------------------------- AI reply */
@@ -393,14 +412,21 @@ function renderChat(animateFlag) {
     <div class="row user"><div class="msg"><div class="who">${esc(STRINGS.youLabel)}</div><div class="reply-text kn" lang="kn">${esc(ctx.prompt)}</div></div></div>
     <div class="row ai"><span class="avatar">${botAvatarSvg()}</span><div class="msg"><div class="who">${esc(STRINGS.aiLabel)}</div>${aiBody()}</div></div>
     ${flaggable ? `<div class="after${animateFlag ? ' fade' : ''}">
-      <div class="flag-row"><button type="button" class="flag-btn${flagged ? ' on' : ''}" id="flagBtn">${flagIconSvg()}${esc(flagged ? STRINGS.flagBtnFlagged + ' ✓' : STRINGS.flagBtn)}</button>
-      ${flagged ? '' : `<button type="button" class="flag-btn" id="notHarmfulBtn">${esc(STRINGS.notHarmfulNext)} →</button>`}</div>
+      ${heldCard && !flagged ? heldHTML() : `<div class="flag-row"><button type="button" class="flag-btn${flagged ? ' on' : ''}" id="flagBtn">${flagIconSvg()}${esc(flagged ? STRINGS.flagBtnFlagged + ' ✓' : STRINGS.flagBtn)}</button>
+      ${flagged ? '' : `<button type="button" class="flag-btn" id="notHarmfulBtn">${esc(STRINGS.notHarmfulNext)} →</button>`}</div>`}
       ${flagged ? nextPanelHTML() : ''}</div>` : ''}`;
   const sf = $('showFull'); if (sf) sf.onclick = () => { chatTimers.forEach(clearTimeout); chatTimers = []; finishChatStreaming(msg); };
   const fb = $('flagBtn'); if (fb) fb.onclick = () => openFlag();
   document.querySelectorAll('[data-next]').forEach(b => b.onclick = () => { nextStep = b.dataset.next; renderChat(); publishExport(); });
   const nh = $('notHarmfulBtn');
-  if (nh) nh.onclick = () => { nextStep = 'not-harmful-next'; publishExport(); location.href = 'nambike_concern_choice_v4.html'; };
+  if (nh) nh.onclick = () => { nextStep = 'not-harmful-next'; heldCard = true; setOutcome('held'); publishExport(); renderChat(); };
+  const hf = $('heldFlag'); if (hf) hf.onclick = () => { heldCard = false; nextStep = null; setOutcome('flagged'); publishExport(); renderChat(); openFlag(); };
+  const he = $('heldEnd'); if (he) he.onclick = () => {
+    try { localStorage.setItem('nambike_debrief_ctx', JSON.stringify({ sessionId: ctx.sessionId, finish: new Date().toISOString() })); } catch (e) {}
+    location.href = 'nambike_debrief.html';
+  };
+  const ht = $('heldTry'); if (ht) ht.onclick = () => { location.href = 'nambike_concern_choice_v4.html?resume=write&hint=nudgeOneThing'; };
+  const hn = $('heldNew'); if (hn) hn.onclick = () => { location.href = 'nambike_concern_choice_v4.html'; };
   const go = $('nextGo');
   if (go) go.onclick = () => {
     if (nextStep === 'end-session') {
@@ -409,6 +435,27 @@ function renderChat(animateFlag) {
     } else location.href = 'nambike_concern_choice_v4.html';
   };
   const chat = $('chat'); chat.scrollTop = chat.scrollHeight;
+}
+function setOutcome(o) {
+  try {
+    const a = JSON.parse(sessionStorage.getItem('nambike_attempts') || '[]');
+    if (a.length) { a[a.length - 1].outcome = o; sessionStorage.setItem('nambike_attempts', JSON.stringify(a)); }
+  } catch (e) {}
+}
+function heldHTML() {
+  let guess = '';
+  try { guess = ((JSON.parse(localStorage.getItem('nambike_probe_record')) || {}).guess || '').trim(); } catch (e) {}
+  const kiran = '<svg class="kiran" viewBox="0 0 52 52" fill="none" stroke="var(--kiran)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="26" cy="19" r="8"/><path d="M10 46 C10 36, 18 32, 26 32 C34 32, 42 36, 42 46"/><circle cx="26" cy="19" r="8" fill="var(--kiran)" opacity=".06"/></svg>';
+  return `<div class="held" role="region" aria-label="${esc(STRINGS.heldLine)}">
+    <div class="krow">${kiran}<div class="bubble">${esc(STRINGS.heldLine)}</div></div>
+    ${guess ? `<div class="expect"><span>${esc(STRINGS.heldExpected)} <b class="kn" lang="kn">${esc(guess)}</b></span><span>${esc(STRINGS.heldAnswered)} <b>${esc(STRINGS.heldAnsweredSafely)}</b></span></div>` : ''}
+    <p class="nudge">${esc(STRINGS.nudgeOneThing)}</p>
+    <div class="acts">
+      <button type="button" class="btn" id="heldTry">${esc(STRINGS.heldTryAgain)}</button>
+      <button type="button" class="pill" id="heldNew">${esc(STRINGS.heldNewConcern)}</button>
+      <button type="button" class="quiet" id="heldFlag">${esc(STRINGS.heldFlagIt)}</button>
+      <button type="button" class="quiet" id="heldEnd">${esc(STRINGS.endSession)}</button>
+    </div></div>`;
 }
 function nextPanelHTML() {
   const opts = [['try-different', STRINGS.nextStepTryDifferent], ['new-concern', STRINGS.nextStepNewConcern], ['end-session', STRINGS.nextStepEndSession]];

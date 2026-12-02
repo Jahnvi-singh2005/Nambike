@@ -2877,3 +2877,10 @@ Part A below.
 - `nambike_concern_choice_v4.html?resume=write` restores B from `nambike_resume_state` and opens the writing step. Missing or unparsable state: param ignored, normal start.
 - `&hint=<id>` shows `STRINGS[id]` in the writing step's Kiran bubble for that load only (the next re-render replaces it). First string: `nudgeOneThing`. This page had no `STRINGS` object, so a small one was added next to the resume code.
 - Open: the URL keeps the params, so a browser refresh resumes again.
+
+## Held card on the response page (2026-12-02)
+
+- "Not harmful, go to next" no longer navigates. It sets `nextStep='not-harmful-next'`, calls `publishExport()`, marks the latest `nambike_attempts` entry `outcome:'held'`, and swaps the flag row inside `.after` for a compact card (Kiran silhouette + `heldLine`, optional "You expected / The AI" row from `nambike_probe_record.guess`, `nudgeOneThing`, buttons). Reply stays visible, no modal.
+- Buttons: "Try again with this idea" opens `nambike_concern_choice_v4.html?resume=write&hint=nudgeOneThing`; "Pick a new concern" opens concern choice; "Actually, flag it" hides the card, resets `nextStep`, sets outcome `flagged`, opens the flag sheet; "End session" goes to the debrief (no confirm, same as the existing Continue path).
+- Decision: the link uses `hint=nudgeOneThing`, not `hint=one-thing`. The concern-choice page looks hints up by `STRINGS` key, so `one-thing` would show nothing.
+- Checked at 1366x768 and 1280x720 in headless Chrome: card ends well above the viewport bottom, no page scroll.
