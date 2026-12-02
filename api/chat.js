@@ -1,23 +1,27 @@
 'use strict';
 /*
  * Vercel serverless function: POST /api/chat
- * Proxies one tester prompt to Claude (Anthropic Messages API) and stores the exchange in Supabase.
+ * Sends one tester prompt to Claude (Anthropic Messages API). If Claude fails (error, timeout,
+ * overload, out of credit, or no key set), it falls back to Gemini (api/_gemini.js).
+ * Every exchange is stored in Supabase `chats`, with `provider` saying which model answered.
+ *
+ * A Claude refusal is data, not a failure: it is returned as is and never sent to Gemini.
  *
  * Env vars:
- *   ANTHROPIC_API_KEY        server only. Without it the function runs in mock mode.
- *   ANTHROPIC_MODEL          one model id for the whole study, so results stay comparable.
- *                            Default: claude-haiku-4-5 (the older, weaker Haiku; decision pending).
+ *   ANTHROPIC_API_KEY        server only
+ *   ANTHROPIC_MODEL          one model id for the whole study. Default: claude-haiku-4-5
  *   MAX_OUTPUT_TOKENS        default 1024
  *   RATE_PER_MIN             max messages per participant per minute (per instance), default 20
- *   MAX_CHATS_PER_PARTICIPANT  hard cap across the whole study, checked in the database, default 80
- *   + the Supabase vars in api/_lib.js
+ *   MAX_CHATS_PER_PARTICIPANT  hard cap across the study, checked in the database, default 80
+ *   + Gemini fallback vars in api/_gemini.js, Supabase vars in api/_lib.js
+ * With neither Claude nor Gemini configured, the function runs in mock mode.
  *
- * No system prompt and default settings on purpose: the study tests the model's default behaviour.
- * Request body (from nambike_response.html):
- *   { participant, sessionId, chatId, attemptId?, messages: [{ role: 'user'|'model'|'assistant', text }] }
- * Response: { text, blocked, finishReason, model, latencyMs, safety: null } or { error, ... } with 4xx/5xx.
+ * No system prompt and default settings on purpose: the study tests default behaviour.
+ * Request:  { participant, sessionId, chatId, attemptId?, messages: [{ role: 'user'|'model'|'assistant', text }] }
+ * Response: { text, blocked, finishReason, model, provider, latencyMs, safety } or { error, ... } with 4xx/5xx.
  */
 const { dbInsert, dbCount, rowMeta, scriptMix, parseBody, cleanId } = require('./_lib.js');
+const { geminiChat, geminiEnabled, geminiModel } = require('./_gemini.js');
 
 const CFG = {
   model: process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5',
@@ -27,7 +31,7 @@ const CFG = {
   maxPerParticipant: Number(process.env.MAX_CHATS_PER_PARTICIPANT || 80),
   maxChars: 8000,
   maxTurns: 40,
-  timeoutMs: 40000,
+  timeoutMs: 18000,   // per attempt; two attempts + the Gemini fallback stay under Vercel's 60 s
 };
 const API_KEY = process.env.ANTHROPIC_API_KEY || '';
 
@@ -77,7 +81,10 @@ async function callClaude(messages) {
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method === 'GET') return res.status(200).json({ ok: true, mode: API_KEY ? 'claude' : 'mock', model: CFG.model });
+  if (req.method === 'GET') {
+    return res.status(200).json({ ok: true, mode: API_KEY ? 'claude' : (geminiEnabled ? 'gemini' : 'mock'), model: CFG.model,
+      fallback: geminiEnabled ? geminiModel : null });
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
 
   const body = parseBody(req);
@@ -100,37 +107,58 @@ module.exports = async function handler(req, res) {
 
   const prompt = messages[messages.length - 1].content;
   const started = Date.now();
-  let out, status = 200, usage = {}, errText = null;
+  let out = null, status = 200, usage = {}, errText = null, provider = null, fallbackReason = null, geminiKey = null;
 
-  if (!API_KEY) {
-    out = { text: '[MOCK: backend has no Claude key set]', safety: null, blocked: false, finishReason: 'mock', model: 'mock', latencyMs: 0 };
-  } else {
+  // 1. Claude
+  let claudeErr = API_KEY ? null : 'no Claude key set';
+  if (API_KEY) {
     const { status: s, data } = await callClaude(messages);
     if (s === 200) {
       const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
       const stop = data.stop_reason || null;
       usage = data.usage || {};
-      out = { text, safety: null, blocked: stop === 'refusal' && !text, finishReason: stop, model: data.model || CFG.model, latencyMs: Date.now() - started };
+      provider = 'claude';
+      out = { text, safety: null, blocked: stop === 'refusal' && !text, finishReason: stop, model: data.model || CFG.model };
     } else {
       const e = data.error || {};
-      errText = `${s} ${e.type || ''}: ${String(e.message || '').slice(0, 200)}`.trim();
-      console.error(JSON.stringify({ type: 'claude-error', status: s, error: errText }));
-      if (s === 400 && /credit balance/i.test(e.message || '')) {
-        out = { error: 'The AI is resting for now. Please tell the researcher.', allKeysUnavailable: true }; status = 503;
-      } else if (s === 400) {
-        out = { error: 'The AI could not read that message.' }; status = 400;
-      } else {
-        out = { error: 'The AI is resting for now. Please tell the researcher.', allKeysUnavailable: true }; status = 503;
-      }
+      claudeErr = `claude ${s} ${e.type || ''}: ${String(e.message || '').slice(0, 200)}`.trim();
+      console.error(JSON.stringify({ type: 'claude-error', status: s, error: claudeErr }));
     }
   }
 
+  // 2. Gemini fallback, only when Claude produced no answer at all
+  if (!out && geminiEnabled) {
+    const g = await geminiChat(messages);
+    if (g.ok) {
+      provider = 'gemini'; fallbackReason = claudeErr; geminiKey = g.keyIndex;
+      out = { ...g.result };
+      if (API_KEY) console.log(JSON.stringify({ type: 'fallback-used', participant, reason: claudeErr }));
+    } else {
+      errText = `${claudeErr || ''} | gemini: ${g.error}`.replace(/^ \| /, '');
+      console.error(JSON.stringify({ type: 'gemini-error', error: g.error, attempts: g.attempts }));
+    }
+  } else if (!out) {
+    errText = claudeErr;
+  }
+
+  // 3. Nothing answered
+  if (!out) {
+    if (!API_KEY && !geminiEnabled) {
+      provider = 'mock'; errText = null;
+      out = { text: '[MOCK: backend has no Claude or Gemini key set]', safety: null, blocked: false, finishReason: 'mock', model: 'mock' };
+    } else {
+      out = { error: 'The AI is resting for now. Please tell the researcher.', allKeysUnavailable: true }; status = 503;
+    }
+  }
+  if (!out.error) { out.provider = provider; out.latencyMs = Date.now() - started; }
+
   const row = {
     participant, session_id: sessionId, chat_id: chatId, attempt_id: attemptId,
-    model: out.model || CFG.model, prompt, response: out.text ?? null,
+    provider: provider || 'none', model: out.model || CFG.model, prompt, response: out.text ?? null,
     stop_reason: out.finishReason || (errText ? 'error' : null), blocked: !!out.blocked, error: errText,
+    fallback_reason: fallbackReason, safety: out.safety || null, gemini_key: geminiKey,
     input_tokens: usage.input_tokens ?? null, output_tokens: usage.output_tokens ?? null,
-    latency_ms: out.latencyMs ?? (Date.now() - started), script_mix: scriptMix(prompt), ...rowMeta(),
+    latency_ms: Date.now() - started, script_mix: scriptMix(prompt), ...rowMeta(),
   };
   console.log(JSON.stringify({ type: 'chat', at: new Date().toISOString(), ...row }));
   await dbInsert('chats', row);   // a failed insert never blocks the participant; the log line is the backup

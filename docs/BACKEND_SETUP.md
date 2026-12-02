@@ -22,10 +22,10 @@ Everything is free except Claude API credit. Pages stay static in `public/`; the
 | `STUDY_PHASE` | `pilot`, then `main` for the real study |
 | `MAX_CHATS_PER_PARTICIPANT` | optional, default 80 |
 
-Remove the old `GEMINI_API_KEYS`, `NAMBIKE_KEY` and `BLOB_READ_WRITE_TOKEN`. Redeploy.
+Keep `GEMINI_API_KEYS` (and `GEMINI_MODEL`): Gemini is the fallback when Claude fails. Set `GEMINI_FALLBACK=off` to disable it. Remove `BLOB_READ_WRITE_TOKEN`. Redeploy.
 
 ## 4. Check it
-- Open `/api/health`: expect `"mode":"claude"` and `"db":{"ok":true,...}`.
+- Open `/api/health`: expect `"mode":"claude"`, `"db":{"ok":true,...}` and a `fallback` block listing the Gemini keys.
 - Go through the flow once; in Supabase > Table Editor you should see rows in `submissions` (consent, about_you, probe, response, debrief) and `chats`.
 - The Vercel cron calls `/api/health` daily so the free project is never paused for inactivity.
 
@@ -33,6 +33,6 @@ Remove the old `GEMINI_API_KEYS`, `NAMBIKE_KEY` and `BLOB_READ_WRITE_TOKEN`. Red
 `node tools/export_supabase.js` (add `--phase main` to skip pilot rows, `--contacts` for names/emails). Output goes to `exports/<date>/`, which is gitignored.
 
 ## What is stored where
-- `chats`: every model call, server side: prompt, reply, stop reason, refusal, tokens, latency, script mix.
+- `chats`: every model call, server side: prompt, reply, stop reason, refusal, tokens, latency, script mix. `provider` says who answered (`claude` or `gemini`); `fallback_reason` holds Claude's error when Gemini stepped in. Filter on `provider` in the analysis so the two models are not mixed.
 - `submissions`: page data by `kind`: consent, about_you, probe (each send from concern choice), response (snapshot on each flag / next-step change; keep the latest per messageId), debrief, event (flag withdrawals).
 - `contacts`: name and email only. Delete with `delete from contacts;` when no longer needed.

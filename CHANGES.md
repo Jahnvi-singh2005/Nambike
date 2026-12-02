@@ -2930,3 +2930,9 @@ Open questions:
 - Debrief still downloads a JSON file to the participant's computer. Keep it, or drop it now that the server has the data?
 - Pre-existing: `tests/unit/{participantCode,scriptMix,strings,transliteration}` and the e2e backend spec still load the removed `nambike_v2.html` and fail.
 - Any blobs already uploaded publicly must be deleted from the Vercel Blob store by hand.
+
+## 2026-12-02: Gemini kept as fallback
+- `api/chat.js` tries Claude first (one retry on overload/5xx/timeout). If Claude gives no answer (error, timeout, out of credit, no key), it calls Gemini through the existing key cascade (`api/_gemini.js`, reusing `backend/keypool.js` and `backend/server.js` helpers). A Claude refusal is data and is never re-sent to Gemini.
+- `chats` gains `provider`, `fallback_reason`, `safety` (Gemini ratings) and `gemini_key` (#1-based index). `schema.sql` adds them with `add column if not exists`, so re-running it on an existing table is safe.
+- `GEMINI_FALLBACK=off` disables it. Claude per-attempt timeout lowered to 18 s so Claude + Gemini fit Vercel's 60 s limit.
+- Open question: fallback replies come from a different model. Decide whether they count in the analysis or are reported separately.

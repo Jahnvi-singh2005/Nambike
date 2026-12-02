@@ -26,6 +26,11 @@ create table if not exists public.chats (
   study_phase   text,                     -- STUDY_PHASE env var, e.g. pilot | main
   vercel_env    text                      -- production | preview | development
 );
+-- Added for the Gemini fallback (safe to re-run on an existing table).
+alter table public.chats add column if not exists provider        text;    -- claude | gemini | mock | none
+alter table public.chats add column if not exists fallback_reason text;    -- Claude's error when Gemini answered instead
+alter table public.chats add column if not exists safety          jsonb;   -- Gemini safety ratings, when Gemini answered
+alter table public.chats add column if not exists gemini_key      integer; -- which Gemini key (#index), never the key itself
 create index if not exists chats_participant_idx on public.chats (participant);
 
 -- 2. Everything the pages submit (consent, about_you, probe, response, debrief, ...).

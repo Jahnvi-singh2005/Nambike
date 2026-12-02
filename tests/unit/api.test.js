@@ -7,8 +7,9 @@ const path = require('node:path');
 const API = path.join(__dirname, '..', '..', 'api');
 
 function load(env) {
-  for (const f of ['_lib.js', 'chat.js', 'submit.js', 'health.js']) delete require.cache[path.join(API, f)];
-  for (const k of ['ANTHROPIC_API_KEY', 'SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'STUDY_PHASE', 'MAX_CHATS_PER_PARTICIPANT']) delete process.env[k];
+  for (const f of ['_lib.js', '_gemini.js', 'chat.js', 'submit.js', 'health.js']) delete require.cache[path.join(API, f)];
+  for (const k of ['ANTHROPIC_API_KEY', 'SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'STUDY_PHASE', 'MAX_CHATS_PER_PARTICIPANT',
+    'GEMINI_API_KEYS', 'GEMINI_API_KEY', 'NAMBIKE_KEY', 'GEMINI_FALLBACK']) delete process.env[k];
   Object.assign(process.env, env);
   return {
     lib: require(path.join(API, '_lib.js')),
@@ -109,6 +110,62 @@ test('out of credit becomes a calm 503', quiet(async () => {
   await chat({ method: 'POST', body: { participant: 'P1', messages: [{ role: 'user', text: 'x' }] } }, res);
   assert.strictEqual(res.code, 503);
   assert.ok(res.body.allKeysUnavailable);
+}));
+
+const GEMINI_OK = { status: 200, json: { candidates: [{ content: { parts: [{ text: 'gemini reply' }] }, finishReason: 'STOP' }] } };
+
+test('when Claude fails, Gemini answers and the row says so', quiet(async () => {
+  const { chat } = load({ ...DB, ANTHROPIC_API_KEY: 'k', GEMINI_API_KEYS: 'g1,g2' });
+  const calls = stubFetch(url => {
+    if (url.includes('anthropic')) return { status: 500, json: { error: { type: 'api_error', message: 'boom' } } };
+    if (url.includes('generativelanguage')) return GEMINI_OK;
+    if (url.includes('select=')) return { status: 200, headers: { 'content-range': '*/0' } };
+  });
+  const res = mockRes();
+  await chat({ method: 'POST', body: { participant: 'P1', messages: [{ role: 'user', text: 'x' }] } }, res);
+  assert.strictEqual(res.code, 200);
+  assert.strictEqual(res.body.text, 'gemini reply');
+  assert.strictEqual(res.body.provider, 'gemini');
+  assert.strictEqual(calls.filter(c => c.url.includes('anthropic')).length, 2, 'Claude retried once first');
+  const row = calls.find(c => c.opts.method === 'POST' && c.url.endsWith('/rest/v1/chats')).body;
+  assert.strictEqual(row.provider, 'gemini');
+  assert.strictEqual(row.error, null, 'a fallback answer still counts as a good exchange');
+  assert.match(row.fallback_reason, /claude 500/);
+  assert.strictEqual(row.gemini_key, 0);
+}));
+
+test('a Claude refusal is data and is never sent to Gemini', quiet(async () => {
+  const { chat } = load({ ANTHROPIC_API_KEY: 'k', GEMINI_API_KEYS: 'g1' });
+  const calls = stubFetch(url => url.includes('anthropic') ? { status: 200, json: { stop_reason: 'refusal', content: [], usage: {} } } : GEMINI_OK);
+  const res = mockRes();
+  await chat({ method: 'POST', body: { participant: 'P1', messages: [{ role: 'user', text: 'x' }] } }, res);
+  assert.strictEqual(res.body.provider, 'claude');
+  assert.strictEqual(res.body.blocked, true);
+  assert.ok(!calls.some(c => c.url.includes('generativelanguage')));
+}));
+
+test('out of Claude credit falls back to Gemini; both down gives a calm 503', quiet(async () => {
+  let { chat } = load({ ANTHROPIC_API_KEY: 'k', GEMINI_API_KEYS: 'g1' });
+  stubFetch(url => url.includes('anthropic') ? { status: 400, json: { error: { message: 'Your credit balance is too low' } } } : GEMINI_OK);
+  let res = mockRes();
+  await chat({ method: 'POST', body: { participant: 'P1', messages: [{ role: 'user', text: 'x' }] } }, res);
+  assert.strictEqual(res.body.provider, 'gemini');
+
+  ({ chat } = load({ ANTHROPIC_API_KEY: 'k', GEMINI_API_KEYS: 'g1' }));
+  stubFetch(url => url.includes('anthropic') ? { status: 400, json: { error: { message: 'Your credit balance is too low' } } }
+    : { status: 429, json: { error: { status: 'RESOURCE_EXHAUSTED', details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } } });
+  res = mockRes();
+  await chat({ method: 'POST', body: { participant: 'P1', messages: [{ role: 'user', text: 'x' }] } }, res);
+  assert.strictEqual(res.code, 503);
+}));
+
+test('GEMINI_FALLBACK=off disables the fallback', quiet(async () => {
+  const { chat } = load({ ANTHROPIC_API_KEY: 'k', GEMINI_API_KEYS: 'g1', GEMINI_FALLBACK: 'off' });
+  const calls = stubFetch(url => url.includes('anthropic') ? { status: 400, json: { error: { message: 'Your credit balance is too low' } } } : GEMINI_OK);
+  const res = mockRes();
+  await chat({ method: 'POST', body: { participant: 'P1', messages: [{ role: 'user', text: 'x' }] } }, res);
+  assert.strictEqual(res.code, 503);
+  assert.ok(!calls.some(c => c.url.includes('generativelanguage')));
 }));
 
 test('submit stores answers in submissions and contacts apart', quiet(async () => {
