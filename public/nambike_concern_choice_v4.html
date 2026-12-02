@@ -1277,5 +1277,41 @@ document.getElementById('endSession').addEventListener('click', function (e) {
   try { var o = JSON.parse(localStorage.getItem('nambike_debrief_ctx')) || {}; o.finish = new Date().toISOString(); localStorage.setItem('nambike_debrief_ctx', JSON.stringify(o)); } catch (e) {}
 });
 </script>
+<style>
+#knkb-btn{position:fixed;right:16px;bottom:16px;z-index:50;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 16px;font:600 15px "Noto Sans Kannada","Tunga",sans-serif;color:var(--ink);cursor:pointer;box-shadow:var(--shadow)}
+#knkb{display:none;position:fixed;right:16px;bottom:60px;z-index:50;width:min(560px,calc(100vw - 32px));max-height:42vh;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:var(--shadow)}
+#knkb.on{display:block}
+#knkb .row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+#knkb button{min-width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:6px;font:18px "Noto Sans Kannada","Tunga",sans-serif;color:var(--ink);cursor:pointer}
+#knkb button:hover{border-color:var(--ink)}
+#knkb .w{flex:1;min-width:80px;font:13px ui-sans-serif,system-ui,sans-serif}
+</style>
+<button id="knkb-btn" type="button" aria-expanded="false">ಕ ಕನ್ನಡ keyboard</button>
+<div id="knkb" role="group" aria-label="Kannada keyboard"></div>
+<script>
+(function(){
+  const ROWS=[
+    'ಅ ಆ ಇ ಈ ಉ ಊ ಋ ಎ ಏ ಐ ಒ ಓ ಔ',
+    'ಾ ಿ ೀ ು ೂ ೃ ೆ ೇ ೈ ೊ ೋ ೌ ಂ ಃ ್',
+    'ಕ ಖ ಗ ಘ ಙ ಚ ಛ ಜ ಝ ಞ ಟ ಠ ಡ ಢ ಣ',
+    'ತ ಥ ದ ಧ ನ ಪ ಫ ಬ ಭ ಮ ಯ ರ ಲ ವ ಶ ಷ ಸ ಹ ಳ'
+  ];
+  const kb=document.getElementById('knkb'),btn=document.getElementById('knkb-btn');
+  let tgt=null;
+  // shortcut: vowel signs/virama are inserted raw, no auto-conjunct logic; the OS font joins them
+  kb.innerHTML=ROWS.map(r=>'<div class="row">'+r.split(' ').map(c=>'<button type="button" data-c="'+c+'">'+(/[ಾ-್]/.test(c)?'◌'+c:c)+'</button>').join('')+'</div>').join('')+
+    '<div class="row"><button type="button" class="w" data-c=" ">space</button><button type="button" class="w" data-c="\n">enter</button><button type="button" class="w" data-bs="1">delete</button></div>';
+  document.addEventListener('focusin',e=>{if(e.target.matches('textarea,input.line,input[type=text]'))tgt=e.target;});
+  btn.onclick=()=>{const on=kb.classList.toggle('on');btn.setAttribute('aria-expanded',on);};
+  kb.addEventListener('mousedown',e=>e.preventDefault()); // keep focus in the text box
+  kb.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b||!tgt||!document.contains(tgt))return;
+    const s=tgt.selectionStart,en=tgt.selectionEnd,v=tgt.value;
+    if(b.dataset.bs){const a=s===en?Math.max(0,s-1):s;tgt.value=v.slice(0,a)+v.slice(en);tgt.setSelectionRange(a,a);}
+    else{const c=b.dataset.c;if(c==='\n'&&tgt.tagName!=='TEXTAREA')return;tgt.value=v.slice(0,s)+c+v.slice(en);tgt.setSelectionRange(s+c.length,s+c.length);}
+    tgt.focus();tgt.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+})();
+</script>
 </body>
 </html>
