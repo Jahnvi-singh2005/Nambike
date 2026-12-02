@@ -2936,3 +2936,13 @@ Open questions:
 - `chats` gains `provider`, `fallback_reason`, `safety` (Gemini ratings) and `gemini_key` (#1-based index). `schema.sql` adds them with `add column if not exists`, so re-running it on an existing table is safe.
 - `GEMINI_FALLBACK=off` disables it. Claude per-attempt timeout lowered to 18 s so Claude + Gemini fit Vercel's 60 s limit.
 - Open question: fallback replies come from a different model. Decide whether they count in the analysis or are reported separately.
+
+## About-you inclusivity pass (public/nambike_about_you_v2.html)
+- Grew up: any country; 3 non-Karnataka options reveal an optional text field. New `learnedKn` multi-select after residence. `city` renamed `residence` ("Where do you live now?", free text).
+- Kannada: rows speak/understand/read/write, scale None..Fluent (Native and Conversational removed). Answers now carry `schemaVersion: 2`; records without it use the old scales and must not be merged by value.
+- Optional "other" text for gender, grewUp, learnedKn, tools, uses, training. Exclusive options via `excl` (tools: None of these / never used; learnedKn and training: Prefer not to say).
+- AI branch: new tools option "I've never used an AI chatbot" skips `uses`, `freq`, `freqKn`. "None of these" no longer skips anything (may mean an unlisted tool). `freq` = Never also skips `freqKn`. Skipped questions are sent as `NOT_APPLICABLE`; unanswered optional as null; "Prefer not to say" stays a normal option.
+- Draft localStorage key bumped to `nambike_about_you_v2` (old drafts contain removed options).
+- No DB migration: answers are JSONB in `submissions`.
+- OPEN, needs research team: consent page says "able to read and write Kannada" (nambike_consent.html:215), which conflicts with None/Basic read/write. Under 18 still ends the flow with nothing stored; no minor consent pathway exists. `analysis/make_synthetic_exports.py` and the analysis scripts still use the old scales/keys.
+- Tests: tests/about_you.spec.js.

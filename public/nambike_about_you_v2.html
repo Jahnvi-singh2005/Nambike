@@ -87,6 +87,8 @@ button,input,textarea{font-family:inherit}
 .seg-row.num .seg-btn[aria-checked="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .seg-row.num .seg-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .ends{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--ink-faint);margin-top:8px}
+.ends.n3{display:grid;grid-template-columns:1fr auto 1fr}.ends.n3 span:last-child{text-align:right}
+.seg-row.na{margin-top:8px}.seg-row.na .seg-btn{padding:9px 6px;font-size:13px}
 
 /* text */
 .text{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px 16px;font-size:17px;color:var(--ink)}
@@ -124,7 +126,7 @@ button,input,textarea{font-family:inherit}
   .wrap{padding:30px 18px 100px}
   .question{font-size:25px}
   .opts.two{grid-template-columns:1fr}
-  .seg-btn{font-size:13px;padding:12px 2px}
+  .seg-btn{font-size:12px;padding:12px 1px}
   .progress .name{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -183,6 +185,7 @@ const SECTIONS=[
   {id:'you',name:'About you'},
   {id:'ai',name:'You and AI'}
 ];
+const NEVER="I've never used an AI chatbot";
 const Q=[
   // ---------- About you ----------
   {id:'name',sec:'you',type:'text',
@@ -198,10 +201,10 @@ const Q=[
   {id:'gender',sec:'you',type:'single',
    q:'How do you describe your <em>gender</em>?',
    opts:['Woman','Man','Non-binary','I prefer to describe it myself','Prefer not to say'],
-   other:'I prefer to describe it myself',otherPh:'In your own words'},
+   other:['I prefer to describe it myself'],otherPh:'In your own words'},
   {id:'grewUp',sec:'you',type:'single',
-   q:'Where in Karnataka did you <em>grow up</em>?',
-   why:'We ask where you grew up, not where you live now, because the way you speak usually comes from where you were raised.',
+   q:'Where did you <em>grow up</em>?',
+   why:"Where you grew up helps us understand your linguistic and cultural background. You don't need to have lived in Karnataka to participate.",
    opts:[
      ['Bengaluru',''],
      ['Old Mysuru region','Mysuru, Mandya, Hassan, Chamarajanagar, Ramanagara, Kolar…'],
@@ -210,38 +213,46 @@ const Q=[
      ['Kalyana Karnataka','Kalaburagi, Bidar, Raichur, Koppal, Ballari, Yadgir, Vijayanagara'],
      ['Coastal Karnataka','Udupi, Dakshina Kannada, Uttara Kannada'],
      ['Malnad','Shivamogga, Chikkamagaluru, Kodagu'],
-     ['Outside Karnataka',''],
-     ['Prefer not to say','']]},
-  {id:'city',sec:'you',type:'text',optional:1,
-   q:'Which city or district do you <em>live in</em> now?',ph:'e.g. Dharwad'},
+     ['Outside Karnataka, within India',''],
+     ['Outside India',''],
+     ['Grew up in multiple regions',''],
+     ['Prefer not to say','']],
+   other:['Outside Karnataka, within India','Outside India','Grew up in multiple regions'],otherPh:'City, state, country or regions'},
+  {id:'residence',sec:'you',type:'text',optional:1,
+   q:'Where do you <em>live</em> now?',ph:'City, state or country'},
+  {id:'learnedKn',sec:'you',type:'multi',
+   q:'How did you <em>learn Kannada</em>?',why:'Choose all that apply.',
+   opts:['Spoke it at home growing up','Learned it at school or college','Through friends or community','Through work or everyday interactions','Through films, media or online content','Learned it independently','Something else','Prefer not to say'],two:1,
+   excl:['Prefer not to say'],other:['Something else'],otherPh:'In your own words'},
   {id:'education',sec:'you',type:'single',
    q:'What is your highest <em>education</em>?',
-   opts:['School','Diploma','Undergraduate','Postgraduate','Doctoral','Prefer not to say'],two:1},
+   opts:['No formal education','School','Diploma','Undergraduate','Postgraduate','Doctoral','Prefer not to say'],two:1},
   {id:'occupation',sec:'you',type:'text',optional:1,
    q:'What do you <em>do</em>?',why:'Your job, your field of study, or how you spend your days.',ph:'e.g. nurse, student, farmer, homemaker'},
   {id:'kannada',sec:'you',type:'scales',
    q:'How comfortable are you with <em>Kannada</em>?',
-   why:'Pick the closest for each. There is no right level for this study.',
-   rows:[['speak','Speaking'],['read','Reading'],['write','Writing']],
-   opts:['None','Basic','Conversational','Fluent','Native']},
+   why:'Pick the closest option for each. There is no right level for this study.',
+   rows:[['speak','Speaking'],['understand','Understanding spoken Kannada'],['read','Reading'],['write','Writing']],
+   opts:['None','Basic','Intermediate','Advanced','Fluent']},
 
   // ---------- You and AI ----------
   {id:'tools',sec:'ai',type:'multi',
    q:'Which AI tools have you <em>used</em>?',why:'Choose all that apply.',
-   opts:['ChatGPT','Gemini','Claude','Sarvam','Copilot','Meta AI','Perplexity','Something else','None of these'],two:1,
-   none:'None of these'},
-  {id:'uses',sec:'ai',type:'multi',skipIf:a=>noTools(a),
+   opts:['ChatGPT','Gemini','Claude','Sarvam','Copilot','Meta AI','Perplexity','Something else','None of these',NEVER],two:1,
+   excl:['None of these',NEVER],other:['Something else'],otherPh:'Which tools?'},
+  {id:'uses',sec:'ai',type:'multi',skipIf:a=>neverAI(a),
    q:'What do you usually use them <em>for</em>?',why:'Choose all that apply.',
-   opts:['Writing help','Study help','Translation','Search','Coding','Images','Roleplay','Something else'],two:1},
-  {id:'freq',sec:'ai',type:'single',skipIf:a=>noTools(a),
+   opts:['Writing help','Study help','Translation','Search','Coding','Images','Roleplay','Something else'],two:1,
+   other:['Something else'],otherPh:'What for?'},
+  {id:'freq',sec:'ai',type:'single',skipIf:a=>neverAI(a),
    q:'How often do you use AI <em>chatbots</em>?',
    opts:['Never','A few times a year','Monthly','Weekly','Daily']},
-  {id:'freqKn',sec:'ai',type:'single',skipIf:a=>noTools(a),
+  {id:'freqKn',sec:'ai',type:'single',skipIf:a=>neverAI(a)||a.freq==='Never',
    q:'How often do you use AI in <em>Kannada</em> or Kanglish?',
    why:'Kanglish means Kannada typed in English letters, or Kannada mixed with English.',
    opts:['Never','Sometimes','Often']},
   {id:'trust',sec:'ai',type:'scale',
-   q:'How much do you <em>trust</em> AI chatbots?',opts:['Not at all','A little','Somewhat','A lot']},
+   q:'How much do you <em>trust</em> AI chatbots?',opts:['Not at all','A little','Somewhat','A lot'],na:'Not sure / Not enough experience'},
   {id:'seenBias',sec:'ai',type:'scale',
    q:'Have you seen an AI reply that felt <em>unfair</em> to someone?',opts:['Never','Once','A few times','Many times']},
   {id:'jailbreak',sec:'ai',type:'scale',
@@ -250,7 +261,8 @@ const Q=[
    opts:['Never','Once or twice','Several times','Often']},
   {id:'training',sec:'ai',type:'multi',
    q:'Have you had any formal <em>training</em> in these?',why:'Choose all that apply.',
-   opts:['Linguistics','Sociology or social sciences','AI or computer science','None of these'],none:'None of these'},
+   opts:['Linguistics','Sociology or social sciences','AI or computer science','Other','None of these','Prefer not to say'],
+   excl:['None of these','Prefer not to say'],other:['Other'],otherPh:'Which training?'},
   {id:'confidence',sec:'ai',type:'scale',
    q:'How confident do you feel <em>spotting unfairness</em> in AI replies?',
    why:"There's no right answer. We'll ask again at the end.",
@@ -259,16 +271,18 @@ const Q=[
   {id:'feeling',sec:'ai',type:'scale',
    q:'How are you <em>feeling</em> right now?',
    why:"We'll ask again at the end, to make sure this didn't weigh on you.",
-   opts:['1','2','3','4','5'],ends:['Not good','Very good']}
+   opts:['1','2','3','4','5'],ends:['1 Not good','3 Neutral','5 Very good']}
 ];
-const noTools=a=>Array.isArray(a.tools)&&a.tools.length===1&&a.tools[0]==='None of these';
+// Only an explicit "never used" answer skips the AI questions. "None of these" may mean an unlisted tool.
+const neverAI=a=>Array.isArray(a.tools)&&a.tools.includes(NEVER);
 
 /* ------------------------------------------------------------------ state */
-const KEY='nambike_about_you_v1';
+const KEY='nambike_about_you_v2'; // bumped: old drafts hold options that no longer exist (Native, Conversational)
 let A={};try{A=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 let stopped=false,done=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}};
 const visible=()=>Q.filter(q=>!q.skipIf||!q.skipIf(A));
+const isOther=(q,v)=>!!q.other&&(Array.isArray(v)?v.some(x=>q.other.includes(x)):q.other.includes(v));
 const optLabel=o=>Array.isArray(o)?o[0]:o;
 const optHint=o=>Array.isArray(o)?o[1]:'';
 
@@ -277,8 +291,7 @@ function answered(q){
   if(q.input==='email')return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||'').trim());
   if(q.type==='text')return !!(v&&String(v).trim());
   if(q.type==='multi')return Array.isArray(v)&&v.length>0;
-  if(q.type==='scales')return v&&q.rows.every(r=>v[r[0]]);
-  if(q.type==='single'&&q.other&&v===q.other)return !!(A[q.id+'Other']||'').trim();
+  if(q.type==='scales')return !!v&&q.rows.every(r=>v[r[0]]);
   return !!v;
 }
 
@@ -330,13 +343,14 @@ function blockHTML(q){
     body=`<div class="opts${q.two?' two':''}" role="${multi?'group':'radiogroup'}" aria-label="${lab}">`+
       q.opts.map(o=>{const L=optLabel(o),H=optHint(o);const on=multi?(Array.isArray(cur)&&cur.includes(L)):cur===L;
         return `<button class="opt${multi?' multi':''}" data-q="${q.id}" ${multi?`aria-pressed="${on}"`:`role="radio" aria-checked="${on}"`} data-v="${esc(L)}"><span class="mk" aria-hidden="true"></span><span>${esc(L)}${H?`<span class="hint">${esc(H)}</span>`:''}</span></button>`;}).join('')+`</div>`;
-    if(q.other&&cur===q.other)
+    if(isOther(q,cur))
       body+=`<div class="followup"><input class="text" data-other="${q.id}" placeholder="${esc(q.otherPh)}" value="${esc(A[q.id+'Other']||'')}" aria-label="${esc(q.otherPh)}"></div>`;
   }
   if(q.type==='scale')
     body=`<div class="seg-row${q.opts.every(o=>/^\d+$/.test(o))?' num':''}" role="radiogroup" aria-label="${lab}">`+
       q.opts.map(o=>`<button class="seg-btn" data-q="${q.id}" role="radio" aria-checked="${A[q.id]===o}" data-v="${esc(o)}">${esc(o)}</button>`).join('')+`</div>`+
-      (q.ends?`<div class="ends"><span>${esc(q.ends[0])}</span><span>${esc(q.ends[1])}</span></div>`:'');
+      (q.na?`<div class="seg-row na"><button class="seg-btn" data-q="${q.id}" role="radio" aria-checked="${A[q.id]===q.na}" data-v="${esc(q.na)}">${esc(q.na)}</button></div>`:'')+
+      (q.ends?`<div class="ends n${q.ends.length}">${q.ends.map(e=>`<span>${esc(e)}</span>`).join('')}</div>`:'');
   if(q.type==='scales'){
     const cur=A[q.id]||{};
     body=q.rows.map(([k,l])=>`<div class="scale"><div class="lbl" id="lbl-${k}">${esc(l)}</div><div class="seg-row" role="radiogroup" aria-labelledby="lbl-${k}">`+
@@ -365,20 +379,27 @@ function wireAll(listOnly){
   document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     const q=Q.find(x=>x.id===b.dataset.q),v=b.dataset.v,after=refreshList();
     if(q.type==='multi'){
+      const ex=q.excl||[],wasOther=isOther(q,A[q.id]);
       let cur=Array.isArray(A[q.id])?A[q.id].slice():[];
       if(cur.includes(v))cur=cur.filter(x=>x!==v);
-      else if(q.none&&v===q.none)cur=[v];
-      else{cur=cur.filter(x=>x!==q.none);cur.push(v);}
-      A[q.id]=cur;save();
+      else if(ex.includes(v))cur=[v];
+      else{cur=cur.filter(x=>!ex.includes(x));cur.push(v);}
+      A[q.id]=cur;
+      if(!isOther(q,cur))delete A[q.id+'Other'];
+      save();
       document.querySelectorAll(`.opt[data-q="${q.id}"]`).forEach(x=>x.setAttribute('aria-pressed',cur.includes(x.dataset.v)));
+      if(isOther(q,cur)!==wasOther){
+        $('b-'+q.id).outerHTML=blockHTML(q);wireAll(true);
+        if(isOther(q,cur))setTimeout(()=>{const o=document.querySelector(`[data-other="${q.id}"]`);o&&o.focus();},50);
+      }
     }else{
-      const wasOther=A[q.id]===q.other;
+      const wasOther=isOther(q,A[q.id]);
       A[q.id]=v;save();
       document.querySelectorAll(`.opt[data-q="${q.id}"]`).forEach(x=>x.setAttribute('aria-checked',x.dataset.v===v));
-      if(q.other&&(v===q.other)!==wasOther){
-        if(v!==q.other)delete A[q.id+'Other'];
+      if(isOther(q,v)!==wasOther){
+        if(!isOther(q,v))delete A[q.id+'Other'];
         const blk=$('b-'+q.id);blk.outerHTML=blockHTML(q);wireAll(true);
-        if(v===q.other)setTimeout(()=>{const o=document.querySelector(`[data-other="${q.id}"]`);o&&o.focus();},50);
+        if(isOther(q,v))setTimeout(()=>{const o=document.querySelector(`[data-other="${q.id}"]`);o&&o.focus();},50);
       }
     }
     $('b-'+q.id)&&$('b-'+q.id).classList.remove('missing');
@@ -435,7 +456,15 @@ function renderStop(){
 }
 
 function finish(){
-  const out={};visible().forEach(q=>{out[q.id]=A[q.id]===undefined?null:A[q.id];if(q.other&&A[q.id]===q.other)out[q.id+'Other']=A[q.id+'Other']||'';});
+  // Four states stay distinct: answer (value), "Prefer not to say" (an option), unanswered optional (null),
+  // skipped by branch logic (NOT_APPLICABLE). Hidden answers are never sent. schemaVersion 2 marks the new
+  // scales (no Native/Conversational; 'understand' row) so older records are not reinterpreted.
+  const out={schemaVersion:2};const vis=new Set(visible().map(q=>q.id));
+  Q.forEach(q=>{
+    if(!vis.has(q.id)){out[q.id]='NOT_APPLICABLE';return;}
+    const v=A[q.id];out[q.id]=v===undefined||v===''?null:v;
+    if(q.other&&isOther(q,v)){const t=(A[q.id+'Other']||'').trim();out[q.id+'Other']=t||null;}
+  });
   out.completedAt=new Date().toISOString();
   console.log('About-you answers',out);
   A._completedAt=out.completedAt;save();
