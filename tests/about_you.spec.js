@@ -38,14 +38,14 @@ test('fluent Karnataka speaker submits; hidden and skipped answers are marked, n
   await pageOne(page);
   await pageTwo(page, ['ChatGPT']);
   await pick(page, 'uses', 'Search'); await pick(page, 'freq', 'Weekly'); await pick(page, 'freqKn', 'Often');
-  await seg(page, 'trust', 'Not sure / Not enough experience'); await seg(page, 'seenBias', 'Never'); await seg(page, 'jailbreak', 'Never');
+  await seg(page, 'trust', 'Not sure'); await seg(page, 'seenBias', 'Never'); await seg(page, 'jailbreak', 'Never');
   await pick(page, 'training', 'Prefer not to say'); await seg(page, 'confidence', 'Somewhat'); await seg(page, 'feeling', '3');
   await page.click('#next');
   await expect.poll(async () => { await page.__pull(); return sent.length; }).toBe(2);
   const a = sent.find((s) => s.kind === 'about_you').data;
   expect(a.schemaVersion).toBe(2);
   expect(a.kannada).toEqual({ speak: 'Fluent', understand: 'Fluent', read: 'Fluent', write: 'Fluent' });
-  expect(a.trust).toBe('Not sure / Not enough experience');
+  expect(a.trust).toBe('Not sure');
   expect(a.residence).toBeNull(); expect(a.occupation).toBeNull();
   expect(a.name).toBeUndefined();
   expect(sent.find((s) => s.kind === 'contact').data.name).toBe('Asha');

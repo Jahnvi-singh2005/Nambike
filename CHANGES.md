@@ -2946,3 +2946,4 @@ Open questions:
 - No DB migration: answers are JSONB in `submissions`.
 - OPEN, needs research team: consent page says "able to read and write Kannada" (nambike_consent.html:215), which conflicts with None/Basic read/write. Under 18 still ends the flow with nothing stored; no minor consent pathway exists. `analysis/make_synthetic_exports.py` and the analysis scripts still use the old scales/keys.
 - Tests: tests/about_you.spec.js.
+- Trust: 'Not sure' is the fifth option in the same segmented row (replaces the separate full-width button). It is NON-ORDINAL: code it as missing/unsure, never as above 'A lot'.

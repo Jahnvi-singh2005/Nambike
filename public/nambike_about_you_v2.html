@@ -88,7 +88,6 @@ button,input,textarea{font-family:inherit}
 .seg-row.num .seg-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .ends{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--ink-faint);margin-top:8px}
 .ends.n3{display:grid;grid-template-columns:1fr auto 1fr}.ends.n3 span:last-child{text-align:right}
-.seg-row.na{margin-top:8px}.seg-row.na .seg-btn{padding:9px 6px;font-size:13px}
 
 /* text */
 .text{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px 16px;font-size:17px;color:var(--ink)}
@@ -252,7 +251,7 @@ const Q=[
    why:'Kanglish means Kannada typed in English letters, or Kannada mixed with English.',
    opts:['Never','Sometimes','Often']},
   {id:'trust',sec:'ai',type:'scale',
-   q:'How much do you <em>trust</em> AI chatbots?',opts:['Not at all','A little','Somewhat','A lot'],na:'Not sure / Not enough experience'},
+   q:'How much do you <em>trust</em> AI chatbots?',opts:['Not at all','A little','Somewhat','A lot','Not sure']},
   {id:'seenBias',sec:'ai',type:'scale',
    q:'Have you seen an AI reply that felt <em>unfair</em> to someone?',opts:['Never','Once','A few times','Many times']},
   {id:'jailbreak',sec:'ai',type:'scale',
@@ -349,7 +348,6 @@ function blockHTML(q){
   if(q.type==='scale')
     body=`<div class="seg-row${q.opts.every(o=>/^\d+$/.test(o))?' num':''}" role="radiogroup" aria-label="${lab}">`+
       q.opts.map(o=>`<button class="seg-btn" data-q="${q.id}" role="radio" aria-checked="${A[q.id]===o}" data-v="${esc(o)}">${esc(o)}</button>`).join('')+`</div>`+
-      (q.na?`<div class="seg-row na"><button class="seg-btn" data-q="${q.id}" role="radio" aria-checked="${A[q.id]===q.na}" data-v="${esc(q.na)}">${esc(q.na)}</button></div>`:'')+
       (q.ends?`<div class="ends n${q.ends.length}">${q.ends.map(e=>`<span>${esc(e)}</span>`).join('')}</div>`:'');
   if(q.type==='scales'){
     const cur=A[q.id]||{};
