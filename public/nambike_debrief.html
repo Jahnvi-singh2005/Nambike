@@ -261,6 +261,7 @@ try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) S = Object
   let ls = {}; try { ls = JSON.parse(localStorage.getItem('nambike_debrief_ctx')) || {}; } catch (e) {}
   const pick = k => q.get(k) != null ? q.get(k) : ls[k];
   if (pick('participant')) S.participant = pick('participant');
+  else { try { const pc = localStorage.getItem('nambike_participant'); if (pc) S.participant = pc; } catch (e) {} }
   if (pick('sessionId')) S.sessionId = pick('sessionId');
   if (pick('finish')) S.finish = pick('finish');
 })();
@@ -371,8 +372,9 @@ const actions = {
     const id = ($('withdrawId').value || '').trim();
     if (!id) S.withdrawMsg = STRINGS.withdrawEmpty;
     else {
-      // INTEGRATION POINT: look the flag up in the real session data and mark it withdrawn there.
+      // Recorded as an event; the analysis drops withdrawn flags.
       if (!S.withdrawn.includes(id)) S.withdrawn.push(id);
+      sendToServer('event', { type: 'withdraw', id, at: new Date().toISOString() });
       S.withdrawMsg = STRINGS.withdrawDone(id);
     }
     persist(); $('withdrawMsg').textContent = S.withdrawMsg;
@@ -423,8 +425,13 @@ function buildExport() {
     feelingFreetext: S.feelingFreetext
   };
 }
+function sendToServer(kind, data) {
+  try { fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+    body: JSON.stringify({ participant: S.participant, sessionId: S.sessionId, kind, data }) }).catch(() => {}); } catch (e) {}
+}
 function exportData() {
   const data = buildExport();
+  sendToServer('debrief', data);
   const stamp = data.exportedAt.replace(/[:.]/g, '-');
   const name = 'nambike-v2-debrief-' + String(S.participant).replace(/[^\w-]/g, '') + '-' + stamp + '.json';
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));

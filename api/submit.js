@@ -1,39 +1,49 @@
 'use strict';
 /*
  * Vercel serverless function: POST /api/submit
- * Receives participant data from the pages:
- *   { participant: "code", kind: "about_you" | "prompt_session" | "contact", data: {...} }
- * "contact" holds only { name, email }, kept apart from the answers so it can be stored and deleted separately.
- * Storage, kept simple:
- *  - always logs one JSON line to stdout (Vercel Logs): the JSONL backup
- *  - if BLOB_READ_WRITE_TOKEN is set, also saves it to Vercel Blob at
- *    submissions/<kind>/<participant>-<timestamp>-<random>.json
- * Answers identify people by participant code, never by name; only "contact" records carry name and email.
+ * Body: { participant: "P......", sessionId?: "S.....", kind: <KIND>, data: {...} }
+ *
+ * Storage:
+ *  - "contact" (name, email only) goes to the contacts table, kept apart so it can be deleted on its own.
+ *  - every other kind goes to the submissions table as JSONB.
+ *  - one JSON line is always written to stdout (Vercel Logs) as a short-lived backup.
+ * Answers identify people by participant code only, never by name.
+ * (Vercel Blob is no longer used: it stored submissions at public URLs.)
  */
-const KINDS = new Set(['about_you', 'prompt_session', 'contact']);
+const { dbInsert, dbEnabled, rowMeta, parseBody, cleanId } = require('./_lib.js');
+
+const KINDS = new Set(['consent', 'about_you', 'contact', 'probe', 'response', 'prompt_session', 'debrief', 'event']);
 const MAX_BYTES = 200000;
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
-  let body = req.body;
-  if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
-  if (!body || typeof body !== 'object') return res.status(400).json({ error: 'Invalid JSON.' });
+  const body = parseBody(req);
+  if (!body) return res.status(400).json({ error: 'Invalid JSON.' });
 
   const kind = String(body.kind || '');
   if (!KINDS.has(kind)) return res.status(400).json({ error: 'Unknown kind.' });
-  const participant = String(body.participant || 'unknown').replace(/[^\w-]/g, '').slice(0, 40) || 'unknown';
-  const line = JSON.stringify({ type: 'submit', kind, participant, at: new Date().toISOString(), data: body.data ?? null });
-  if (line.length > MAX_BYTES) return res.status(413).json({ error: 'Too large.' });
+  const participant = cleanId(body.participant, 'unknown');
+  const sessionId = body.sessionId ? cleanId(body.sessionId, null) : null;
+  const data = body.data ?? null;
+  const size = JSON.stringify(data).length;
+  if (size > MAX_BYTES) return res.status(413).json({ error: 'Too large.' });
 
-  console.log(line);
-  let stored = 'log';
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    try {
-      const { put } = require('@vercel/blob');
-      await put(`submissions/${kind}/${participant}-${Date.now()}.json`, line, { access: 'public', contentType: 'application/json', addRandomSuffix: true });
-      stored = 'blob';
-    } catch (e) { console.error('Blob write failed:', e.message); }
+  // Log line never carries name or email.
+  console.log(JSON.stringify({ type: 'submit', kind, participant, sessionId, at: new Date().toISOString(), data: kind === 'contact' ? '[contact]' : data }));
+
+  if (!dbEnabled) return res.status(200).json({ ok: true, stored: 'log' });
+
+  let r;
+  if (kind === 'contact') {
+    r = await dbInsert('contacts', {
+      participant,
+      name: String((data && data.name) || '').slice(0, 200) || null,
+      email: String((data && data.email) || '').slice(0, 200) || null,
+    });
+  } else {
+    r = await dbInsert('submissions', { participant, session_id: sessionId, kind, data, ...rowMeta() });
   }
-  return res.status(200).json({ ok: true, stored });
+  if (!r.ok) return res.status(502).json({ ok: false, stored: 'log', error: 'Could not save. The log copy was kept.' });
+  return res.status(200).json({ ok: true, stored: 'db' });
 };

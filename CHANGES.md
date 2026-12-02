@@ -2914,3 +2914,19 @@ Part A below.
 - Response page: removed the "You expected / The AI" row, `guessShown`, and the 'marked-word' nudge.
 - Task for the "own words" path is now null (it used to be picked on the fair-answer screen).
 - Open question: does any analysis or debrief rely on fairAnswer, guess or marked words? None found in public/, api/, backend/ or analysis/ as of 2026-12-02.
+
+## 2026-12-02: Backend moves to Claude + Supabase
+- `api/chat.js` now calls the Anthropic Messages API (default `claude-haiku-4-5`, set by `ANTHROPIC_MODEL`). No system prompt, default settings. Gemini key pool removed from the deployed function (`backend/` legacy local server untouched).
+- Every exchange is stored server side in Supabase `chats` with script mix, tokens, latency and stop reason. A refusal with no text maps to the existing "blocked" state.
+- Per-participant hard cap (`MAX_CHATS_PER_PARTICIPANT`, default 80) checked in the database, on top of the per-minute limit.
+- `api/submit.js` writes to Supabase (`submissions`, and `contacts` kept apart). **Vercel Blob removed**: it saved submissions, including names and emails, at public URLs.
+- Wired the integration points: consent page, each probe send on concern choice, response page export (sent on every change), debrief (still also downloads the file), flag withdrawal on debrief (as an `event`).
+- Chat requests now carry the participant code (was the session id) plus sessionId and attemptId.
+- `api/health.js` + daily Vercel cron keep the free Supabase project from pausing.
+- `tools/export_supabase.js` exports to `exports/` (gitignored). Setup steps: `docs/BACKEND_SETUP.md`. Unit tests: `tests/unit/api.test.js`.
+
+Open questions:
+- Final model choice (team wants a weaker model; Haiku 4.5 for now).
+- Debrief still downloads a JSON file to the participant's computer. Keep it, or drop it now that the server has the data?
+- Pre-existing: `tests/unit/{participantCode,scriptMix,strings,transliteration}` and the e2e backend spec still load the removed `nambike_v2.html` and fail.
+- Any blobs already uploaded publicly must be deleted from the Vercel Blob store by hand.

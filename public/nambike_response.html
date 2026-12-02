@@ -344,6 +344,7 @@ let held = { shown: false, nudgeId: null, escapeShown: false, action: null, atte
 let sheetOpen = false, currentStep = null;
 
 /* ---------------------------------------------------------------- AI reply */
+function participantCode() { let c = ''; try { c = localStorage.getItem('nambike_participant') || ''; } catch (e) {} return c || ctx.sessionId; }
 async function getAIReply(promptText) {
   // Test hooks: ?state=unavailable | blocked
   if (ctx.forceState === 'unavailable') return { status: 'unavailable', text: '' };
@@ -351,7 +352,7 @@ async function getAIReply(promptText) {
   try {
     const r = await fetch('/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ participant: ctx.sessionId, chatId: ctx.chatId, messages: [{ role: 'user', text: promptText }] })
+      body: JSON.stringify({ participant: participantCode(), sessionId: ctx.sessionId, chatId: ctx.chatId, attemptId: ctx.attemptId, messages: [{ role: 'user', text: promptText }] })
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || d.error) return { status: 'error', text: '' };
@@ -687,7 +688,10 @@ function publishExport() {
   const data = buildExport();
   console.log('Nambike response export', data);
   try { localStorage.setItem('nambike_response_export', JSON.stringify(data)); } catch (e) {}
-  // INTEGRATION POINT: POST `data` to /api/submit with kind 'prompt_session' and the participant code.
+  // Sent on every change (flag, next step, held card); analysis keeps the latest row per messageId.
+  try { fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+    body: JSON.stringify({ participant: participantCode(), sessionId: ctx.sessionId, kind: 'response',
+      data: Object.assign({ attemptId: ctx.attemptId, at: new Date().toISOString() }, data) }) }).catch(() => {}); } catch (e) {}
 }
 
 /* ---------------------------------------------------------------- boot */

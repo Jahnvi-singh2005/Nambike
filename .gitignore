@@ -8,3 +8,4 @@ pw_run*.log
 .env*
 
 .key
+exports/

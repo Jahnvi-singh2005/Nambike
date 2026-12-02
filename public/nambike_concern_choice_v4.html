@@ -1034,6 +1034,9 @@ $('d-send').onclick=()=>{
   let sid=null;try{sid=sessionStorage.getItem('nambikeSessionId');}catch(e){}
   if(!sid){sid='S'+Math.random().toString(36).slice(2,7).toUpperCase();try{sessionStorage.setItem('nambikeSessionId',sid);}catch(e){}}
   const attemptId='a-'+Date.now().toString(36);
+  try{let pc='';try{pc=localStorage.getItem('nambike_participant')||''}catch(e){}
+    fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+      body:JSON.stringify({participant:pc||sid,sessionId:sid,kind:'probe',data:Object.assign({attemptId},rec)})}).catch(()=>{});}catch(e){}
   let resumeObj=null;
   try{resumeObj={
       st:B.st,picked:B.picked,key:B.key,who:B.who,what:B.what,lang:B.lang,path:B.path,

@@ -370,6 +370,8 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
     const consent = { consent_given: true, consent_timestamp: at, consent_version: 'v2-2026-11-28', participant: code };
     try { localStorage.setItem('nambike_consent', JSON.stringify(consent)); sessionStorage.setItem('nambikeConsentAt', at); } catch(e){}
     console.log('[nambike] consent', consent);
+    try { fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ participant: code, kind: 'consent', data: consent }) }).catch(function(){}); } catch(e){}
     window.location = 'nambike_about_you_v2.html';
   });
 })();
