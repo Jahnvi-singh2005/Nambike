@@ -181,8 +181,7 @@ const KIRAN='<svg class="kiran" viewBox="0 0 52 52" fill="none" stroke="#2a2a2a"
    ------------------------------------------------------------------ */
 const SECTIONS=[
   {id:'you',name:'About you'},
-  {id:'ai',name:'You and AI'},
-  {id:'start',name:'Before we start'}
+  {id:'ai',name:'You and AI'}
 ];
 const Q=[
   // ---------- About you ----------
@@ -257,14 +256,7 @@ const Q=[
    why:"There's no right answer. We'll ask again at the end.",
    opts:['Not at all','A little','Somewhat','Very']},
 
-  // ---------- Before we start ----------
-  {id:'unfair',sec:'start',type:'single',
-   q:'Have you seen or experienced <em>unfair treatment</em> in Karnataka?',
-   opts:['Never','Rarely','Sometimes','Often','Prefer not to say']},
-  {id:'areas',sec:'start',type:'multi',optional:1,skipIf:a=>!a.unfair||a.unfair==='Never'||a.unfair==='Prefer not to say',
-   q:'Was it about any of these?',why:'Choose any that apply, or skip.',
-   opts:['Caste','Gender','Religion','Language or region','Money or class','Appearance','Disability','Something else','Prefer not to say'],two:1,none:'Prefer not to say'},
-  {id:'feeling',sec:'start',type:'scale',
+  {id:'feeling',sec:'ai',type:'scale',
    q:'How are you <em>feeling</em> right now?',
    why:"We'll ask again at the end, to make sure this didn't weigh on you.",
    opts:['1','2','3','4','5'],ends:['Not good','Very good']}
@@ -293,9 +285,7 @@ function answered(q){
 /* ------------------------------------------------------------------ pages */
 const PAGES=[
   {sec:'you',  title:'About <em>you</em>',      sub:''},
-  {sec:'ai',   title:'You and <em>AI</em>',     sub:"It's fine if you've barely used AI. That helps us too."},
-  {sec:'start',title:'Before we <em>start</em>',sub:'Two last questions.',
-   kiran:"The first one here is personal. \"Prefer not to say\" is a completely fine answer."}
+  {sec:'ai',   title:'You and <em>AI</em>',     sub:"It's fine if you've barely used AI. That helps us too."}
 ];
 let p=0;
 const pageQs=()=>visible().filter(q=>q.sec===PAGES[p].sec);

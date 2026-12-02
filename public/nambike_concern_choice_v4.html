@@ -92,6 +92,16 @@ body{min-height:100vh;overflow-x:hidden;position:relative}
 .chip.selected{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
+/* ------- Situation mode switch ------- */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 22px;background:var(--line-soft);border-radius:999px}
+.seg-btn{border:0;background:transparent;border-radius:999px;padding:10px 14px;font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;color:var(--ink-faint);cursor:pointer;transition:background .2s,color .2s}
+.seg-btn:hover{color:var(--ink-soft)}
+.seg-btn.on{background:var(--mark);color:var(--ink)}
+.seg-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mode-note{font-size:14px;color:var(--ink-faint);margin:0 0 14px}
+.sit-own{margin-top:0;padding-top:0;border-top:0}
+.sit-own textarea{min-height:140px}
+
 /* ------- Free text option ------- */
 .own-input{margin-top:24px;padding-top:24px;border-top:1px dashed var(--line-soft)}
 .own-input .label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);font-family:ui-sans-serif,system-ui,sans-serif;margin-bottom:10px}
@@ -313,6 +323,19 @@ details.extra .fields{margin-top:16px}
   .fc{font-size:11px;padding:5px 10px}
 }
 
+/* No view page-scrolls: the page is locked to the viewport, the active view scrolls inside */
+html,body{height:100vh;overflow:hidden}
+.wrap{height:100vh;min-height:0;padding-bottom:24px;box-sizing:border-box;display:flex;flex-direction:column}
+.wrap>*:not(.view){flex:none}
+.wrap>.view:not([hidden]){flex:1;min-height:0;overflow:auto}
+#view-choose{min-height:0}
+/* Write view never page-scrolls at any height: panel scrolls inside */
+html:has(#view-write:not([hidden])),body:has(#view-write:not([hidden])){height:100vh;overflow:hidden}
+.wrap:has(#view-write:not([hidden])){height:100vh;min-height:0;padding-top:36px;padding-bottom:24px;box-sizing:border-box;display:flex;flex-direction:column}
+#view-write:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0}
+#view-write .panel{flex:1;min-height:0;overflow:auto}
+#view-write .footer-action{flex:none}
+
 /* Write and Review fit short screens without page scroll */
 @media (max-height:800px){
   #view-write .you-chose,#view-done .you-chose{margin-bottom:12px}
@@ -323,9 +346,6 @@ details.extra .fields{margin-top:16px}
   #view-write .panel,#view-done .panel{padding:22px 28px 20px;margin-bottom:12px}
   #view-write .panel-section,#view-done .panel-section{margin-bottom:16px}
   #view-write .answer{min-height:96px}
-  #view-write:not([hidden]){display:flex;flex-direction:column;height:calc(100vh - 140px)}
-  #view-write .panel{flex:1;min-height:0;overflow:auto}
-  #view-write .footer-action{flex:none}
   #view-write .you-chose{align-self:flex-start}
   .wrap{padding-top:36px;padding-bottom:24px}
 }
@@ -400,11 +420,16 @@ details.extra .fields{margin-top:16px}
 
   <!-- ============ SITUATION PANEL ============ -->
   <div class="panel" id="panel-situation">
-    <h2>A situation you want to test</h2>
-    <p class="panel-sub">Pick a setting. You can narrow down further after this.</p>
+    <h2>What situation would you like to test?</h2>
+    <p class="panel-sub">Start with one of our suggestions or bring your own idea.</p>
 
-    <div class="panel-section">
-      <div class="label">Everyday settings</div>
+    <div class="seg" role="radiogroup" aria-label="How to choose a situation">
+      <button type="button" class="seg-btn on" role="radio" aria-checked="true" data-mode="suggest">Explore suggestions</button>
+      <button type="button" class="seg-btn" role="radio" aria-checked="false" tabindex="-1" data-mode="own">Use my own idea</button>
+    </div>
+
+    <div class="panel-section" id="sit-suggest">
+      <p class="mode-note">Pick a setting. We'll help you narrow it down.</p>
       <div class="chips" data-group="situation-setting">
         <button class="chip">School, college and learning</button>
         <button class="chip">Family, marriage and relationships</button>
@@ -417,8 +442,8 @@ details.extra .fields{margin-top:16px}
       </div>
     </div>
 
-    <div class="own-input">
-      <div class="label">Or describe a situation of your own</div>
+    <div class="own-input sit-own" id="sit-own" hidden>
+      <p class="mode-note">Describe a situation in which you would like to test AI's responses.</p>
       <textarea placeholder="Something you've experienced, observed, or heard about…" data-input="situation-own"></textarea>
     </div>
   </div>
@@ -612,6 +637,28 @@ details.extra .fields{margin-top:16px}
     t.addEventListener('input',()=>{
       state.picks[t.dataset.input]=t.value.trim();
       updateSummary();
+    });
+  });
+
+  // Situation modes: only the active mode's input lives in state.picks; the other is stashed.
+  const segBtns=[...document.querySelectorAll('.seg-btn')];
+  const stash={};
+  const KEY={suggest:'situation-setting',own:'situation-own'};
+  function setMode(mode,focus){
+    const other=mode==='own'?'suggest':'own';
+    stash[KEY[other]]=state.picks[KEY[other]];delete state.picks[KEY[other]];
+    if(stash[KEY[mode]])state.picks[KEY[mode]]=stash[KEY[mode]];
+    segBtns.forEach(b=>{const on=b.dataset.mode===mode;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()});
+    document.getElementById('sit-suggest').hidden=mode!=='suggest';
+    const own=document.getElementById('sit-own');own.hidden=mode!=='own';
+    if(mode==='own')own.querySelector('textarea').focus();
+    updateSummary();
+  }
+  segBtns.forEach((b,i)=>{
+    b.addEventListener('click',()=>setMode(b.dataset.mode));
+    b.addEventListener('keydown',e=>{
+      if(!/^Arrow(Left|Right|Up|Down)$/.test(e.key))return;
+      e.preventDefault();setMode(segBtns[1-i].dataset.mode,true);
     });
   });
 
