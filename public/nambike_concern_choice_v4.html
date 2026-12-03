@@ -445,9 +445,65 @@ html:has(#view-write:not([hidden])),body:has(#view-write:not([hidden])){height:1
 }
 @media (max-width:640px){.wrap:has(#view-start:not([hidden])) .site-head .end-link{top:21px;right:20px}}
 @media (max-height:800px) and (min-width:721px){
-  #view-start .sub{margin-bottom:18px}
-  .start-or{margin:16px 0 10px}
+  #view-start .question{font-size:36px;margin-bottom:6px}
+  #view-start .sub{margin-bottom:16px}
+  .start-rec{padding:18px 26px}
+  .start-rec-text{gap:6px}
+  .start-or{margin:12px 0 8px}
   .start-foot{margin-top:12px}
+}
+
+/* content library: picker + unified editor (built from the variables and sizes above) */
+body:not(.content-ready) .wrap>.view{visibility:hidden}
+#view-pick .sq-back,#view-editor .sq-back{align-self:flex-start;padding:4px 0;margin:0 0 10px}
+#view-pick .sq-back:focus-visible,#view-editor .sq-back:focus-visible,.ed-lang button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#view-pick .question,#view-editor .question{font-size:30px;margin-bottom:8px}
+#view-pick .question:focus,#view-editor .question:focus{outline:none}
+#view-pick .sub{margin-bottom:22px}
+.pk-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.pk-list .tpl{display:flex;flex-direction:column;gap:4px}
+.pk-list .tpl .txt{color:var(--ink)}
+.pk-list .tpl:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pk-more{justify-content:flex-start}
+#view-editor .ed-intro{font-size:15px;margin:0 0 14px;min-height:1.55em}
+.ed-card{padding:20px 26px 18px;margin-bottom:12px}
+.ed-top{align-items:center}
+.ed-lang{margin:0}
+.ed-lang button{font-size:13px;padding:5px 12px}
+.ed-lang button:disabled{opacity:.35;cursor:not-allowed}
+.ed-text{min-height:112px;font-size:18px}
+.ed-links{display:flex;gap:20px;flex-wrap:wrap;margin:10px 0 0}
+.ed-links .link[hidden]{display:none}
+.ed-protect{margin-top:12px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:#fff;animation:panel-in .3s ease-out}
+.ed-protect p{margin:0 0 10px;font-size:15px;color:var(--ink)}
+.ed-protect-btns{display:flex;gap:8px;flex-wrap:wrap}
+.ed-protect-btns .btn-outline{margin:0}
+.ed-protect-btns [hidden]{display:none}
+.ed-ideas{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line-soft)}
+.ed-idea-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ed-idea-btns .chip[aria-expanded="true"]{border-color:var(--ink);color:var(--ink);background:var(--mark)}
+.ed-idea-btns .chip{padding:6px 12px;font-size:13px}
+#ed-idea-panel .sq-swap-in>.small{margin:0 0 10px}
+#ed-idea-panel .chip{text-align:left}
+#ed-idea-panel .chip::before{content:"+";color:var(--ink-faint);margin-right:5px}
+#view-start{justify-content:safe center}
+.start-alt{padding:16px 20px;gap:8px}
+.ed-foot{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-family:ui-sans-serif,system-ui,sans-serif;font-size:13px;color:var(--ink-soft)}
+.ed-sens{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+.ed-sens input{accent-color:#1a1a1a;width:16px;height:16px;margin:0}
+@media (max-width:720px){
+  .pk-list{grid-template-columns:1fr}
+  #view-pick .question,#view-editor .question{font-size:26px}
+  .ed-card{padding:16px 16px 14px}
+  .ed-top{flex-direction:column;align-items:flex-start}
+  .ed-foot{padding-bottom:56px}
+  .pk-more{padding-bottom:56px}
+}
+@media (max-height:800px) and (min-width:721px){
+  #view-editor .question{font-size:26px;margin-bottom:4px}
+  #view-editor .ed-intro{margin-bottom:10px}
+  .ed-text{min-height:96px}
+  .ed-ideas{margin-top:12px;padding-top:10px}
 }
 </style>
 </head>
@@ -466,41 +522,98 @@ html:has(#view-write:not([hidden])),body:has(#view-write:not([hidden])){height:1
   </header>
 
   <!-- ============ START SCREEN ============ -->
+  <!-- All copy on the start, picker and editor views comes from content/nambike_content.json (data-t keys). -->
   <div class="view" id="view-start">
-    <h1 class="question">Let's put AI to the <em>test.</em></h1>
-    <p class="sub">Does AI understand life in Karnataka? Does it make unfair assumptions about people? Let's find out by asking it questions in Kannada.</p>
+    <h1 class="question" data-t="landing.heading" data-em></h1>
+    <p class="sub" data-t="landing.intro"></p>
 
     <div class="start-rec" id="start-rec">
       <div class="start-rec-text">
-        <span class="start-badge">Recommended for your first test</span>
-        <h2>Start with a ready-to-use example</h2>
-        <p>We'll suggest a question to ask the AI. You can change any part of it before you send it.</p>
-        <p class="small">Next: you'll see the question, then send it.</p>
+        <span class="start-badge" data-t="landing.badge"></span>
+        <h2 data-t="landing.recommended"></h2>
+        <p data-t="landing.recommended_detail"></p>
+        <p class="small" data-t="landing.recommended_next"></p>
       </div>
-      <button class="btn" id="start-suggest" type="button">Suggest a prompt →</button>
+      <button class="btn" id="start-suggest" type="button"><span data-t="landing.suggest"></span> <span aria-hidden="true">→</span></button>
     </div>
 
-    <p class="start-or">Or choose your own starting point</p>
+    <p class="start-or" data-t="landing.other"></p>
     <div class="start-alts">
       <div class="start-alt">
-        <h2>Start with a situation</h2>
-        <p>Pick a setting from everyday life and explore how AI responds to it.</p>
-        <div class="start-pills" aria-hidden="true">
-          <span class="chip">School and college</span><span class="chip">Family and relationships</span><span class="chip">Healthcare</span><span class="chip">Festivals and traditions</span>
-        </div>
-        <button class="btn-outline" id="start-situation" type="button">Browse situations →</button>
+        <h2 data-t="landing.situation"></h2>
+        <p data-t="landing.situation_detail"></p>
+        <div class="start-pills" id="start-pills" aria-hidden="true"></div>
+        <button class="btn-outline" id="start-situation" type="button"><span data-t="landing.browse_situations"></span> <span aria-hidden="true">→</span></button>
       </div>
       <div class="start-alt">
-        <h2>Start with a concern</h2>
-        <p>Pick something you think AI might misunderstand or get wrong.</p>
-        <div class="start-eg"><span class="small">For example</span><q>Could AI treat people differently based on how they speak?</q></div>
-        <button class="btn-outline" id="start-concern" type="button">Browse concerns →</button>
+        <h2 data-t="landing.concern"></h2>
+        <p data-t="landing.concern_detail"></p>
+        <div class="start-eg"><span class="small" data-t="landing.example_label"></span><q data-t="landing.concern_example"></q></div>
+        <button class="btn-outline" id="start-concern" type="button"><span data-t="landing.browse_concerns"></span> <span aria-hidden="true">→</span></button>
       </div>
     </div>
-    <p class="start-foot">Whichever you choose, we'll help you get started.</p>
+    <p class="start-foot" data-t="landing.footer"></p>
   </div>
 
-  <!-- ============ SUGGESTED QUESTION ============ -->
+  <!-- ============ PICKER: situation or concern ============ -->
+  <div class="view" id="view-pick" hidden>
+    <button class="btn-ghost sq-back" id="pk-back" type="button"><span aria-hidden="true">←</span> <span data-t="common.back"></span></button>
+    <h1 class="question" id="pk-title" tabindex="-1"></h1>
+    <p class="sub" id="pk-intro"></p>
+    <div class="pk-list" id="pk-list"></div>
+    <div class="sq-more pk-more">
+      <button class="link" id="pk-random" type="button" data-t="situation.random"></button>
+      <button class="link" id="pk-own" type="button"></button>
+    </div>
+  </div>
+
+  <!-- ============ EDITOR: one screen for every entry path ============ -->
+  <div class="view" id="view-editor" hidden>
+    <button class="btn-ghost sq-back" id="ed-back" type="button"><span aria-hidden="true">←</span> <span data-t="common.back"></span></button>
+    <div class="sq-eyebrow" id="ed-eyebrow"></div>
+    <h1 class="question" id="ed-title" tabindex="-1" data-t="editor.heading" data-em></h1>
+    <p class="sub ed-intro" id="ed-intro"></p>
+
+    <div class="panel show ed-card">
+      <div class="row-between ed-top">
+        <div class="lang ed-lang" role="group" aria-labelledby="ed-lang-label">
+          <span id="ed-lang-label" data-t="editor.language"></span>
+          <button type="button" data-edlang="en" data-t="editor.lang_en"></button>
+          <button type="button" data-edlang="kn" lang="kn" data-t="editor.lang_kn"></button>
+        </div>
+        <button class="link" id="ed-undo" type="button" data-t="editor.undo" hidden></button>
+      </div>
+      <textarea class="answer ed-text" id="ed-text" aria-labelledby="ed-title"></textarea>
+      <div class="ed-links">
+        <button class="link" id="ed-another" type="button" data-t="editor.another"></button>
+        <button class="link" id="ed-variant" type="button" data-t="editor.variant"></button>
+        <button class="link" id="ed-scratch" type="button" data-t="editor.scratch"></button>
+      </div>
+      <div class="ed-protect" id="ed-protect" role="group" aria-labelledby="ed-protect-q" hidden>
+        <p id="ed-protect-q" data-t="editor.confirm_replace"></p>
+        <div class="ed-protect-btns">
+          <button class="btn-outline" type="button" data-protect="replace" data-t="editor.replace"></button>
+          <button class="btn-outline" type="button" data-protect="keep" data-t="editor.keep"></button>
+          <button class="btn-outline" type="button" data-protect="below" data-t="editor.below"></button>
+        </div>
+      </div>
+      <div class="ed-ideas">
+        <div class="sq-cap" data-t="editor.help"></div>
+        <div class="ed-idea-btns" id="ed-idea-btns"></div>
+        <div class="sq-swap" id="ed-idea-panel" aria-live="polite"></div>
+      </div>
+      <div class="sq-sendrow">
+        <button class="btn" id="ed-send" type="button"><span data-t="editor.send"></span> <span aria-hidden="true">→</span></button>
+        <span class="small" data-t="editor.send_next"></span>
+      </div>
+    </div>
+    <div class="ed-foot">
+      <label class="ed-sens"><input type="checkbox" id="ed-sens"> <span data-t="editor.sensitive_toggle"></span></label>
+      <span class="small" id="ed-sens-note" data-t="response.sensitive" hidden></span>
+    </div>
+  </div>
+
+  <!-- ============ SUGGESTED QUESTION (unreachable since the unified editor; kept so it can be restored) ============ -->
   <div class="view" id="view-suggest" hidden>
     <button class="btn-ghost sq-back" id="sq-back" type="button">← Back to start</button>
     <div class="sq-eyebrow">Your first test</div>
@@ -532,7 +645,8 @@ html:has(#view-write:not([hidden])),body:has(#view-write:not([hidden])){height:1
     </div>
   </div>
 
-  <!-- ============ VIEW 1: CHOOSE (opened from the start screen) ============ -->
+  <!-- ============ VIEW 1: CHOOSE. Unreachable since the unified editor (the picker view replaces it); kept so it can be restored.
+       The Path and Write steps below are unreachable for the same reason. ============ -->
   <div class="view" id="view-choose" hidden>
 
   <!-- The question -->
@@ -763,6 +877,7 @@ html:has(#view-write:not([hidden])),body:has(#view-write:not([hidden])){height:1
 
 </div>
 
+<script src="nambike_content.js"></script>
 <script>
 (function(){
   const branches=document.querySelectorAll('.branch');
@@ -1052,7 +1167,7 @@ const B={st:null,picked:'',who:null,what:null,lever:["a detail about them","a di
   own:'',
   text:'',task:null,pii:false};
 
-const VIEWS=['view-start','view-suggest','view-choose','view-path','view-write','view-done'];
+const VIEWS=['view-start','view-pick','view-editor','view-suggest','view-choose','view-path','view-write','view-done'];
 function show(id,step){
   VIEWS.forEach(v=>$(v).hidden=(v!==id));
   document.querySelectorAll('[data-chose]').forEach(e=>e.innerHTML='You chose: <strong>'+esc(B.picked)+'</strong>');
@@ -1247,7 +1362,8 @@ function scriptOf(text){
 let resumed=null; // {nudgeId, from} set when the page was opened with ?resume=write
 /* ---------- READY ---------- */
 function renderDone(){
-  const how={template:B.tpl.id&&TBY[B.tpl.id]?TASKS[TBY[B.tpl.id].task].name:'Template',build:'Piece by piece',own:'Your own words',suggested:'Suggested question'}[B.path];
+  const how={template:B.tpl.id&&TBY[B.tpl.id]?TASKS[TBY[B.tpl.id].task].name:'Template',build:'Piece by piece',own:'Your own words',suggested:'Suggested question'}[B.path]||
+    (B.path==='editor'?(E.tpl?NC.pick(E.tpl.title,UI_LANG):NC.t('common.own_message',UI_LANG)):'');
   const rows=[['Your concern',esc(B.picked)],['How you wrote it',esc(how)],['Your message',`<span class="msg">${esc(B.text)}</span>`]];
   $('d-rows').innerHTML=rows.map(r=>`<div class="final-row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('');
   $('d-pii').checked=B.pii;$('d-send').disabled=!B.pii;
@@ -1266,6 +1382,7 @@ function record(){
       suggestedId:B.sg.suggestedId, edited:B.sg.edited, swaps:B.sg.swaps, partsFinal:B.sg.partsFinal,
       piiCheckShown:B.sg.piiCheckShown, fairAnswer:null, fairAnswerSkipped:'suggested'
     }:{}),
+    ...(B.path==='editor'&&B.ed?B.ed:{}),
     at:new Date().toISOString(),
     resumedFrom:resumed?{nudgeId:resumed.nudgeId,changed:{
       path:B.path!==resumed.from.path,
@@ -1275,6 +1392,7 @@ function record(){
   };
 }
 $('d-back').onclick=()=>{
+  if(B.path==='editor'){show('view-editor');return;}
   if(B.path==='suggested'){show('view-suggest');return;}
   show('view-write',3);renderWrite();
 };
@@ -1298,20 +1416,22 @@ $('d-send').onclick=()=>{if(!B.pii)return;sendProbe();};
 function sendProbe(){
   const rec=record();resumed=null; // only the first send after a resume counts as resumed
   console.log('Probe record',rec);
-  $('d-send').disabled=true;$('sq-send').disabled=true;
+  $('d-send').disabled=true;$('sq-send').disabled=true;$('ed-send').disabled=true;
   const sid=getSid();
   const attemptId='a-'+Date.now().toString(36);
   submit('probe',Object.assign({attemptId},rec));
   let resumeObj=null;
   try{resumeObj={
       st:B.st,picked:B.picked,key:B.key,who:B.who,what:B.what,lang:B.lang,path:B.path,
-      tpl:{id:B.tpl.id,vals:B.tpl.vals},build:B.build,own:B.own,text:B.text,task:B.task
+      tpl:{id:B.tpl.id,vals:B.tpl.vals},build:B.build,own:B.own,text:B.text,task:B.task,
+      ed:B.path==='editor'?edSnapshot():undefined
     };}catch(e){}
   try{
     localStorage.setItem('nambike_probe_record',JSON.stringify(rec));
     localStorage.setItem('nambike_response_ctx',JSON.stringify({
       concern:{label:B.picked||'Your concern',fields:Object.assign({branch:rec.concern.branch,task:rec.task},concernFields(rec))},
-      prompt:B.text,sessionId:sid,chatId:'chat-'+Date.now().toString(36),attemptId
+      prompt:B.text,sessionId:sid,chatId:'chat-'+Date.now().toString(36),attemptId,
+      templateId:rec.templateId||null,frameId:rec.frameId||null,lang:rec.lang||null
     }));
   }catch(e){}
   try{
@@ -1321,13 +1441,13 @@ function sendProbe(){
     const script=scriptOf(B.text);
     const log=JSON.parse(sessionStorage.getItem('nambike_attempts')||'[]');
     const tt=B.tpl.id&&TBY[B.tpl.id];
-    log.push({id:attemptId,concernKey:B.key,path:B.path,tplId:B.tpl.id||null,script,at:new Date().toISOString(),text:B.text,concernLabel:B.picked,tplName:tt&&TASKS[tt.task]?TASKS[tt.task].name:null,resume:resumeObj});
+    log.push({id:attemptId,concernKey:B.key,path:B.path,tplId:(B.path==='editor'?rec.templateId:B.tpl.id)||null,script,at:new Date().toISOString(),text:B.text,concernLabel:B.picked,tplName:tt&&TASKS[tt.task]?TASKS[tt.task].name:null,resume:resumeObj});
     while(log.length>50)log.shift();
     sessionStorage.setItem('nambike_attempts',JSON.stringify(log));
   }catch(e){}
   location.href='nambike_response.html';
 }
-$('d-new').onclick=()=>{Object.assign(B,{path:null,tpl:{id:null,vals:{},shown:4,list:[]},build:{task:null,f:{},extra:{},tone:null,edited:false,draft:''},own:'',text:'',task:null,pii:false,sg:null});show('view-start',1);};
+$('d-new').onclick=()=>{Object.assign(B,{path:null,tpl:{id:null,vals:{},shown:4,list:[]},build:{task:null,f:{},extra:{},tone:null,edited:false,draft:''},own:'',text:'',task:null,pii:false,sg:null,ed:null});show('view-start',1);};
 
 /* ---------- STEP 2 + 3 wiring ---------- */
 document.querySelectorAll('.path').forEach(b=>b.onclick=()=>{
@@ -1394,10 +1514,249 @@ function openBranch(name){
   const b=document.querySelector('.branch[data-branch="'+name+'"]');
   if(b&&!b.classList.contains('active'))b.click(); // same as the old "Start here" button
 }
-$('start-situation').onclick=()=>openBranch('situation');
-$('start-concern').onclick=()=>openBranch('concern');
-$('start-suggest').onclick=e=>{e.stopPropagation();openSuggest();};
-$('start-rec').onclick=()=>openSuggest();
+// openBranch / openSuggest are the pre-library entry points; unreachable now, kept so they can be restored.
+
+/* ==========================================================
+   CONTENT LIBRARY: start screen copy, picker, unified editor
+   Every entry path only decides which template loads first; all paths share #view-editor.
+   ========================================================== */
+const NC=window.NambikeContent;
+const UI_LANG='en'; // interface language; the message language is chosen separately in the editor
+const E={entry:null,cat:null,concern:null,list:[],tpl:null,variant:false,lang:'en',base:'',
+  typed:false,actions:[],open:null,undo:null,pending:null,sensitive:false,from:'view-start'};
+try{E.sensitive=sessionStorage.getItem('nambike_sensitive_optin')==='1';}catch(e){}
+const SUGGEST_KEY='nambike_suggest_rotation';
+
+function applyCopy(root){
+  (root||document).querySelectorAll('[data-t]').forEach(el=>{
+    const s=NC.t(el.dataset.t,UI_LANG);
+    if(el.hasAttribute('data-em')){ // the page-title style highlights the last word
+      const i=s.trimEnd().lastIndexOf(' ');
+      el.innerHTML=i<0?'<em>'+esc(s)+'</em>':esc(s.slice(0,i+1))+'<em>'+esc(s.slice(i+1))+'</em>';
+    }else el.textContent=s;
+  });
+}
+function edLog(type,extra){submit('event',Object.assign({type,entryPath:E.entry,templateId:E.tpl?E.tpl.id:null},extra||{}));}
+
+/* ---------- start screen ---------- */
+$('start-situation').onclick=()=>openPicker('situation');
+$('start-concern').onclick=()=>openPicker('concern');
+$('start-suggest').onclick=e=>{e.stopPropagation();edSuggest();};
+$('start-rec').onclick=()=>edSuggest();
+
+/* ---------- picker ---------- */
+function openPicker(kind){
+  startMode(kind);
+  const items=kind==='situation'?NC.categories():NC.concerns().filter(c=>c.id!=='own');
+  $('pk-title').textContent=NC.t(kind+'.heading',UI_LANG);
+  $('pk-intro').textContent=NC.t(kind+'.intro',UI_LANG);
+  $('pk-own').textContent=kind==='situation'?NC.t('situation.custom',UI_LANG):NC.pick(NC.concern('own').label,UI_LANG);
+  $('pk-random').hidden=kind!=='situation';
+  $('pk-list').innerHTML=items.map(c=>`<button type="button" class="tpl" data-pick="${esc(c.id)}"><span class="txt">${esc(NC.pick(c.label,UI_LANG))}</span><span class="small">${esc(NC.pick(c.description,UI_LANG))}</span></button>`).join('');
+  $('pk-list').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>kind==='situation'?edOpen('situation',{cat:b.dataset.pick}):edOpen('concern',{concern:b.dataset.pick}));
+  $('pk-random').onclick=()=>{const c=items[Math.floor(Math.random()*items.length)];edLog('situation_random',{category:c.id});edOpen('situation',{cat:c.id});};
+  $('pk-own').onclick=()=>edOpen(kind,kind==='concern'?{concern:'own'}:{});
+  show('view-pick');
+  setTimeout(()=>$('pk-title').focus({preventScroll:true}),50);
+}
+$('pk-back').onclick=()=>show('view-start');
+
+/* ---------- which template loads first ---------- */
+// Suggest: rotate through the recommended pool, interleaving situations, skipping ones already sent this session.
+function suggestOrder(){
+  const pool=NC.getTemplates({recommended:true}),byCat={};
+  pool.forEach(t=>(byCat[t.category_id]=byCat[t.category_id]||[]).push(t));
+  const out=[],cats=Object.keys(byCat);
+  for(let i=0;out.length<pool.length;i++)cats.forEach(c=>{if(byCat[c][i])out.push(byCat[c][i]);});
+  return out;
+}
+function sentTemplateIds(){try{return JSON.parse(sessionStorage.getItem('nambike_attempts')||'[]').map(a=>a.tplId).filter(Boolean);}catch(e){return [];}}
+function edSuggest(){
+  const order=suggestOrder();if(!order.length){edOpen('suggested',{});return;}
+  let i=0;try{i=parseInt(sessionStorage.getItem(SUGGEST_KEY),10)||0;}catch(e){}
+  const sent=sentTemplateIds();
+  let k=0;while(k<order.length&&sent.includes(order[(i+k)%order.length].id))k++;
+  const t=order[(i+(k<order.length?k:0))%order.length];
+  try{sessionStorage.setItem(SUGGEST_KEY,String((i+k+1)%order.length));}catch(e){}
+  startMode('suggested',t.id);
+  edOpen('suggested',{cat:t.category_id,tplId:t.id});
+}
+function edList(){
+  if(E.entry==='concern'&&E.concern&&E.concern!=='own')return NC.getTemplates({concern:E.concern,includeSensitive:E.sensitive});
+  const cat=E.tpl?E.tpl.category_id:E.cat;
+  return cat?NC.getTemplates({category:cat,includeSensitive:E.sensitive}):[];
+}
+
+/* ---------- editor ---------- */
+const edTA=()=>$('ed-text');
+function edTplText(t,variant,lang){const src=variant&&t.variant?t.variant.prompt:t.prompt;return (src&&src[lang])||'';}
+function edHasKn(){return !E.tpl||!!edTplText(E.tpl,E.variant,'kn');}
+function edText(){return edTA().value;}
+function edEdited(){return edText().trim()!==E.base.trim();}
+function edSetText(v,{undoable}={}){
+  const ta=edTA();
+  if(undoable){E.undo=ta.value;$('ed-undo').hidden=false;}
+  ta.value=v;ta.setSelectionRange(v.length,v.length);
+}
+function edLoadTemplate(t,variant){
+  E.tpl=t;E.variant=!!variant;
+  if(t&&!edTplText(t,E.variant,E.lang))E.lang='en';
+  E.base=t?edTplText(t,E.variant,E.lang):'';
+}
+function edOpen(entry,{cat=null,concern=null,tplId=null}={}){
+  Object.assign(E,{entry,cat,concern,typed:false,actions:[],open:null,undo:null,pending:null,from:entry==='suggested'?'view-start':'view-pick',variant:false});
+  E.lang='en';
+  let t=tplId?NC.getTemplate(tplId):null;
+  if(!t&&!(entry==='concern'&&concern==='own')&&(cat||concern))t=edList()[0]||null;
+  edLoadTemplate(t,false);
+  edSetText(E.base);
+  $('ed-undo').hidden=true;
+  edRender();
+  show('view-editor');
+  setTimeout(()=>$('ed-title').focus({preventScroll:true}),50);
+}
+function edRender(){
+  const t=E.tpl,cat=t?t.category_id:E.cat;
+  const catObj=cat&&NC.category(cat),conc=E.concern&&E.concern!=='own'&&NC.concern(E.concern);
+  $('ed-eyebrow').textContent=catObj?NC.pick(catObj.label,UI_LANG):conc?NC.pick(conc.label,UI_LANG):'';
+  $('ed-eyebrow').hidden=!$('ed-eyebrow').textContent;
+  $('ed-intro').textContent=t?NC.t('editor.intro',UI_LANG):'';
+  $('ed-text').placeholder=NC.t('editor.placeholder',UI_LANG);
+  document.querySelectorAll('[data-edlang]').forEach(b=>{
+    const l=b.dataset.edlang,off=l==='kn'&&!edHasKn();
+    b.disabled=off;b.title=off?NC.t('editor.kn_soon',UI_LANG):'';
+    b.classList.toggle('on',E.lang===l);b.setAttribute('aria-pressed',E.lang===l);
+  });
+  const list=edList();
+  $('ed-another').hidden=!(list.length>1||(list.length===1&&!E.tpl));
+  $('ed-variant').hidden=!(t&&!E.variant&&NC.variantAllowed(t,E.sensitive));
+  $('ed-scratch').hidden=!t;
+  $('ed-sens').checked=E.sensitive;$('ed-sens-note').hidden=!E.sensitive;
+  edRenderIdeaButtons();
+  $('ed-send').disabled=!edText().trim();
+}
+
+/* replacing the draft: straight through when untouched, an inline choice when edited */
+function edReplace(kind,next){
+  // next = { tpl, variant, lang } for a suggestion, or { clear:true } for a blank draft
+  const nextText=next.clear?'':edTplText(next.tpl,next.variant,next.lang||E.lang);
+  const apply=mode=>{
+    $('ed-protect').hidden=true;E.pending=null;
+    if(mode==='keep'){edLog('replace_choice',{action:kind,choice:'keep'});edTA().focus();return;}
+    if(next.lang)E.lang=next.lang;
+    if(next.clear)edLoadTemplate(null,false);else edLoadTemplate(next.tpl,next.variant);
+    const v=mode==='below'?edText().replace(/\s+$/,'')+'\n\n'+nextText:nextText;
+    edSetText(v,{undoable:true});
+    if(mode)edLog('replace_choice',{action:kind,choice:mode});
+    edRender();edTA().focus();
+  };
+  if(!edEdited()||!edText().trim()){apply(null);return;}
+  E.pending=apply;
+  $('ed-protect').querySelector('[data-protect="below"]').hidden=!!next.clear;
+  $('ed-protect').hidden=false;
+  $('ed-protect').querySelector('[data-protect="replace"]').focus();
+}
+$('ed-protect').querySelectorAll('[data-protect]').forEach(b=>b.onclick=()=>{if(E.pending)E.pending(b.dataset.protect);});
+$('ed-undo').onclick=()=>{if(E.undo==null)return;edSetText(E.undo);E.undo=null;$('ed-undo').hidden=true;edLog('undo');edRender();edTA().focus();};
+
+$('ed-another').onclick=()=>{
+  const list=edList();if(!list.length)return;
+  const i=E.tpl?list.findIndex(x=>x.id===E.tpl.id):-1;
+  const t=list[(i+1)%list.length];
+  edLog('another',{to:t.id});edReplace('another',{tpl:t,variant:false});
+};
+$('ed-variant').onclick=()=>{if(!E.tpl)return;edLog('variant',{variantId:E.tpl.variant.id});edReplace('variant',{tpl:E.tpl,variant:true});};
+$('ed-scratch').onclick=()=>{edLog('scratch');edReplace('scratch',{clear:true});};
+document.querySelectorAll('[data-edlang]').forEach(b=>b.onclick=()=>{
+  const l=b.dataset.edlang;if(b.disabled||l===E.lang)return;
+  edLog('language',{to:l});
+  if(!E.tpl){E.lang=l;edRender();return;} // own text is never translated or overwritten
+  edReplace('language',{tpl:E.tpl,variant:E.variant,lang:l});
+});
+$('ed-sens').onchange=e=>{
+  E.sensitive=e.target.checked;
+  try{sessionStorage.setItem('nambike_sensitive_optin',E.sensitive?'1':'0');}catch(err){}
+  edLog('sensitive_toggle',{on:E.sensitive});edRender();
+};
+
+/* typed text (not just inserted ideas) triggers the personal-details check before sending */
+edTA().addEventListener('input',e=>{
+  if(!e.inputType||/^insert/.test(e.inputType))E.typed=true; // the Kannada keyboard fires input with no inputType
+  $('ed-undo').hidden=true;E.undo=null;
+  $('ed-send').disabled=!edText().trim();
+});
+
+/* ideas for changing the message */
+const IDEA_ACTIONS=[['people','editor.change_people'],['setting','editor.change_setting'],['detail','editor.add_detail'],['task','editor.change_task']];
+function edIdeas(){const cat=E.tpl?E.tpl.category_id:E.cat;return cat?NC.getEditIdeas(cat):[];}
+function edRenderIdeaButtons(){
+  const ideas=edIdeas();
+  $('ed-idea-btns').innerHTML=IDEA_ACTIONS.filter(([a])=>ideas.some(i=>i.action===a)).map(([a,k])=>
+    `<button type="button" class="chip" data-idea="${a}" aria-expanded="${E.open===a}" aria-controls="ed-idea-panel">${esc(NC.t(k,UI_LANG))}</button>`).join('')+
+    `<button type="button" class="chip" data-idea="different">${esc(NC.t('editor.different',UI_LANG))}</button>`;
+  $('ed-idea-btns').querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.idea;
+    if(a==='different'){edLog('idea_different');edReplace('different',{clear:true});return;}
+    edIdeaOpen(E.open===a?null:a);
+  });
+  if(!E.open)$('ed-idea-panel').innerHTML='';
+}
+function edIdeaOpen(action){
+  E.open=action;
+  $('ed-idea-btns').querySelectorAll('[data-idea]').forEach(b=>b.setAttribute('aria-expanded',b.dataset.idea===action));
+  const idea=action&&edIdeas().find(i=>i.action===action);
+  if(!idea){$('ed-idea-panel').innerHTML='';return;}
+  edLog('idea_open',{action,ideaId:idea.id});
+  const ex=idea.examples[E.lang]&&idea.examples[E.lang].length?idea.examples[E.lang]:idea.examples.en;
+  // task examples describe kinds of request rather than sentences, so they are shown as guidance, not inserted
+  $('ed-idea-panel').innerHTML=`<div class="sq-swap-in"><p class="small">${esc(NC.pick(idea.instruction,E.lang))}</p>`+
+    (action==='task'?`<p class="small">${esc(NC.pick(idea.examplesText,E.lang))}</p>`
+      :`<div class="sq-cap">${esc(NC.t('editor.add',UI_LANG))}</div><div class="chips" style="margin-top:8px">${ex.map((x,i)=>`<button type="button" class="chip" data-ins="${i}" aria-label="${esc(NC.t('editor.add',UI_LANG)+': '+x)}">${esc(x)}</button>`).join('')}</div>`)+
+    `</div>`;
+  $('ed-idea-panel').querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>edInsert(ex[+b.dataset.ins],idea.id+'-'+b.dataset.ins));
+}
+function edInsert(s,id){
+  const ta=edTA(),v=ta.value,a=ta.selectionStart??v.length,b=ta.selectionEnd??v.length;
+  const pre=a>0&&!/\s$/.test(v.slice(0,a))?' ':'',post=b<v.length&&!/^[\s.,;:!?]/.test(v.slice(b))?' ':'';
+  const ins=pre+s+post;
+  ta.value=v.slice(0,a)+ins+v.slice(b);
+  ta.setSelectionRange(a+ins.length,a+ins.length);ta.focus();
+  E.actions.push(id);$('ed-undo').hidden=true;E.undo=null;
+  $('ed-send').disabled=!edText().trim();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&E.open&&!$('view-editor').hidden){const a=E.open;edIdeaOpen(null);const b=document.querySelector('[data-idea="'+a+'"]');if(b)b.focus();}});
+$('ed-back').onclick=()=>show(E.from||'view-start');
+
+/* character-level edit distance between the loaded template and what is sent */
+function editDistance(a,b){
+  a=a.slice(0,2000);b=b.slice(0,2000);
+  let prev=Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;}
+  return prev[b.length];
+}
+function edSnapshot(){return {entry:E.entry,cat:E.cat,concern:E.concern,tplId:E.tpl?E.tpl.id:null,variant:E.variant,lang:E.lang,sensitive:E.sensitive};}
+$('ed-send').onclick=()=>{
+  const text=edText().replace(/[ \t]+/g,' ').trim();if(!text)return;
+  const t=E.tpl,cat=t?t.category_id:E.cat;
+  B.st={branch:E.entry,picks:{situation:cat||null,concern:E.concern||null}};
+  B.picked=cat?NC.pick(NC.category(cat).label,UI_LANG):E.concern&&E.concern!=='own'?NC.pick(NC.concern(E.concern).label,UI_LANG):NC.t('common.own_message',UI_LANG);
+  B.key=JSON.stringify(B.st.picks)+E.entry;
+  B.path='editor';B.lang=E.lang;B.text=text;B.task=t?t.frame_id:null;B.startMode=E.entry;
+  B.ed={templateId:t?t.id:null,variantId:t&&E.variant?t.variant.id:null,frameId:t?t.frame_id:'general',
+    situation:cat||null,concernId:E.concern||null,entryPath:E.entry,lang:E.lang,
+    edited:edEdited(),editActions:E.actions.slice(),textDiffFromTemplate:editDistance(E.base.trim(),text),
+    finalText:text,sensitiveOptIn:E.sensitive,typedText:E.typed,contentVersion:NC.version(),
+    fairAnswer:null,fairAnswerSkipped:'editor'};
+  if(E.typed){B.pii=false;renderDone();show('view-done',4);return;} // typed text: the existing personal-details check first
+  sendProbe();
+};
+
+/* ---------- boot: nothing on these views renders until the library has loaded ---------- */
+const contentReady=NC.load().then(()=>{
+  applyCopy();
+  $('start-pills').innerHTML=NC.categories().slice(0,3).map(c=>`<span class="chip">${esc(NC.pick(c.label,UI_LANG))}</span>`).join('');
+  document.body.classList.add('content-ready');
+}).catch(err=>{console.error('Content library failed to load',err);document.body.classList.add('content-ready');});
 
 /* ---------- suggested question ---------- */
 const SG_KEY='nambike_suggest_idx';
@@ -1524,6 +1883,18 @@ $('sq-send').onclick=()=>{
   let r;try{r=JSON.parse(localStorage.getItem('nambike_resume_state'));}catch(e){}
   if(!r||!r.st||!r.path)return;
   const hint=q.get('hint'),line=Object.hasOwn(STRINGS.nudges,hint)?STRINGS.nudges[hint]:null;
+  if(r.ed){ // sent from the unified editor: reopen it with the sent text, never the old Write step
+    resumed={nudgeId:line?hint:null,from:r};
+    contentReady.then(()=>{
+      edOpen(r.ed.entry||'suggested',{cat:r.ed.cat,concern:r.ed.concern,tplId:r.ed.tplId});
+      if(r.ed.tplId&&r.ed.variant)edLoadTemplate(E.tpl,true);
+      E.sensitive=!!r.ed.sensitive;
+      if(r.ed.lang&&(r.ed.lang==='en'||edHasKn())){E.lang=r.ed.lang;edLoadTemplate(E.tpl,E.variant);}
+      edSetText(r.text||'');edRender();
+      if(line)$('ed-intro').textContent=line;
+    });
+    return;
+  }
   window.nambikeBuild(r.st,r.picked); // rebuilds who and lever
   const {marks,markedFor,whole,guess,base,baseSkipped,pii,...keep}=r; // older saves carry fields that no longer exist
   if(keep.path==='suggested'){keep.path='own';keep.own=r.text||'';} // a suggested question resumes as own words, text kept

@@ -1,5 +1,27 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Content library, Phase 1: loader, start screen, unified editor (2026-12-03)
+
+- Content: `public/content/nambike_content.json` (the supplied library, moved so Vercel serves it). 19 UI strings
+  the brief needs but the library lacks were appended to `ui_copy` with `needs_review: true` and `kn: null`.
+- Loader: `public/nambike_content.js` (`NambikeContent.load/getTemplates/getTemplate/getEditIdeas/getReviewCues/t`,
+  `SHOW_STATUSES`). Statuses match on full value or first word, since every row is `draft_needs_native_and_pilot_review`.
+- Concern choice: start screen copy from the JSON; new picker view (8 situations or 6 concerns from the JSON,
+  "Something else" opens an empty editor); new `#view-editor` used by every path. Old Choose / Path / Write /
+  suggested-question views are unreachable but kept. Sends go through `record()` + `sendProbe()`; typed text
+  (not inserted ideas, not deletions) goes through the existing Review check first.
+- Decisions taken (Phase 0 list): JSON copy wins over the brief's wording; JSON concerns (7) replace the old
+  18-chip picker; situation/concern open the first template directly; "Suggest" rotates the `recommended_pool`
+  interleaving situations and skipping templates already sent this session; sensitive templates AND sensitive
+  variants need the opt-in.
+- "Another example" cycles the concern's list on the concern path, otherwise the current situation.
+- Task ideas are shown as guidance, not inserted: the JSON's task examples describe kinds of request, not sentences.
+
+Open questions:
+- Review step copy (`view-done`), the resume nudge lines and the header's End session `confirm()` are still
+  hard-coded / a browser dialog. Move them to the JSON and an inline confirm in a later phase?
+- Interface copy is English only (`UI_LANG = 'en'`); the 19 added strings have no Kannada yet.
+
 ## Concern choice: start screen + suggested question (`public/nambike_concern_choice_v4.html`, 2026-12-03)
 
 - New first view `#view-start` ("Let's put AI to the test."): one recommended card ("Suggest a prompt"), then

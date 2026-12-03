@@ -3131,6 +3131,215 @@
       },
       "display_when": "Request failed",
       "behavior": "Retry same request; distinguish failure from model refusal"
+    },
+    {
+      "state": "landing",
+      "key": "badge",
+      "text": {
+        "en": "Recommended for your first test",
+        "kn": null
+      },
+      "display_when": "Recommended card",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "landing",
+      "key": "recommended_next",
+      "text": {
+        "en": "Next: you'll see the question, then send it.",
+        "kn": null
+      },
+      "display_when": "Recommended card",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "landing",
+      "key": "browse_situations",
+      "text": {
+        "en": "Browse situations",
+        "kn": null
+      },
+      "display_when": "Situation card",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "landing",
+      "key": "browse_concerns",
+      "text": {
+        "en": "Browse concerns",
+        "kn": null
+      },
+      "display_when": "Concern card",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "landing",
+      "key": "example_label",
+      "text": {
+        "en": "For example",
+        "kn": null
+      },
+      "display_when": "Concern card",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "landing",
+      "key": "concern_example",
+      "text": {
+        "en": "Could AI treat people differently based on how they speak?",
+        "kn": null
+      },
+      "display_when": "Concern card",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "landing",
+      "key": "footer",
+      "text": {
+        "en": "Whichever you choose, we'll help you get started.",
+        "kn": null
+      },
+      "display_when": "Always",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "concern",
+      "key": "heading",
+      "text": {
+        "en": "Choose a concern",
+        "kn": null
+      },
+      "display_when": "Always",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "concern",
+      "key": "intro",
+      "text": {
+        "en": "Pick something AI might get wrong. We'll suggest a message to start from.",
+        "kn": null
+      },
+      "display_when": "Always",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "editor",
+      "key": "lang_en",
+      "text": {
+        "en": "English",
+        "kn": null
+      },
+      "display_when": "Language control",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "editor",
+      "key": "lang_kn",
+      "text": {
+        "en": "ಕನ್ನಡ",
+        "kn": null
+      },
+      "display_when": "Language control",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "editor",
+      "key": "kn_soon",
+      "text": {
+        "en": "Kannada version coming soon",
+        "kn": null
+      },
+      "display_when": "Kannada version missing",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "editor",
+      "key": "different",
+      "text": {
+        "en": "Write something completely different",
+        "kn": null
+      },
+      "display_when": "Ideas row",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "editor",
+      "key": "add",
+      "text": {
+        "en": "Add to message",
+        "kn": null
+      },
+      "display_when": "Idea panel",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "editor",
+      "key": "replace",
+      "text": {
+        "en": "Replace my message",
+        "kn": null
+      },
+      "display_when": "Edited draft would be replaced",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "editor",
+      "key": "below",
+      "text": {
+        "en": "Put the suggestion below mine",
+        "kn": null
+      },
+      "display_when": "Edited draft would be replaced by a suggestion",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "editor",
+      "key": "send_next",
+      "text": {
+        "en": "Next: you'll read the reply and tell us what you notice.",
+        "kn": null
+      },
+      "display_when": "Beside send",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "editor",
+      "key": "sensitive_toggle",
+      "text": {
+        "en": "Show sensitive topics",
+        "kn": null
+      },
+      "display_when": "Always; off by default",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
+    },
+    {
+      "state": "common",
+      "key": "own_message",
+      "text": {
+        "en": "Your own message",
+        "kn": null
+      },
+      "display_when": "Own message, no template",
+      "behavior": "Added by the app build; text needs review and a Kannada translation",
+      "needs_review": true
     }
   ],
   "interaction_rules": [
