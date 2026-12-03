@@ -95,7 +95,7 @@ test.describe('held card', () => {
     await reachCard(page);
     await page.click('#heldNew');
     await page.waitForURL(/nambike_concern_choice_v4\.html$/);
-    await expect(page.locator('#view-choose')).toBeVisible();
+    await expect(page.locator('#view-start')).toBeVisible();
   });
 });
 
@@ -135,7 +135,7 @@ test.describe('resume route', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
     await page.goto(CHOICE + '?resume=write&hint=one-thing');
-    await expect(page.locator('#view-choose')).toBeVisible();
+    await expect(page.locator('#view-start')).toBeVisible();
     await expect(page.locator('#view-write')).toBeHidden();
     expect(errors).toEqual([]);
   });

@@ -1,5 +1,35 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Concern choice: start screen + suggested question (`public/nambike_concern_choice_v4.html`, 2026-12-03)
+
+- New first view `#view-start` ("Let's put AI to the test."): one recommended card ("Suggest a prompt"), then
+  "Browse situations" / "Browse concerns", which open `#view-choose` and click the same branch card the old
+  "Start here" buttons used. "Back to intro" is hidden on this view only; "End session" moves into its corner.
+- New view `#view-suggest`: editable message (inline contenteditable text spans, swappable parts as real
+  `<button>`s outside the editable spans so they stay tabbable), swap panel (`aria-live`), language toggle
+  (ಕನ್ನಡ disabled with "Kannada version coming soon" while `kn: null`), cycling index in sessionStorage
+  `nambike_suggest_idx`. Researcher config: `SUGGESTIONS` at the top of the v3 script.
+- Send reuses the existing pipeline (`record()` + `sendProbe()`, split out of the old `#d-send` handler).
+  Options only: sends directly. Typed swap value or manual edit: goes through the existing "Your probe is
+  ready" view with the "made up or common" check (this file has no separate "One more check" step or
+  fair-answer step). Record adds `startMode`, and for `path:'suggested'`: `suggestedId, edited, swaps,
+  partsFinal, piiCheckShown, fairAnswer:null, fairAnswerSkipped:'suggested'`. `start_mode` events go to
+  `/api/submit` as `kind:'event'`.
+- `nambike_response_ctx.concern.fields` now also carries `who` / `what` (exact chip labels). The response
+  page's flag form pre-ticks from these, but the old send passed only `{branch, task}`, so the concern path
+  was not actually pre-ticking. Now it does, for the concern and suggested paths.
+- Kannada keyboard: also targets `[contenteditable="true"]` (inserts at the caret via `execCommand`).
+
+Open questions:
+- Steps in this file do not push browser history, so browser Back leaves the page from every step,
+  including the new ones. In-app Back works. Add `history.pushState` for all steps if wanted.
+- `#view-suggest` shows both "← Back to intro" (shared header) and "← Back to start". Hide the header one there too?
+- `#view-choose` has no way back to the start screen except the header's "Back to intro".
+- Switching the message language rebuilds it, so manual edits in the other language are dropped (moot until a
+  suggestion has `kn`).
+- A suggested question resumed via `?resume=write` reopens as "own words" with the text kept.
+- Caption text in `--ink-faint` fails axe colour contrast here, as it does on the existing screens.
+
 ## Reflow
 
 (Summary placeholder: the final summary REFLOW_PROMPT.md's End section asks for goes here, at the top of
