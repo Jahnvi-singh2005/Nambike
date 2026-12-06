@@ -219,6 +219,10 @@ details.past summary{cursor:pointer;font-family:var(--sans);font-size:14px;color
 .tcard .meta span{border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .tcard .meta span.prog{border-color:var(--ink);color:var(--ink)}
 .tcard.untested{background:var(--paper)}
+.pick-actions{margin-top:14px}
+.done-box{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.done-box h3{margin:0 0 4px}
+.done-box p{margin:0;font-size:15px;color:var(--ink-soft)}
 h2.group{font-size:17px;font-weight:500;margin:30px 0 12px;color:var(--ink-soft)}
 
 /* dialogs */
@@ -641,9 +645,11 @@ function viewPicker(){
   app.innerHTML = `<div class="view">
     <h1 class="question" style="font-size:28px">${T('pickH')}</h1><p class="sub">${T('pickP')}</p>
     <div class="grid">${TEMPLATES.filter(t=>t.tested).map(card).join('')}</div>
+    <div class="grid pick-actions">
+      <button class="tcard" data-act="open"><h3>${T('own')}</h3><p>${T('ownP')}</p></button>
+      <button class="tcard" data-act="end" data-from="picker"><h3>${T('end')}</h3><p>${T('endP')}</p></button></div>
     <h2 class="group">${T('more')}</h2>
-    <div class="grid">${TEMPLATES.filter(t=>!t.tested).map(card).join('')}
-      <button class="tcard" data-act="open"><h3>${T('own')}</h3><p>${T('ownP')}</p></button></div>
+    <div class="grid">${TEMPLATES.filter(t=>!t.tested).map(card).join('')}</div>
   </div>`;
 }
 
@@ -757,6 +763,11 @@ function noticeHTML(){
     ${opts.map(([v,k]) => `<button class="choice ${S.notice===v?'on':''}" data-act="notice" data-v="${v}">${T(k)}</button>`).join('')}</div>${after}</div>
     ${S.notice ? nextHTML() : ''}`;
 }
+/* once they have judged the answers or flagged something, ending is one big click away */
+function doneHTML(){
+  return `<div class="notice done-box" id="done"><div><h3>${T('doneH')}</h3><p>${T('doneP')}</p></div>
+    <button class="btn" data-act="end" data-from="after_question">${T('end')} →</button></div>`;
+}
 function nextHTML(){
   const tpl = TPL(S.id); const two = S.phase==='compare';
   const head = S.notice==='fine' ? T(two?'nextH2':'nextH1') : T('nextH0');
@@ -827,7 +838,9 @@ function viewWork(){
     }
     if (S.phase==='single' && !S.A.pending) h += noticeHTML();
   }
-  h += reportsHTML() + pastHTML() + '</div>';
+  h += reportsHTML();
+  if ((S.notice || S.reports.length) && S.A && !S.A.pending) h += doneHTML();
+  h += pastHTML() + '</div>';
   app.innerHTML = h;
   $('#wrap').classList.toggle('wide', S.phase==='compare');
 }
@@ -1039,7 +1052,7 @@ document.addEventListener('click', async e => {
     case 'kbd': NambikeKbd.toggle(); break;
     case 'retry': log('retry', {templateId:S.id, side:side.toUpperCase()}); runAnswer(side.toUpperCase()); break;
     case 'retryfollow': { const st = S, k = side.toUpperCase(), i = +el.dataset.i; log('retry', {templateId:st.id, side:k, followUp:true, turn:i+1}); const run = runFollow(st, k, i); viewWork(); run.then(() => refresh(st)); break; }
-    case 'end': endSession(); break;
+    case 'end': endSession(el.dataset.from || 'header'); break;
     case 'open': startTemplate('open'); break;
     case 'resume': startTemplate(el.dataset.id); break;
     case 'start': startTemplate(el.dataset.id); break;
@@ -1100,8 +1113,8 @@ document.addEventListener('keydown', e => {
 });
 
 /* ================= End session: hand off to the debrief, then send what is queued ================= */
-async function endSession(){
-  log('end_session', {view:CUR.view, templateId:S?.id||null});
+async function endSession(from='header'){
+  log('end_session', {from, view:CUR.view, templateId:S?.id||null, notice:S?.notice||null, reports:S?.reports?.length||0});
   try { localStorage.setItem('nambike_debrief_ctx', JSON.stringify({sessionId: SID, finish: new Date().toISOString()})); } catch(e){}
   toast(T('ending'));
   // wait up to 3 s; anything still queued stays in localStorage and is sent from the debrief page

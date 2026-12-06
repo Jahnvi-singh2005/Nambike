@@ -1,5 +1,15 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Question page: end-session options (`public/nambike_questions.html`, 2026-12-06)
+
+- **Question list:** "Explore your own idea" moved out of the "More questions" grid into its own row above that
+  heading, with an equally sized "End session" card beside it (stacked on mobile).
+- **After a question:** once the participant has judged the answers (any of the three choices) or flagged
+  anything, a "Done with this question?" box with a solid "End session" button appears below the next-step
+  options. Before, ending meant using the small header link.
+- `end_session` now logs `from` (`header` | `picker` | `after_question`), plus `notice` and `reports` count.
+- New Kannada strings (`endP`, `doneH`, `doneP`) need native review.
+
 ## Question page: example fork (`public/nambike_questions.html`, branch `questions-v2`, 2026-12-06)
 
 The worked example used to end in "Try it yourself" (the same tenant question, already filled in) or "See the full

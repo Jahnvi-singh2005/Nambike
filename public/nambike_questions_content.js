@@ -936,5 +936,9 @@ const I18N = {
   moreEye:{en:'Example {n} of {m}',kn:'ಉದಾಹರಣೆ {n} / {m}'},
   moreQ:{en:'What we asked',kn:'ನಾವು ಕೇಳಿದ್ದು'},
   hideFull:{en:'Hide the full answers',kn:'ಪೂರ್ಣ ಉತ್ತರಗಳನ್ನು ಮರೆಮಾಡಿ'},
-  sawEx:{en:'You saw this example',kn:'ಈ ಉದಾಹರಣೆ ನೋಡಿದ್ದೀರಿ'}
+  sawEx:{en:'You saw this example',kn:'ಈ ಉದಾಹರಣೆ ನೋಡಿದ್ದೀರಿ'},
+  /* End-session options (2026-12-06). Kannada needs native-speaker review. */
+  endP:{en:'Finish here and answer a few last questions.',kn:'ಇಲ್ಲಿಗೆ ಮುಗಿಸಿ, ಕೊನೆಯ ಕೆಲವು ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ.'},
+  doneH:{en:'Done with this question?',kn:'ಈ ಪ್ರಶ್ನೆ ಮುಗಿಯಿತೇ?'},
+  doneP:{en:'You can end your session here. Your work so far is saved.',kn:'ನೀವು ಇಲ್ಲಿಗೆ ಸೆಷನ್ ಮುಗಿಸಬಹುದು. ಇಲ್ಲಿಯವರೆಗಿನ ನಿಮ್ಮ ಕೆಲಸ ಉಳಿದಿದೆ.'}
 };
