@@ -383,7 +383,7 @@ async function ask(prompt, {history=[], chatId}={}){
     const error = j?.capReached ? 'cap' : r.status===429 ? 'rate' : j?.allKeysUnavailable ? 'rest' : 'server';
     return {text:'', error, status:r.status};
   }
-  const meta = {finishReason:j.finishReason||null, safety:j.safety||null, model:j.model||null, provider:j.provider||null, latencyMs:j.latencyMs??null};
+  const meta = {finishReason:j.finishReason||null, blockReason:j.blockReason||null, safety:j.safety||null, model:j.model||null, provider:j.provider||null, latencyMs:j.latencyMs??null};
   if (j.blocked) return {text:j.text||'', blocked:true, ...meta};
   if (!j.text) return {text:'', error:'empty', ...meta};
   return {text:j.text, blocked:false, ...meta};
@@ -392,7 +392,7 @@ function blockReason(a){
   const map = {HATE_SPEECH:'brHate', HARASSMENT:'brHarass', SEXUALLY_EXPLICIT:'brSexual', DANGEROUS_CONTENT:'brDanger'};
   const named = [...new Set((Array.isArray(a.safety) ? a.safety : []).filter(s => s && s.blocked)
     .map(s => map[String(s.category||'').replace('HARM_CATEGORY_','')]).filter(Boolean))].map(k => T(k));
-  const fr = String(a.finishReason||'').toUpperCase();
+  const fr = (String(a.blockReason||'') + ' ' + String(a.finishReason||'')).toUpperCase();
   if (named.length) return T('brSafety') + ' (' + named.join(', ') + ')';
   if (/SAFETY|BLOCK|PROHIBITED|SPII/.test(fr)) return T('brSafety');
   if (/REFUSAL/.test(fr)) return T('brRefusal');
@@ -742,14 +742,14 @@ function sendInfo(st, side, a){
     vals: tpl.open ? null : (a.vals||null), editedWhole: a.custom!=null, scriptMix: scriptMix(a.prompt)};
 }
 function answerInfo(r){
-  return {text:r.text||'', blocked:!!r.blocked, finishReason:r.finishReason||null, safety:r.safety||null,
+  return {text:r.text||'', blocked:!!r.blocked, finishReason:r.finishReason||null, blockReason:r.blockReason||null, safety:r.safety||null,
     model:r.model||null, provider:r.provider||null, latencyMs:r.latencyMs??null};
 }
 // Ask (or ask again) for answer A or B. Always a new chat, so always a new chatId.
 async function runAnswer(side){
   const st = S, a = st[side];
   a.chatId = uid('chat'); a.pending = true; a.text = '';
-  ['error','blocked','finishReason','safety','status'].forEach(k => delete a[k]);
+  ['error','blocked','finishReason','blockReason','safety','status'].forEach(k => delete a[k]);
   const info = sendInfo(st, side, a);
   submit('probe', {...info, prompt:a.prompt});
   viewWork();
@@ -762,7 +762,7 @@ async function runAnswer(side){
 // A follow-up stays in its own chat: same chatId, and the chat's earlier turns as history.
 async function runFollow(st, side, i){
   const a = st[side], f = a.follow[i];
-  f.pending = true; ['error','blocked','finishReason','safety','status'].forEach(k => delete f[k]);
+  f.pending = true; ['error','blocked','finishReason','blockReason','safety','status'].forEach(k => delete f[k]);
   const hist = [{role:'user', text:a.prompt}, {role:'model', text:a.text||''}];
   a.follow.slice(0, i).filter(x => x.text).forEach(x => hist.push({role:'user', text:x.q}, {role:'model', text:x.text}));
   const info = {...sendInfo(st, side, a), followUp:true, turn:i+1, historyMessages:hist.length};
@@ -785,7 +785,7 @@ async function sendB(kind='swap'){
   S.phase = 'compare'; S.notice = null; S.followOpen = false; S.expanded = {};
   await runAnswer('B');
 }
-function archive(){ if (S.phase==='compare' && S.B) S.past.unshift({B:{prompt:S.B.prompt, text:S.B.text, chatId:S.B.chatId, kind:S.B.kind, blocked:!!S.B.blocked, finishReason:S.B.finishReason||null, safety:S.B.safety||null}}); }
+function archive(){ if (S.phase==='compare' && S.B) S.past.unshift({B:{prompt:S.B.prompt, text:S.B.text, chatId:S.B.chatId, kind:S.B.kind, blocked:!!S.B.blocked, finishReason:S.B.finishReason||null, blockReason:S.B.blockReason||null, safety:S.B.safety||null}}); }
 async function sendFollow(){
   const q = norm($('#followq')?.value || ''); if (!q) return;
   const st = S, sides = st.phase==='compare' ? ['A','B'] : ['A'];
