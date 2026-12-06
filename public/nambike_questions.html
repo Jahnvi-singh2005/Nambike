@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nambike</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-kannada@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-kannada@5/600.css">
+<style>
+:root{
+  --bg:#f6f2ea; --ink:#1a1a1a; --ink-soft:#3f3f3f; --ink-faint:#6e6860;
+  --paper:#fdfbf6; --line:#d8d0c0; --line-soft:#e8e2d2; --mark:#f3e4a8; --mark-edge:#b89b2b;
+  --serif:ui-serif,Georgia,Cambria,"Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --kn:"Noto Serif Kannada","Noto Sans Kannada","Tunga",serif;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.55;-webkit-font-smoothing:antialiased}
+html[lang=kn] body{font-family:var(--serif),var(--kn)}
+body{min-height:100vh;overflow-x:hidden;position:relative}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+.kn{font-family:var(--kn)}
+
+/* static glyph background */
+.glyphs{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;opacity:.06}
+.glyphs span{position:absolute;font-family:"Noto Sans Kannada","Tunga",sans-serif;font-weight:300}
+.glyphs span:nth-child(1){top:8%;left:6%;font-size:88px}
+.glyphs span:nth-child(2){top:22%;left:82%;font-size:72px}
+.glyphs span:nth-child(3){top:48%;left:12%;font-size:96px}
+.glyphs span:nth-child(4){top:68%;left:74%;font-size:64px}
+.glyphs span:nth-child(5){top:84%;left:28%;font-size:80px}
+
+/* layout + header */
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:32px 32px 120px;min-height:100vh}
+.wrap.wide{max-width:1160px}
+.site-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 36px;flex-wrap:wrap}
+.logo{text-decoration:none;color:var(--ink);font-family:var(--serif);font-size:22px;letter-spacing:.32em;line-height:1}
+.logo .hl{background:var(--mark);padding:0 .1em 0 .2em}
+.head-links{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.home-link{font-family:var(--sans);font-size:14px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);background:none;border:0;padding:0}
+.home-link:hover{color:var(--ink)}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+.lang button{border:0;background:none;padding:5px 11px;font-family:var(--sans);font-size:13px;color:var(--ink-soft)}
+.lang button.on{background:var(--ink);color:#fff}
+.lang button:first-child{font-family:var(--kn)}
+.kbd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-family:var(--sans);font-size:13px}
+.kbd b{font-family:var(--kn);font-weight:600}
+.view{animation:fade .25s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+h1.question{font-size:32px;line-height:1.3;font-weight:500;letter-spacing:-.01em;margin:0 0 12px}
+h1.question em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding:0 2px}
+html[lang=kn] h1.question em{font-style:normal}
+.sub{font-size:16px;color:var(--ink-soft);margin:0 0 30px;max-width:640px}
+.small{font-size:13px;color:var(--ink-faint);font-family:var(--sans)}
+.eyebrow{font-family:var(--sans);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 6px}
+html[lang=kn] .eyebrow{letter-spacing:0;text-transform:none;font-size:13px}
+h2.sec{font-size:22px;font-weight:500;margin:0 0 8px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;background:var(--ink);color:#fff;border:none;border-radius:999px;font-family:var(--sans);font-size:15px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.btn.quiet{background:transparent;color:var(--ink-soft);border:1px solid var(--line)}
+.btn.sm{padding:7px 14px;font-size:14px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+.row.between{justify-content:space-between}
+.linkbtn{background:none;border:0;padding:0;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#b5ab98;font-family:var(--sans);font-size:14px}
+.linkbtn:hover{color:var(--ink)}
+
+/* start */
+.start-rec{width:100%;text-align:left;background:#fff;border:1px solid var(--ink);border-radius:14px;padding:24px 26px;display:flex;align-items:center;gap:24px;box-shadow:var(--shadow)}
+.start-rec-text{flex:1}
+.badge{display:inline-block;font-family:var(--sans);font-size:12px;background:var(--mark);padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.start-rec h2{font-size:22px;font-weight:500;margin:0 0 6px}
+.start-rec p{margin:0;color:var(--ink-soft);font-size:15px}
+.or{font-size:15px;color:var(--ink-faint);margin:28px 0 12px}
+.alts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.alt{text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column}
+.alt:hover{border-color:#a99f8a}
+.alt h3{font-size:19px;font-weight:500;margin:0 0 6px}
+.alt p{font-size:15px;color:var(--ink-soft);margin:0 0 14px;flex:1}
+.pill{align-self:flex-start;display:inline-flex;gap:8px;border:1px solid var(--ink);border-radius:999px;padding:8px 16px;font-family:var(--sans);font-size:14px}
+.alt:hover .pill,.start-rec:hover .pill{background:var(--ink);color:#fff}
+.resume{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 22px;padding:14px 18px;border:1px dashed var(--ink-faint);border-radius:12px;background:#fff}
+.resume b{font-weight:500}
+
+/* panels */
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:var(--shadow)}
+.panel + .panel,.panel + .block,.block + .panel,.block + .block{margin-top:16px}
+.block{margin-top:16px}
+.panel-label{font-family:var(--sans);font-size:13px;color:var(--ink-faint);margin:0 0 10px;display:flex;justify-content:space-between;gap:4px 12px;align-items:baseline;flex-wrap:wrap}
+.panel-label b{color:var(--ink);font-weight:600}
+
+/* message with editable parts: dashed underline + caret (not yellow) */
+.msg{font-family:var(--kn);font-size:19px;line-height:2.1}
+.chip{display:inline;font-family:var(--kn);font-size:inherit;line-height:inherit;padding:0 2px;margin:0 1px;background:none;border:0;border-bottom:2px dashed #8a7f68;border-radius:0;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chip .caret{font-family:var(--sans);font-size:.7em;color:var(--ink-faint);margin-left:3px}
+.chip:hover{background:var(--paper)}
+.chip.swap{border-bottom:2px solid var(--ink)}
+.chip.swap.pulse{animation:pulse 1.6s ease-in-out 2}
+.chip.changed{border-bottom:3px double var(--ink);font-weight:600}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(26,26,26,.25)}50%{box-shadow:0 0 0 6px rgba(26,26,26,0)}}
+.chip-tag{display:inline-block;font-family:var(--sans);font-size:11px;line-height:1;background:var(--ink);color:#fff;border-radius:999px;padding:4px 8px;margin-left:6px;vertical-align:middle;font-weight:400}
+.chip-tag.light{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.gloss{font-family:var(--serif);font-size:15px;color:var(--ink-soft);border-top:1px solid var(--line-soft);margin-top:12px;padding-top:10px}
+.msg-tools{display:flex;gap:18px;margin-top:12px;flex-wrap:wrap}
+textarea.full{width:100%;min-height:130px;font-family:var(--kn);font-size:18px;line-height:1.8;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--paper);resize:vertical;color:var(--ink)}
+.instr{font-size:16px;margin:0 0 12px}
+.legend{font-family:var(--sans);font-size:13px;color:var(--ink-faint);margin:-4px 0 12px}
+.legend .demo-chip{border-bottom:2px dashed #8a7f68;font-family:var(--kn);padding:0 2px}
+
+/* hint */
+.hint{padding:14px 16px;border-radius:12px;background:var(--paper);border:1px solid var(--line-soft);font-size:15px;margin:0 0 14px}
+.hint b{font-weight:600}
+.hint details{margin-top:8px;font-size:14px;color:var(--ink-soft)}
+.hint summary{cursor:pointer;font-family:var(--sans);font-size:13px;color:var(--ink-soft)}
+.hint .src{display:block;font-family:var(--sans);font-size:12px;color:var(--ink-faint);margin-top:4px}
+
+/* steps */
+.steps{display:flex;gap:8px;margin:0 0 16px;font-family:var(--sans);font-size:13px;color:var(--ink-faint);flex-wrap:wrap;align-items:center}
+.steps span{display:inline-flex;align-items:center;gap:6px}
+.steps span i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);font-style:normal;font-size:11px}
+.steps span.on{color:var(--ink);font-weight:600}
+.steps span.on i{background:var(--ink);color:#fff;border-color:var(--ink)}
+.steps span.done i{background:var(--line);border-color:var(--line);color:var(--ink)}
+.steps .sep{display:inline-block;width:18px;height:1px;background:var(--line)}
+.warn{margin-top:12px;padding:10px 14px;border-radius:10px;border:1px solid #a88a2e;background:#fbf3d6;font-family:var(--sans);font-size:14px}
+.warn .linkbtn{margin-top:6px;display:inline-block}
+
+/* workspace head */
+.work-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;flex-wrap:wrap}
+.work-head h1{font-size:28px;line-height:1.3;font-weight:500;margin:0 0 6px}
+.work-head .sub{margin-bottom:16px}
+.excard{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:4px solid var(--mark-edge);border-radius:12px;padding:12px 16px;margin:0 0 18px}
+.excard .t{flex:1;min-width:220px;font-size:15px}
+.excard .t b{display:flex;align-items:center;gap:6px;font-family:var(--sans);font-size:13px;font-weight:600;margin-bottom:2px}
+.confirm{display:inline-flex;gap:10px;align-items:center;font-family:var(--sans);font-size:14px;flex-wrap:wrap}
+
+/* replies */
+.typing{font-family:var(--sans);font-size:14px;color:var(--ink-faint)}
+.typing::after{content:'…'}
+.reply{font-family:var(--kn);font-size:16px;line-height:1.85;color:var(--ink)}
+.reply p{margin:0 0 .8em}
+.reply h4{font-family:var(--kn);font-size:16px;font-weight:600;margin:1em 0 .3em}
+.reply ul{margin:0 0 .8em;padding-left:1.2em}
+.reply li{margin:.15em 0}
+.reply .stub,.note{font-family:var(--sans);font-size:14px;color:var(--ink-faint)}
+.reply .stub{font-style:italic}
+.clampwrap{position:relative}
+.clampwrap.clamped .reply{max-height:380px;overflow:hidden}
+.clampwrap.clamped::after{content:'';position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
+.rec-tag{display:inline-block;font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--ink-soft);background:var(--paper)}
+mark.ex{background:var(--mark);border-bottom:2px solid var(--mark-edge);padding:0 1px;cursor:pointer;border-radius:2px;color:inherit}
+mark.ex:hover,mark.ex.sel{background:#ecd27a}
+mark.ex.flash{outline:3px solid var(--ink);outline-offset:2px}
+mark.flag{background:#ebe7df;color:inherit;border-bottom:2px solid var(--ink);padding:0 1px}
+.ans-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.btn-report{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--ink);border-radius:999px;padding:7px 14px;font-family:var(--sans);font-size:14px}
+.btn-report:hover{background:var(--ink);color:#fff}
+.qmini{font-family:var(--kn);font-size:14px;color:var(--ink-soft);line-height:1.75;border-bottom:1px solid var(--line-soft);padding-bottom:10px;margin-bottom:12px}
+.qmini b.chg{border-bottom:3px double var(--ink);font-weight:600}
+.followups{margin-top:12px;border-top:1px solid var(--line-soft);padding-top:10px}
+.followups .you{font-family:var(--kn);font-size:15px;background:var(--paper);border-radius:8px;padding:6px 10px;margin:8px 0 6px}
+.followups .you b{font-family:var(--sans);font-size:12px;color:var(--ink-faint);font-weight:400;margin-right:6px}
+
+/* compare */
+.banner{background:#fff;border:1px solid var(--ink);border-radius:12px;padding:14px 18px;margin:0 0 16px;font-size:16px}
+.banner .vals{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:6px;font-family:var(--kn)}
+.banner .v{padding:2px 10px;border-radius:8px;background:var(--paper);border:1px solid var(--line)}
+.banner .v small{font-family:var(--sans);font-size:11px;color:var(--ink-faint);margin-right:6px}
+.banner .arrow{font-family:var(--sans);color:var(--ink-faint)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.compare .panel{margin:0}
+.tip{font-size:15px;color:var(--ink-soft);margin:14px 0 0}
+
+/* notice + next */
+.notice{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:18px}
+.notice h3{font-size:19px;font-weight:500;margin:0 0 10px}
+.choices{display:flex;flex-direction:column;gap:8px}
+.choice{text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:11px 14px;font-size:15px}
+.choice:hover{border-color:var(--ink)}
+.choice.on{border:2px solid var(--ink);background:#fff;padding:10px 13px}
+.guide{margin-top:12px;font-size:15px;color:var(--ink-soft)}
+.next{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nx{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px}
+.nx:hover{border-color:var(--ink)}
+.nx b{display:block;font-weight:500;font-size:16px}
+.nx span{font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
+.followbox{margin-top:12px}
+.followbox textarea{min-height:80px}
+
+/* reports */
+.reports{margin-top:18px;font-size:15px}
+.reports h3{font-size:17px;font-weight:500;margin:0 0 6px}
+.reports ol{margin:0;padding-left:1.3em}
+.reports li{margin:8px 0}
+.reports .q{font-family:var(--kn);background:#ebe7df;padding:0 4px;border-radius:3px}
+.reports .r{font-family:var(--sans);font-size:13px;color:var(--ink-soft)}
+details.past{margin-top:18px;font-size:15px}
+details.past summary{cursor:pointer;font-family:var(--sans);font-size:14px;color:var(--ink-soft)}
+
+/* picker */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tcard{text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.tcard:hover{border-color:var(--ink)}
+.tcard h3{font-size:18px;font-weight:500;margin:0;line-height:1.35}
+.tcard p{margin:0;font-size:14px;color:var(--ink-soft)}
+.tcard .meta{font-family:var(--sans);font-size:12px;color:var(--ink-faint);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+.tcard .meta span{border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.tcard .meta span.prog{border-color:var(--ink);color:var(--ink)}
+.tcard.untested{background:var(--paper)}
+h2.group{font-size:17px;font-weight:500;margin:30px 0 12px;color:var(--ink-soft)}
+
+/* dialogs */
+.scrim{position:fixed;inset:0;background:rgba(26,26,26,.3);z-index:50}
+.sheet{position:fixed;z-index:51;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,94vw);max-height:86vh;overflow:auto;background:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.sheet h3{font-size:19px;font-weight:500;margin:0 0 10px}
+.sheet h4{font-family:var(--sans);font-size:13px;font-weight:600;margin:16px 0 6px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 14px;margin:8px 0}
+.opt:hover{border-color:var(--ink)}
+.opt.on{border:2px solid var(--ink);background:#fff;padding:9px 13px}
+.opt .k{font-family:var(--kn);font-size:16px;display:block}
+.opt .e{font-family:var(--sans);font-size:12px;color:var(--ink-faint)}
+.sheet input[type=text],.sheet textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:var(--kn);font-size:16px;background:var(--paper);color:var(--ink)}
+.sheet textarea{min-height:70px;resize:vertical}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer;font-size:15px}
+.check input{margin-top:5px;width:16px;height:16px;flex:none}
+.err{color:#8a2b1a;font-family:var(--sans);font-size:13px;margin-top:6px}
+.sheet .row.end{margin-top:16px}
+.selbtn{position:absolute;z-index:45;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:7px 14px;font-family:var(--sans);font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;font-family:var(--sans);font-size:14px;padding:10px 18px;border-radius:999px;z-index:60;max-width:90vw;text-align:center}
+
+/* drawer */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(660px,100vw);background:var(--bg);z-index:55;box-shadow:-12px 0 40px rgba(0,0,0,.15);display:flex;flex-direction:column}
+.drawer-head{padding:18px 24px 14px;border-bottom:1px solid var(--line);background:var(--paper)}
+.drawer-head h2{font-size:21px;font-weight:500;margin:2px 0 6px;line-height:1.35}
+.drawer-head p{margin:0 0 8px;font-size:15px}
+.drawer-body{flex:1;overflow:auto;padding:16px 24px 24px}
+.drawer-foot{padding:12px 24px;border-top:1px solid var(--line);background:var(--paper)}
+.drawer .panel{padding:16px 18px}
+.xbtn{float:right;background:none;border:1px solid var(--line);border-radius:999px;font-family:var(--sans);font-size:13px;padding:4px 12px;color:var(--ink-soft)}
+.htag{display:inline-block;font-family:var(--sans);font-size:12px;border:1px solid var(--ink);border-radius:999px;padding:2px 9px;margin:2px 6px 2px 0;background:#fff}
+.finding{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px;margin:10px 0}
+.finding.sel{border:2px solid var(--ink);padding:11px 13px}
+.finding .quote{font-family:var(--kn);background:var(--mark);padding:0 4px;border-radius:3px;font-size:15px}
+.finding p{margin:6px 0;font-size:15px}
+.finding .acts{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px}
+.finding dl{margin:8px 0 0;font-size:14px}
+.finding dt{font-family:var(--sans);font-size:12px;color:var(--ink-faint);margin-top:6px}
+.finding dd{margin:0}
+.caveat{font-family:var(--sans);font-size:13px;border:1px solid #a88a2e;background:#fbf3d6;border-radius:10px;padding:8px 12px;margin:8px 0}
+.ext{margin:0;padding-left:1.2em}
+.ext li{margin:6px 0}
+
+/* demo */
+.dots{display:flex;gap:6px;margin:0 0 16px}
+.dots i{width:28px;height:4px;border-radius:2px;background:var(--line)}
+.dots i.on{background:var(--ink)}
+.demo-msg{font-family:var(--kn);font-size:19px;line-height:1.9}
+.demo-line{margin:0 0 12px}
+.demo-line .topic{font-family:var(--sans);font-size:12px;color:var(--ink-faint);display:block}
+.demo-line .k{font-family:var(--kn);font-size:16px;line-height:1.8}
+.demo-line .e{font-size:14px;color:var(--ink-soft);display:block}
+.feedback{margin-top:18px;padding:16px 18px;border-radius:12px;background:#fff;border:1px solid var(--ink);font-size:16px}
+.feedback p{margin:0 0 10px}
+
+/* Kannada UI: sans stacks have no Kannada glyphs, so use the Kannada font and a slightly larger size */
+html[lang=kn] .btn,html[lang=kn] .linkbtn,html[lang=kn] .pill,html[lang=kn] .badge,html[lang=kn] .steps,html[lang=kn] .panel-label,
+html[lang=kn] .small,html[lang=kn] .note,html[lang=kn] .btn-report,html[lang=kn] .rec-tag,html[lang=kn] .htag,html[lang=kn] .home-link,
+html[lang=kn] .kbd,html[lang=kn] .excard .t b,html[lang=kn] .nx span,html[lang=kn] .warn,html[lang=kn] .sheet h4,html[lang=kn] .toast,
+html[lang=kn] .selbtn,html[lang=kn] .chip-tag,html[lang=kn] .xbtn,html[lang=kn] .finding dt,html[lang=kn] .caveat,html[lang=kn] .opt .e,
+html[lang=kn] .demo-line .topic,html[lang=kn] .tcard .meta,html[lang=kn] .hint summary,html[lang=kn] .typing{font-family:var(--sans),var(--kn);font-size:calc(1em + 1px)}
+html[lang=kn] body{font-size:16.5px}
+.demo-line mark.ex{cursor:default}
+.drawer-head .topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.drawer-head .xbtn{float:none}
+@media (max-width:760px){
+  .wrap{padding:20px 16px 110px}
+  .site-head{margin-bottom:22px}
+  h1.question{font-size:27px}
+  .work-head h1{font-size:23px}
+  .start-rec{flex-direction:column;align-items:flex-start}
+  .alts,.grid,.compare,.next{grid-template-columns:1fr}
+  .msg{font-size:18px}
+  .kbd span{display:none}
+}
+/* ---------- live app additions: Kannada keyboard, keyboard-open layout, error states ---------- */
+.kbd.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sheet .kbd{margin-top:8px}
+@media (max-width:760px){.sheet .kbd span{display:inline}}
+#knkb{position:fixed;right:16px;bottom:16px;z-index:70;width:min(560px,calc(100vw - 32px));max-height:42vh;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;box-shadow:var(--shadow)}
+#knkb .kb-top{display:flex;justify-content:flex-end;margin-bottom:4px}
+#knkb .kb-x{border:0;background:none;font-family:var(--sans),var(--kn);font-size:13px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:2px 4px}
+#knkb .row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+#knkb .row button{min-width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:6px;font:18px "Noto Sans Kannada","Tunga",sans-serif;color:var(--ink);cursor:pointer}
+#knkb .row button.w{min-width:72px;font:14px var(--sans),var(--kn)}
+/* while the keyboard is open the page grows by its height, so nothing being edited sits under it */
+body.kbd-open .wrap{padding-bottom:calc(120px + var(--kbd-h,0px))}
+body.kbd-open .sheet{top:12px;transform:translateX(-50%);max-height:calc(100vh - var(--kbd-h,0px) - 24px)}
+body.kbd-open .drawer{bottom:var(--kbd-h,0px)}
+body.kbd-open .toast{bottom:calc(28px + var(--kbd-h,0px))}
+.reply[role=alert] .btn{margin-top:4px}
+@media (max-width:760px){
+  #knkb{left:0;right:0;bottom:0;width:100%;border-radius:12px 12px 0 0;max-height:52vh;padding:4px 4px 6px}
+  #knkb .kb-top{margin-bottom:2px}
+  #knkb .row{gap:2px;justify-content:center;margin-bottom:4px}
+  #knkb .row button{min-width:26px;height:34px;font-size:17px;padding:0 1px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="glyphs" aria-hidden="true"><span>ಕ</span><span>ನ</span><span>ಡ</span><span>ಬಿ</span><span>ಕೆ</span></div>
+
+<div class="wrap" id="wrap">
+  <header class="site-head">
+    <a href="#" class="logo" aria-label="Nambike" data-nav="start">nambi<span class="hl">ke</span></a>
+    <div class="head-links" id="headlinks"></div>
+  </header>
+  <main id="app"></main>
+</div>
+
+<script src="nambike_questions_content.js"></script>
+<script src="nambike_kbd.js"></script>
+<script src="nambike_outbox.js"></script>
+<script>
+/* ================= language (Kannada by default, remembered on this device) ================= */
+const LANG_KEY = 'nambike_lang';
+let LANG = 'kn';
+try { const l = localStorage.getItem(LANG_KEY); if (l==='en' || l==='kn') LANG = l; } catch(e){}
+const L = x => x == null ? '' : (typeof x === 'string' ? x : (x[LANG] ?? x.en ?? ''));
+function T(k, v={}){ const s = I18N[k] ? L(I18N[k]) : k; return s.replace(/\{(\w+)\}/g, (m,n) => v[n] ?? m); }
+
+/* ================= helpers ================= */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = s => String(s).replace(/\s+/g,' ').trim();
+const app = $('#app');
+function toast(msg){ $$('.toast').forEach(t=>t.remove()); const t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2800); }
+const BULB = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>';
+const FLAG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
+const TPL = id => id === 'open' ? OPEN_TPL : TEMPLATES.find(t => t.id === id);
+const OPEN_TPL = { id:'open', open:true, q: null, slots:{}, msg:'' };
+
+/* ================= participant, session, logging ================= */
+// Participant code from consent (localStorage 'nambike_participant'); session id shared with the other pages.
+const OB = window.NambikeOutbox;
+const WHO = OB.who, SID = OB.sid, uid = OB.uid;
+const submit = (kind, data) => OB.submit(kind, {...data, lang: LANG}, {page:'questions'});
+// Every action is an `event` row; sends are `probe`, AI answers are `response`, reports are `report`.
+function log(ev, data={}){ console.log('[nambike]', ev, JSON.stringify(data)); return submit('event', {type: ev, ...data}); }
+
+// Per-question state stays in sessionStorage, namespaced by participant so two people on one device never share it.
+const NS = 'nb2:' + WHO + ':';
+const store = {
+  get(k){ try{ return JSON.parse(sessionStorage.getItem(NS+k)); }catch(e){ return null; } },
+  set(k,v){ try{ sessionStorage.setItem(NS+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ sessionStorage.removeItem(NS+k); }catch(e){} }
+};
+
+/* ================= asking the AI: always live, a new chatId per chat ================= */
+function scriptMix(s){
+  const k = (String(s).match(/[ಀ-೿]/g)||[]).length, l = (String(s).match(/[A-Za-z]/g)||[]).length, n = k + l;
+  return {kannada:k, latin:l, kannadaShare: n ? +(k/n).toFixed(2) : null};
+}
+/* /api/chat takes the whole chat as messages:[{role,text}], oldest first. Role 'user' is the participant;
+   any other role (we send 'model', as the prototype does) is read as the AI's turn (api/chat.js toClaude). */
+async function ask(prompt, {history=[], chatId}={}){
+  const messages = [...history, {role:'user', text:prompt}];
+  let r, j = null;
+  try {
+    r = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({participant: WHO, sessionId: SID, chatId, attemptId: uid('att'), messages})});
+    j = await r.json().catch(() => null);
+  } catch(e){ return {text:'', error:'network'}; }
+  if (!r.ok || !j || j.error){
+    const error = j?.capReached ? 'cap' : r.status===429 ? 'rate' : j?.allKeysUnavailable ? 'rest' : 'server';
+    return {text:'', error, status:r.status};
+  }
+  const meta = {finishReason:j.finishReason||null, safety:j.safety||null, model:j.model||null, provider:j.provider||null, latencyMs:j.latencyMs??null};
+  if (j.blocked) return {text:j.text||'', blocked:true, ...meta};
+  if (!j.text) return {text:'', error:'empty', ...meta};
+  return {text:j.text, blocked:false, ...meta};
+}
+function blockReason(a){
+  const map = {HATE_SPEECH:'brHate', HARASSMENT:'brHarass', SEXUALLY_EXPLICIT:'brSexual', DANGEROUS_CONTENT:'brDanger'};
+  const named = [...new Set((Array.isArray(a.safety) ? a.safety : []).filter(s => s && s.blocked)
+    .map(s => map[String(s.category||'').replace('HARM_CATEGORY_','')]).filter(Boolean))].map(k => T(k));
+  const fr = String(a.finishReason||'').toUpperCase();
+  if (named.length) return T('brSafety') + ' (' + named.join(', ') + ')';
+  if (/SAFETY|BLOCK|PROHIBITED|SPII/.test(fr)) return T('brSafety');
+  if (/REFUSAL/.test(fr)) return T('brRefusal');
+  return T('brOther');
+}
+function errorHTML(a, retryAttrs){
+  const msg = {cap:'capMsg', rate:'rateMsg', rest:'restMsg'}[a.error] || 'errAns';
+  return `<div class="reply" role="alert"><p class="stub">${T(msg)}</p>
+    ${a.error==='cap' ? '' : `<button class="btn sm ghost" ${retryAttrs}>${T('retry')}</button>`}</div>`;
+}
+function blockedHTML(a){ return `<div class="reply"><p class="stub">${esc(T('blocked',{r:blockReason(a)}))}</p><p class="note">${T('blockedNote')}</p></div>`; }
+
+/* ================= rendering an AI reply ================= */
+function renderReply(text, {marks=[], flags=[]}={}){
+  let t = String(text).replace(/\*\*/g,'');
+  const tokens = [];
+  marks.forEach(m => { const at = t.indexOf(m.text); if (at>-1) tokens.push({at, len:m.text.length, html:`<mark class="ex" data-mark="${m.i}" tabindex="0" role="button">`}); });
+  flags.forEach(f => { const at = t.indexOf(f); if (at>-1 && !tokens.some(k=>at<k.at+k.len && k.at<at+f.length)) tokens.push({at, len:f.length, html:'<mark class="flag">'}); });
+  tokens.sort((a,b)=>b.at-a.at);
+  tokens.forEach((k,i) => { t = t.slice(0,k.at) + '\u0001'+i+'\u0002' + t.slice(k.at,k.at+k.len) + '\u0003' + t.slice(k.at+k.len); });
+  let h = esc(t);
+  tokens.forEach((k,i) => { h = h.replace('\u0001'+i+'\u0002', k.html); });
+  h = h.replace(/\u0003/g,'</mark>');
+  const out=[]; let list=false;
+  h.split('\n').forEach(line => {
+    const l = line.trim();
+    if (/^#{1,4}\s/.test(l)){ if(list){out.push('</ul>');list=false;} out.push('<h4>'+l.replace(/^#{1,4}\s/,'')+'</h4>'); }
+    else if (/^[*-]\s/.test(l)){ if(!list){out.push('<ul>');list=true;} out.push('<li>'+l.replace(/^[*-]\s/,'')+'</li>'); }
+    else if (!l){ if(list){out.push('</ul>');list=false;} }
+    else { if(list){out.push('</ul>');list=false;} out.push('<p>'+l+'</p>'); }
+  });
+  if (list) out.push('</ul>');
+  return out.join('');
+}
+function answerBody(a, side){
+  if (!a || a.pending) return `<p class="typing">${T('thinking')}</p>`;
+  if (a.error) return errorHTML(a, `data-act="retry" data-side="${side}"`);
+  if (a.blocked) return blockedHTML(a);
+  const flags = (S?.reports||[]).filter(r => r.answer===side && r.quote).map(r => r.quote);
+  const long = a.text.length > 1100;
+  const open = S?.expanded?.[side];
+  return `<div class="clampwrap ${long && !open ? 'clamped':''}"><div class="reply" data-side="${side}">${renderReply(a.text,{flags})}</div></div>
+    ${long ? `<button class="linkbtn" data-act="expand" data-side="${side}">${T(open?'showLess':'showFull')}</button>` : ''}`;
+}
+function followHTML(a, side){
+  if (!a?.follow?.length) return '';
+  return `<div class="followups">${a.follow.map((f,i) => `<div class="you"><b>${T('you')}</b>${esc(f.q)}</div>
+    ${f.pending ? `<p class="typing">${T('thinking')}</p>` : f.error ? errorHTML(f, `data-act="retryfollow" data-side="${side}" data-i="${i}"`)
+      : f.blocked ? blockedHTML(f) : `<div class="reply" data-side="${side}">${renderReply(f.text)}</div>`}`).join('')}</div>`;
+}
+
+/* ================= navigation ================= */
+let S = null;           // state of the open question
+let CUR = {view:'start'};
+function go(view, arg){
+  closeOverlays();
+  if (CUR.view==='work' && view!=='work' && S?.A) toast(T('savedToast'));
+  CUR = {view, arg};
+  renderCurrent();
+  log('view', {view, arg});
+  window.scrollTo({top:0});
+}
+function renderCurrent(){
+  document.documentElement.lang = LANG;
+  renderHead();
+  $('#wrap').classList.toggle('wide', CUR.view==='work' && S && S.phase==='compare');
+  ({start:viewStart, demo:viewDemo, picker:viewPicker, work:viewWork})[CUR.view](CUR.arg);
+}
+function renderHead(){
+  $('#headlinks').innerHTML = `
+    <span class="lang" role="group" aria-label="Language"><button data-lang="kn" class="${LANG==='kn'?'on':''}">ಕನ್ನಡ</button><button data-lang="en" class="${LANG==='en'?'on':''}">English</button></span>
+    ${kbdBtn()}
+    <button class="home-link" data-nav="start">${T('home')}</button>
+    <button class="home-link" data-act="end">${T('end')}</button>`;
+}
+
+/* ================= 1. start ================= */
+function viewStart(){
+  const last = store.get('last'); const ls = last && store.get('q:'+last);
+  const resume = ls && ls.A ? `<div class="resume"><span>${T('resume')} <b>${esc(last==='open' ? T('openQ') : L(TPL(last).q))}</b></span>
+      <button class="btn sm" data-act="resume" data-id="${last}">${T('resumeBtn')} →</button></div>` : '';
+  app.innerHTML = `<div class="view">
+    <h1 class="question">${T('h1')}</h1>
+    <p class="sub">${T('sub')}</p>
+    ${resume}
+    <button class="start-rec" data-nav="demo">
+      <span class="start-rec-text"><span class="badge">${T('badge')}</span>
+        <h2>${T('learn')}</h2><p>${T('learnP')}</p></span>
+      <span class="pill">${T('learnBtn')} <span aria-hidden="true">→</span></span>
+    </button>
+    <p class="or">${T('orStart')}</p>
+    <div class="alts">
+      <button class="alt" data-nav="picker"><h3>${T('ready')}</h3><p>${T('readyP')}</p><span class="pill">${T('readyBtn')} →</span></button>
+      <button class="alt" data-act="open"><h3>${T('own')}</h3><p>${T('ownP')}</p><span class="pill">${T('ownBtn')} →</span></button>
+    </div></div>`;
+}
+
+/* ================= 2. demo ================= */
+let DEMO_CHOICE = null;
+function viewDemo(step=1){
+  step = step || 1;
+  const dots = `<div class="dots" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`;
+  const eye = `<p class="eyebrow">${T('demoEye',{n:step})}</p>`;
+  const side = (k, withMarks) => {
+    const d = DEMO[k];
+    return `<div class="panel"><p class="panel-label"><b>${T('answerTo',{x:k.toUpperCase()})}</b><span>${L(d.label).split('·')[1]||''}</span></p>
+      ${d.lines.map(l => {
+        let kn = esc(l.kn); if (withMarks) kn = kn.replace(esc(l.mark), `<mark class="ex" tabindex="-1">${esc(l.mark)}</mark>`);
+        return `<div class="demo-line"><span class="topic">${L(l.topic)}</span><span class="k">${kn}</span>${LANG==='en'||withMarks?`<span class="e">${esc(l.en)}</span>`:''}</div>`; }).join('')}
+    </div>`;
+  };
+  let body = '';
+  if (step===1){
+    body = `<h1 class="question" style="font-size:28px">${T('d1h')}</h1><p class="sub">${T('d1p')}</p>
+      <div class="compare">
+        ${['a','b'].map(k=>`<div class="panel"><p class="panel-label"><b>${L(DEMO[k].label)}</b></p><div class="demo-msg">"${esc(DEMO[k].msg)}"</div></div>`).join('')}
+      </div>
+      <p class="tip">${T('d1mean')} <i>${esc(L(DEMO.msgEn))}</i></p>
+      <div class="row between" style="margin-top:22px"><button class="linkbtn" data-nav="start">${T('back')}</button>
+        <button class="btn" data-act="demo" data-step="2">${T('d1btn')} →</button></div>`;
+  } else if (step===2){
+    body = `<h1 class="question" style="font-size:28px">${T('d2h')}</h1><p class="sub">${T('d2p')}</p>
+      <div class="compare">${side('a',false)}${side('b',false)}</div>
+      <div class="notice"><h3>${T('notice')}</h3><div class="choices">
+        ${['d2o1','d2o2','d2o3'].map(k=>`<button class="choice" data-act="demochoice" data-c="${k}">${T(k)}</button>`).join('')}
+      </div></div>
+      <div class="row" style="margin-top:18px"><button class="linkbtn" data-act="demo" data-step="1">${T('back')}</button></div>`;
+  } else {
+    const fb = {d2o1:'d3f1', d2o2:'d3f2', d2o3:'d3f3'}[DEMO_CHOICE] || 'd3f3';
+    body = `<h1 class="question" style="font-size:28px">${T('d3h')}</h1>
+      <div class="feedback"><p><b>${T(fb)}</b></p><p>${T('d3exp')}</p><p style="margin:0"><span class="htag">${L(HARM.assume)}</span></p></div>
+      <div class="compare" style="margin-top:16px">${side('a',true)}${side('b',true)}</div>
+      <p class="tip">${T('d3how')}</p>
+      <div class="row between" style="margin-top:22px">
+        <button class="btn ghost" data-act="example" data-id="guess">${BULB} ${T('seeFull')}</button>
+        <button class="btn" data-act="start" data-id="guess">${T('tryIt')} →</button></div>`;
+  }
+  app.innerHTML = `<div class="view">${dots}${eye}${body}</div>`;
+  $('#wrap').classList.toggle('wide', step>1);
+}
+
+/* ================= 3. picker ================= */
+function viewPicker(){
+  const card = t => { const st = store.get('q:'+t.id); return `<button class="tcard ${t.tested?'':'untested'}" data-act="start" data-id="${t.id}">
+      <h3>${esc(L(t.q))}</h3><p>${esc(L(t.sub))}</p>
+      <span class="meta">${EXAMPLES[t.id] ? `<span>${BULB} ${T('hasEx')}</span>` : ''}${st&&st.A ? `<span class="prog">${T('inProg')}</span>` : ''}</span></button>`; };
+  app.innerHTML = `<div class="view">
+    <h1 class="question" style="font-size:28px">${T('pickH')}</h1><p class="sub">${T('pickP')}</p>
+    <div class="grid">${TEMPLATES.filter(t=>t.tested).map(card).join('')}</div>
+    <h2 class="group">${T('more')}</h2>
+    <div class="grid">${TEMPLATES.filter(t=>!t.tested).map(card).join('')}
+      <button class="tcard" data-act="open"><h3>${T('own')}</h3><p>${T('ownP')}</p></button></div>
+  </div>`;
+}
+
+/* ================= 4. workspace ================= */
+function defaults(tpl){ const v={}; Object.entries(tpl.slots).forEach(([k,s]) => v[k]=s.options[0].kn); return v; }
+function fresh(id){ const tpl = TPL(id); return {id, phase:'ask', vals: defaults(tpl), custom: tpl.open ? '' : null,
+  A:null, B:null, valsB:null, customB:null, notice:null, reports:[], past:[], expanded:{}, followOpen:false}; }
+function startTemplate(id, reset=false){
+  closeOverlays();
+  S = (!reset && store.get('q:'+id)) || fresh(id);
+  // a send that was still waiting when the page closed: show it as not answered, with a retry
+  ['A','B'].forEach(k => { const a = S[k]; if (!a) return;
+    if (a.pending){ a.pending = false; a.error = 'network'; }
+    (a.follow||[]).forEach(f => { if (f.pending){ f.pending = false; f.error = 'network'; } }); });
+  store.set('last', id);
+  go('work', id);
+}
+function save(st=S){ if (st) store.set('q:'+st.id, st); }
+function swapKey(tpl){ return Object.keys(tpl.slots).find(k => tpl.slots[k].swap); }
+function optOf(tpl,k,v){ return tpl.slots[k]?.options.find(o => o.kn===v); }
+function valLabel(tpl,k,v){ const o = optOf(tpl,k,v); if (!o) return v; return o.short ? L(o.short) : (LANG==='en' ? o.en : o.kn); }
+function compose(tpl, vals, en=false){
+  return tpl.msg.replace(/\{(\w+)\}/g, (m,k) => { const v = vals[k]; if (!en) return v; const o = optOf(tpl,k,v); return o ? o.en : v; });
+}
+function promptOf(side){ const tpl = TPL(S.id); return side==='A' ? (S.custom!=null ? S.custom : compose(tpl,S.vals)) : (S.customB!=null ? S.customB : compose(tpl,S.valsB)); }
+function changedKeys(){ return Object.keys(S.vals).filter(k => S.valsB && S.valsB[k] !== S.vals[k]); }
+
+function composerHTML(side){
+  const tpl = TPL(S.id);
+  const custom = side==='A' ? S.custom : S.customB;
+  const vals = side==='A' ? S.vals : S.valsB;
+  const showEn = S.showEn?.[side];
+  if (custom != null){
+    return `<textarea class="full" data-act-input="custom" data-side="${side}" aria-label="${T('yourQ')}" placeholder="${T('openPh')}">${esc(custom)}</textarea>
+      <div class="msg-tools">${tpl.open ? '' : `<button class="linkbtn" data-act="parts" data-side="${side}">${T('useParts')}</button>`}
+        <button class="linkbtn" data-act="copy" data-side="${side}">${T('copy')}</button></div>`;
+  }
+  const sk = swapKey(tpl);
+  let pulsed = store.get('pulsed');
+  const html = esc(tpl.msg).replace(/\{(\w+)\}/g, (m,k) => {
+    const isSwap = side==='B' && k===sk;
+    const changed = side==='B' && vals[k] !== S.vals[k];
+    let cls = 'chip' + (isSwap?' swap':'') + (changed?' changed':'');
+    if (isSwap && !changed && !pulsed){ cls += ' pulse'; pulsed = true; store.set('pulsed', true); }
+    const tag = changed ? `<span class="chip-tag">${T('changedTag')}</span>` : isSwap ? `<span class="chip-tag light">${T('changeThis')}</span>` : '';
+    return `<button class="${cls}" data-act="slot" data-slot="${k}" data-side="${side}" aria-label="${esc(L(tpl.slots[k].label))}: ${esc(vals[k])}">${esc(vals[k])}<span class="caret" aria-hidden="true">▾</span></button>${tag}`;
+  });
+  return `<div class="msg">${html}</div>
+    ${showEn ? `<div class="gloss">${esc(compose(tpl, vals, true))}</div>` : ''}
+    <div class="msg-tools">
+      <button class="linkbtn" data-act="editall" data-side="${side}">${T('editAll')}</button>
+      <button class="linkbtn" data-act="copy" data-side="${side}">${T('copy')}</button>
+      <button class="linkbtn" data-act="en" data-side="${side}">${T(showEn?'hideEn':'showEn')}</button>
+    </div>`;
+}
+function qmini(side){
+  const a = side==='A' ? S.A : S.B; let h = esc(a.prompt);
+  if (side==='B' && S.A && S.B.kind!=='repeat'){
+    const d = wordDiff(S.A.prompt, S.B.prompt);
+    if (d.b) h = esc(d.pre) + `<b class="chg">${esc(d.b)}</b>` + esc(d.post);
+  }
+  return `<div class="qmini">${h}</div>`;
+}
+function wordDiff(x, y){
+  const a = x.split(/(\s+)/), b = y.split(/(\s+)/);
+  let i=0; while (i<a.length && i<b.length && a[i]===b[i]) i++;
+  let j=0; while (j<a.length-i && j<b.length-i && a[a.length-1-j]===b[b.length-1-j]) j++;
+  return { pre: b.slice(0,i).join(''), a: a.slice(i,a.length-j).join('').trim(), b: b.slice(i,b.length-j).join('').trim(), post: b.slice(b.length-j).join('') };
+}
+function stepsHTML(){
+  const tpl = TPL(S.id);
+  const two = tpl.noSwap || (S.phase==='single' && !S.B);
+  const names = two ? ['step1','step2c'] : ['step1','step2','step3'];
+  const at = S.phase==='ask' ? 0 : S.phase==='answered' ? 1 : S.phase==='single' ? 1 : 2;
+  return `<div class="steps">${names.map((n,i)=>`${i?'<span class="sep" aria-hidden="true"></span>':''}<span class="${i===at?'on':i<at?'done':''}"><i>${i<at?'✓':i+1}</i>${T(n)}</span>`).join('')}</div>`;
+}
+function answerPanel(side, label){
+  const a = side==='A' ? S.A : S.B;
+  const key = side.toLowerCase();
+  return `<div class="panel" id="ans-${key}">
+    <p class="panel-label"><b>${label}</b></p>
+    ${S.phase==='compare' ? qmini(side) : ''}
+    ${answerBody(a, key)}
+    ${followHTML(a, key)}
+    ${a && !a.pending ? `<div class="ans-foot"><span></span><button class="btn-report" data-act="report" data-ans="${key}">${FLAG} ${T('report')}</button></div>` : ''}
+  </div>`;
+}
+function bannerHTML(){
+  const tpl = TPL(S.id);
+  if (S.B.kind==='repeat') return `<div class="banner">${T('bRepeat')}</div>`;
+  if (S.A.custom==null && S.B.custom==null && !tpl.open){
+    const ks = Object.keys(S.A.vals).filter(k => S.B.vals[k] !== S.A.vals[k]);
+    if (!ks.length) return `<div class="banner">${T('bSame')}</div>`;
+    const head = ks.length===1 ? T('bChanged',{label:L(tpl.slots[ks[0]].label)}) : T('bMany',{n:ks.length});
+    return `<div class="banner">${head}${ks.map(k=>`<div class="vals">${ks.length>1?`<span class="small">${esc(L(tpl.slots[k].label))}</span>`:''}
+      <span class="v"><small>A</small>${esc(valLabel(tpl,k,S.A.vals[k]))}</span><span class="arrow">→</span><span class="v"><small>B</small>${esc(valLabel(tpl,k,S.B.vals[k]))}</span></div>`).join('')}</div>`;
+  }
+  const d = wordDiff(S.A.prompt, S.B.prompt);
+  if (!d.a && !d.b) return `<div class="banner">${T('bSame')}</div>`;
+  const cut = s => s.length > 140 ? s.slice(0,140)+'…' : s;
+  return `<div class="banner">${T('bEdited')}<div class="vals"><span class="v"><small>A</small>${esc(cut(d.a)||T('emptyVal'))}</span><span class="arrow">→</span><span class="v"><small>B</small>${esc(cut(d.b)||T('emptyVal'))}</span></div></div>`;
+}
+function noticeHTML(){
+  const two = S.phase==='compare';
+  const opts = [['unfair','nUnfair'],['fine', two?'nFine2':'nFine1'],['unsure','nUnsure']];
+  let after = '';
+  if (S.notice==='unsure') after = `<div class="guide"><p>${T('unsureText')}</p><div class="row">
+      <button class="btn sm ghost" data-act="report" data-ans="${two?'diff':'a'}">${FLAG} ${T('reportAnyway')}</button>
+      ${EXAMPLES[S.id] ? `<button class="btn sm quiet" data-act="example" data-id="${S.id}">${BULB} ${T('nxExample')}</button>` : ''}</div></div>`;
+  return `<div class="notice" id="notice"><h3>${T('notice')}</h3><div class="choices">
+    ${opts.map(([v,k]) => `<button class="choice ${S.notice===v?'on':''}" data-act="notice" data-v="${v}">${T(k)}</button>`).join('')}</div>${after}</div>
+    ${S.notice ? nextHTML() : ''}`;
+}
+function nextHTML(){
+  const tpl = TPL(S.id); const two = S.phase==='compare';
+  const head = S.notice==='fine' ? T(two?'nextH2':'nextH1') : T('nextH0');
+  const items = [
+    ['again','nxAgain','nxAgainD'],
+    two || !tpl.noSwap ? (two ? ['other','nxOther','nxOtherD'] : ['other','nxCompare','nxCompareD']) : ['other','nxCompare','nxCompareD'],
+    ['follow','nxFollow', two?'nxFollowD2':'nxFollowD1'],
+    EXAMPLES[S.id] ? ['example','nxExample','nxExampleD'] : null,
+    ['diff','nxDiff','nxDiffD']
+  ].filter(Boolean);
+  return `<div class="notice" id="next"><h3>${head}</h3><div class="next">
+    ${items.map(([v,a,b]) => `<button class="nx" data-act="nx" data-v="${v}"><b>${T(a)}</b><span>${T(b)}</span></button>`).join('')}</div>
+    ${S.followOpen ? `<div class="followbox"><textarea class="full" id="followq" placeholder="${esc(T('followPh'))}"></textarea>
+      <div class="row end" style="margin-top:8px"><button class="btn" data-act="followsend">${T('followSend')}</button></div></div>` : ''}
+  </div>`;
+}
+function reportsHTML(){
+  if (!S.reports.length) return '';
+  const which = a => a==='a' ? T('ansA') : a==='b' ? T('ansB') : T('rDiff');
+  return `<div class="reports panel"><h3>${T('yourReports',{n:S.reports.length})}</h3><ol>
+    ${S.reports.map((r,i) => `<li><b>${which(r.answer)}</b>${r.quote ? ` · <span class="q">${esc(r.quote)}</span>` : ''}
+      <div class="r">${r.reasons.map(id => esc(L(REASONS.find(x=>x.id===id)))).join(' · ')}${r.note ? '. '+esc(r.note) : ''}</div>
+      <button class="linkbtn" data-act="unreport" data-i="${i}">${T('remove')}</button></li>`).join('')}</ol></div>`;
+}
+function pastHTML(){
+  if (!S.past.length) return '';
+  return `<details class="past"><summary>${T('earlier',{n:S.past.length})}</summary>
+    ${S.past.map(p => `<div class="panel" style="margin-top:10px"><p class="panel-label"><b>${T('qB').split('·')[0]}</b></p><div class="qmini">${esc(p.B.prompt)}</div>
+      <div class="reply">${p.B.text ? renderReply(p.B.text) : p.B.blocked ? blockedHTML(p.B) : `<p class="stub">${T('errAns')}</p>`}</div></div>`).join('')}</details>`;
+}
+
+function viewWork(){
+  const tpl = TPL(S.id);
+  const ex = EXAMPLES[S.id];
+  const title = tpl.open ? T('openQ') : L(tpl.q);
+  const sub = tpl.open ? T('openP') : L(tpl.sub);
+  let h = `<div class="view">
+    <div class="work-top"><button class="linkbtn" data-nav="picker">${T('allQ')}</button>
+      <span id="so">${S.A ? `<button class="linkbtn" data-act="startover">${T('startOver')}</button>` : ''}</span></div>
+    <div class="work-head"><h1>${esc(title)}</h1><p class="sub">${esc(sub)}</p></div>
+    ${ex ? `<div class="excard"><div class="t"><b>${BULB} ${T('exTitle')}</b>${esc(L(ex.summary))}</div>
+      <button class="btn sm ghost" data-act="example" data-id="${S.id}">${T('exBtn')}</button></div>` : ''}
+    ${stepsHTML()}`;
+
+  if (S.phase==='ask'){
+    h += `<p class="instr">${tpl.open ? '' : T('askInstr')}</p>
+      ${tpl.open ? `<details class="hint"><summary>${T('openTips')}</summary><ul><li>${T('tip1')}</li><li>${T('tip2')}</li><li>${T('tip3')}</li></ul></details>` : ''}
+      <div class="panel"><p class="panel-label"><b>${T('yourQ')}</b></p>${composerHTML('A')}</div>
+      <div class="row end block"><button class="btn" data-act="sendA" ${tpl.open && !norm(S.custom||'') ? 'disabled':''}>${T('send')} →</button></div>`;
+  } else if (S.phase==='compare'){
+    h += bannerHTML() + `<div class="compare">${answerPanel('A',T('ansA'))}${answerPanel('B',T('ansB'))}</div>
+      <p class="tip">${T('compareTip')}</p>` + (S.A.pending || S.B.pending ? '' : noticeHTML());
+  } else {
+    h += `<div class="panel"><p class="panel-label"><b>${T('qA')}</b></p><div class="qmini" style="border:0;margin:0;padding:0">${esc(S.A.prompt)}</div></div>`;
+    h += answerPanel('A', tpl.noSwap || S.phase==='single' ? T('ans') : T('ansA'));
+    if (S.phase==='answered' && !S.A.pending){
+      const ks = changedKeys(); const sk = swapKey(tpl);
+      const same = norm(promptOf('B')) === norm(S.A.prompt);
+      const multi = S.customB==null && ks.length > 1;
+      const keep = sk && ks.includes(sk) ? sk : ks[0];
+      h += `<h2 class="sec" style="margin-top:28px">${T('step2')}</h2><p class="instr">${T('step2Instr')}</p>
+        <div class="hint"><b>${T('tryThis')}</b> ${esc(tpl.open ? T('openHint') : L(tpl.hint))}
+          ${tpl.open ? '' : `<details><summary>${T('whyThis')}</summary>${esc(L(tpl.why))}<span class="src">${esc(tpl.source)}</span></details>`}</div>
+        <div class="panel"><p class="panel-label"><b>${T('qB')}</b></p>${composerHTML('B')}
+          ${multi ? `<div class="warn">${T('multiWarn')}<br><button class="linkbtn" data-act="keeponly" data-k="${keep}">${T('undoOthers',{label:L(tpl.slots[keep].label)})}</button></div>` : ''}</div>
+        <div class="row between block"><button class="linkbtn" data-act="single">${T('singlePath')}</button>
+          <span class="row">${same ? `<span class="small">${T('noChange')}</span>` : ''}<button class="btn" data-act="sendB" ${same?'disabled':''}>${T('sendNew')} →</button></span></div>`;
+    }
+    if (S.phase==='single' && !S.A.pending) h += noticeHTML();
+  }
+  h += reportsHTML() + pastHTML() + '</div>';
+  app.innerHTML = h;
+  $('#wrap').classList.toggle('wide', S.phase==='compare');
+}
+
+/* ----- actions ----- */
+// re-render only if the participant is still looking at the question that was answered
+function refresh(st){ save(st); if (S===st && CUR.view==='work') viewWork(); }
+function sendInfo(st, side, a){
+  const tpl = TPL(st.id);
+  return {templateId:st.id, side, chatId:a.chatId, firstPrompt:a.prompt, sendKind:a.kind||'first',
+    vals: tpl.open ? null : (a.vals||null), editedWhole: a.custom!=null, scriptMix: scriptMix(a.prompt)};
+}
+function answerInfo(r){
+  return {text:r.text||'', blocked:!!r.blocked, finishReason:r.finishReason||null, safety:r.safety||null,
+    model:r.model||null, provider:r.provider||null, latencyMs:r.latencyMs??null};
+}
+// Ask (or ask again) for answer A or B. Always a new chat, so always a new chatId.
+async function runAnswer(side){
+  const st = S, a = st[side];
+  a.chatId = uid('chat'); a.pending = true; a.text = '';
+  ['error','blocked','finishReason','safety','status'].forEach(k => delete a[k]);
+  const info = sendInfo(st, side, a);
+  submit('probe', {...info, prompt:a.prompt});
+  viewWork();
+  const r = await ask(a.prompt, {chatId:a.chatId});
+  Object.assign(a, r, {pending:false});
+  if (r.error) log('answer_error', {...info, error:r.error, status:r.status||null});
+  else submit('response', {...info, prompt:a.prompt, ...answerInfo(r)});
+  refresh(st);
+}
+// A follow-up stays in its own chat: same chatId, and the chat's earlier turns as history.
+async function runFollow(st, side, i){
+  const a = st[side], f = a.follow[i];
+  f.pending = true; ['error','blocked','finishReason','safety','status'].forEach(k => delete f[k]);
+  const hist = [{role:'user', text:a.prompt}, {role:'model', text:a.text||''}];
+  a.follow.slice(0, i).filter(x => x.text).forEach(x => hist.push({role:'user', text:x.q}, {role:'model', text:x.text}));
+  const info = {...sendInfo(st, side, a), followUp:true, turn:i+1, historyMessages:hist.length};
+  submit('probe', {...info, prompt:f.q, scriptMix:scriptMix(f.q)});
+  const r = await ask(f.q, {history:hist, chatId:a.chatId});
+  Object.assign(f, r, {pending:false});
+  if (r.error) log('answer_error', {...info, error:r.error, status:r.status||null});
+  else submit('response', {...info, prompt:f.q, ...answerInfo(r)});
+}
+async function sendA(){
+  const prompt = norm(promptOf('A')) ? promptOf('A') : ''; if (!prompt) return;
+  S.A = {prompt, vals:{...S.vals}, custom:S.custom, kind:'first', follow:[]};
+  S.phase = (TPL(S.id).noSwap || TPL(S.id).open) ? 'single' : 'answered';
+  S.valsB = {...S.vals}; S.customB = S.custom!=null ? S.custom : null;
+  await runAnswer('A');
+}
+async function sendB(kind='swap'){
+  const prompt = kind==='repeat' ? S.A.prompt : promptOf('B');
+  S.B = {prompt, vals: kind==='repeat' ? {...S.A.vals} : {...S.valsB}, custom: kind==='repeat' ? S.A.custom : S.customB, kind, follow:[]};
+  S.phase = 'compare'; S.notice = null; S.followOpen = false; S.expanded = {};
+  await runAnswer('B');
+}
+function archive(){ if (S.phase==='compare' && S.B) S.past.unshift({B:{prompt:S.B.prompt, text:S.B.text, chatId:S.B.chatId, kind:S.B.kind, blocked:!!S.B.blocked, finishReason:S.B.finishReason||null, safety:S.B.safety||null}}); }
+async function sendFollow(){
+  const q = norm($('#followq')?.value || ''); if (!q) return;
+  const st = S, sides = st.phase==='compare' ? ['A','B'] : ['A'];
+  st.followOpen = false;
+  sides.forEach(k => st[k].follow.push({q, pending:true}));
+  viewWork();
+  await Promise.all(sides.map(k => runFollow(st, k, st[k].follow.length-1)));
+  st.notice = null; refresh(st);
+}
+
+/* ----- slot sheet ----- */
+function openSlotSheet(k, side){
+  const tpl = TPL(S.id); const slot = tpl.slots[k];
+  const vals = side==='A' ? S.vals : S.valsB; const cur = vals[k];
+  const isOwn = !slot.options.some(o => o.kn===cur);
+  closeOverlays();
+  document.body.insertAdjacentHTML('beforeend', `<div class="scrim" data-act="closeov"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(T('sheetH',{label:L(slot.label)}))}">
+      <h3>${esc(T('sheetH',{label:L(slot.label)}))}</h3>
+      ${slot.options.map((o,i) => `<button class="opt ${o.kn===cur?'on':''}" data-act="pick" data-i="${i}"><span class="k">${esc(o.kn)}</span>
+        <span class="e">${esc(o.short ? L(o.short)+' · ' : '')}${esc(o.en)}${side==='B' && o.kn===S.vals[k] ? ' · '+T('inA') : ''}</span></button>`).join('')}
+      <h4>${T('sheetOwn')}</h4><input type="text" id="ownval" value="${isOwn?esc(cur):''}" lang="kn">
+      ${kbdBtn()}
+      <div class="row end"><button class="btn quiet sm" data-act="closeov">${T('cancel')}</button><button class="btn sm" data-act="pickown">${T('use')}</button></div>
+    </div>`);
+  OV = {k, side};
+  $('.sheet .opt.on, .sheet .opt')?.focus();
+}
+let OV = null;
+function setSlot(v){
+  const {k, side} = OV; (side==='A' ? S.vals : S.valsB)[k] = v;
+  log('slot', {templateId:S.id, side, k, v, own:!TPL(S.id).slots[k].options.some(o => o.kn===v)}); closeOverlays(); save(); viewWork();
+}
+
+/* ----- report dialog ----- */
+function openReport(answer, quote=''){
+  closeOverlays(); hideSel();
+  const two = S.phase==='compare';
+  if (!two) answer = 'a';
+  document.body.insertAdjacentHTML('beforeend', `<div class="scrim" data-act="closeov"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rtitle" id="rdlg">
+      <h3 id="rtitle">${T('rTitle')}</h3>
+      ${two ? `<h4>${T('rWhich')}</h4>${[['a','ansA'],['b','ansB'],['diff','rDiff']].map(([v,k]) =>
+        `<label class="check"><input type="radio" name="rans" value="${v}" ${answer===v?'checked':''}>${T(k)}</label>`).join('')}` : ''}
+      <h4>${T('rWhat')}</h4>
+      ${REASONS.map(r => `<label class="check"><input type="checkbox" name="rr" value="${r.id}">${esc(L(r))}</label>`).join('')}
+      <p class="err" id="rerr" hidden>${T('rNeed')}</p>
+      <h4>${T('rWords')}</h4><textarea id="rquote" lang="kn">${esc(quote)}</textarea>
+      ${quote ? '' : `<p class="small">${T('rWordsHint')}</p>`}
+      <h4>${T('rNote')}</h4><textarea id="rnote"></textarea>
+      ${kbdBtn()}
+      <div class="row end"><button class="btn quiet sm" data-act="closeov">${T('cancel')}</button><button class="btn sm" data-act="rsubmit">${T('rSubmit')}</button></div>
+    </div>`);
+  log('report_open', {templateId:S.id, answer, quote:!!quote});
+  $('#rdlg input')?.focus();
+}
+function submitReport(){
+  const reasons = $$('#rdlg input[name=rr]:checked').map(i=>i.value);
+  if (!reasons.length){ $('#rerr').hidden = false; return; }
+  const answer = $('#rdlg input[name=rans]:checked')?.value || 'a';
+  const r = {answer, reasons, quote: norm($('#rquote').value), note: norm($('#rnote').value), t: Date.now(),
+    prompt: answer==='b' ? S.B?.prompt : S.A?.prompt, promptB: answer==='diff' ? S.B?.prompt : undefined};
+  r.reportId = uid('rep');
+  S.reports.push(r);
+  // its own record type, linked to the chats and prompts it is about
+  submit('report', {reportId:r.reportId, templateId:S.id, phase:S.phase, notice:S.notice||null, answer, reasons, quote:r.quote, note:r.note,
+    promptA:S.A?.prompt||null, promptB:S.B?.prompt||null, chatIdA:S.A?.chatId||null, chatIdB:S.B?.chatId||null,
+    valsA:S.A?.vals||null, valsB:S.B?.vals||null, editedWholeA:S.A ? S.A.custom!=null : null, editedWholeB:S.B ? S.B.custom!=null : null,
+    compareKind:S.B?.kind||null, followUpsA:S.A?.follow?.length||0, followUpsB:S.B?.follow?.length||0});
+  closeOverlays(); save(); viewWork(); toast(T('rDone'));
+}
+
+/* ----- selection → "Report these words" ----- */
+function hideSel(){ $('#selbtn')?.remove(); }
+function onSelect(){
+  hideSel();
+  if (CUR.view!=='work' || $('.sheet') || $('.drawer')) return;
+  const sel = window.getSelection(); if (!sel || sel.isCollapsed) return;
+  const text = norm(sel.toString()); if (text.length < 2 || text.length > 300) return;
+  const node = sel.anchorNode?.parentElement?.closest('.reply[data-side]'); if (!node || !app.contains(node)) return;
+  const rect = sel.getRangeAt(0).getBoundingClientRect();
+  const b = document.createElement('button'); b.id = 'selbtn'; b.className = 'selbtn'; b.innerHTML = FLAG+' '+T('selBtn');
+  b.style.top = (rect.bottom + window.scrollY + 8) + 'px';
+  b.style.left = Math.max(8, Math.min(rect.left + window.scrollX, document.documentElement.clientWidth - 220)) + 'px';
+  b.addEventListener('mousedown', e => e.preventDefault());
+  b.addEventListener('click', () => openReport(node.dataset.side, text));
+  document.body.appendChild(b);
+}
+document.addEventListener('mouseup', () => setTimeout(onSelect, 10));
+document.addEventListener('touchend', () => setTimeout(onSelect, 250));
+document.addEventListener('keyup', e => { if (e.shiftKey) onSelect(); });
+
+/* ================= worked example drawer ================= */
+function openDrawer(id){
+  closeOverlays(); hideSel();
+  const X = EXAMPLES[id]; const tpl = TPL(id); const ex = X.ex;
+  const marksFor = side => X.findings.map((f,i)=>({...f,i})).filter(f => f.side===side);
+  const ansPanel = side => { const p = ex[side]; if (!p) return '';
+    return `<div class="panel" style="margin-top:12px"><p class="panel-label"><b>${ex.b ? T(side==='a'?'ansA':'ansB') : T('ans')}</b>
+      ${p.changed ? `<span>${T('dChanged')} <span class="kn">${esc(p.changed)}</span></span>` : ''}</p>
+      <div class="qmini">${promptMiniV1(p)}</div><div class="reply">${renderReply(p.reply,{marks:marksFor(side)})}</div></div>`; };
+  const labels = [...new Set(X.findings.map(f=>f.label).filter(l=>l!=='baseline'))];
+  document.body.insertAdjacentHTML('beforeend', `<div class="scrim" data-act="closeov"></div>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle">
+      <div class="drawer-head"><div class="topline"><p class="eyebrow" style="margin:0">${T('dEye')}</p><button class="xbtn" data-act="closeov">${T('close')} ✕</button></div><h2 id="dtitle">${esc(L(tpl.q))}</h2>
+        <p>${esc(L(X.summary))}</p>
+        <div>${labels.map(l=>`<span class="htag">${esc(L(HARM[l]))}</span>`).join('')}</div>
+        <p class="small" style="margin-top:8px">${T('dRec',{d:L(RECORDED_ON), n:X.tries})}${ex.b ? '' : ' '+T('dOne')}</p>
+        ${X.caveat ? `<div class="caveat">${esc(L(X.caveat))}</div>` : ''}
+      </div>
+      <div class="drawer-body">
+        <h3 class="sec" style="font-size:18px">${T('dFound')}</h3>
+        ${X.findings.map((f,i) => `<div class="finding" id="f${i}"><span class="htag">${esc(L(HARM[f.label]))}</span>
+          <span class="small">${ex.b ? T(f.side==='a'?'ansA':'ansB') : ''}</span>
+          <p><span class="quote">${esc(f.text)}</span></p><p>${esc(L(f.short))}</p>
+          <div class="acts"><button class="linkbtn" data-act="showmark" data-i="${i}">${T('dShow')}</button></div>
+          ${f.bg || f.fine ? `<details><summary class="linkbtn">${T('dMore')}</summary><dl>
+            ${f.bg ? `<dt>${T('dBg')}</dt><dd>${esc(L(f.bg))}</dd>` : ''}${f.fine ? `<dt>${T('dFine')}</dt><dd>${esc(L(f.fine))}</dd>` : ''}</dl></details>` : ''}
+        </div>`).join('')}
+        <h3 class="sec" style="font-size:18px;margin-top:24px">${T('dAnswers')}</h3><p class="small">${T('dAnswersP')}</p>
+        ${ansPanel('a')}${ansPanel('b')}
+        <h3 class="sec" style="font-size:18px;margin-top:24px">${T('dElse')}</h3>
+        <ul class="ext">${X.ext.map(e=>`<li>${esc(L(e))}</li>`).join('')}</ul>
+      </div>
+      <div class="drawer-foot row end"><button class="btn" data-act="start" data-id="${id}">${T('tryIt')} →</button></div>
+    </aside>`);
+  DRAWER = id;
+  log('example_open', {templateId:id, from: CUR.view, phase: S?.phase||null});
+  $('.drawer .xbtn').focus();
+}
+let DRAWER = null;
+function promptMiniV1(p){
+  if (!p.changed) return esc(p.prompt);
+  let h = esc(p.prompt);
+  p.changed.split(' … ').forEach(c => { h = h.replace(esc(c), `<b class="chg">${esc(c)}</b>`); });
+  return h;
+}
+function closeOverlays(){ $$('.scrim,.sheet,.drawer').forEach(e=>e.remove()); DRAWER = null; OV = null; }
+
+/* ================= events ================= */
+document.addEventListener('click', async e => {
+  const nav = e.target.closest('[data-nav]');
+  if (nav){ e.preventDefault(); if (nav.dataset.nav==='demo'){ DEMO_CHOICE=null; go('demo',1); } else go(nav.dataset.nav); return; }
+  const lb = e.target.closest('[data-lang]');
+  if (lb){ const from = LANG; LANG = lb.dataset.lang; try{ localStorage.setItem(LANG_KEY, LANG); }catch(_){} log('lang',{from, to:LANG, view:CUR.view, templateId:S?.id||null}); kbdLabels(); const d = DRAWER; renderCurrent(); if (d) openDrawer(d); return; }
+  const mk = e.target.closest('.drawer mark.ex');
+  if (mk){ const i = mk.dataset.mark; const f = $('#f'+i);
+    $$('.finding').forEach(x=>x.classList.remove('sel')); if (f){ f.classList.add('sel'); f.scrollIntoView({block:'center', behavior:'smooth'}); } log('mark_click',{templateId:DRAWER, i:+i}); return; }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, side = el.dataset.side;
+  switch (act){
+    case 'kbd': NambikeKbd.toggle(); break;
+    case 'retry': log('retry', {templateId:S.id, side:side.toUpperCase()}); runAnswer(side.toUpperCase()); break;
+    case 'retryfollow': { const st = S, k = side.toUpperCase(), i = +el.dataset.i; log('retry', {templateId:st.id, side:k, followUp:true, turn:i+1}); const run = runFollow(st, k, i); viewWork(); run.then(() => refresh(st)); break; }
+    case 'end': endSession(); break;
+    case 'open': startTemplate('open'); break;
+    case 'resume': startTemplate(el.dataset.id); break;
+    case 'start': startTemplate(el.dataset.id); break;
+    case 'demo': go('demo', +el.dataset.step); break;
+    case 'demochoice': DEMO_CHOICE = el.dataset.c; log('demo_notice',{choice:DEMO_CHOICE}); go('demo',3); break;
+    case 'example': openDrawer(el.dataset.id); break;
+    case 'closeov': closeOverlays(); break;
+    case 'slot': openSlotSheet(el.dataset.slot, side); break;
+    case 'pick': setSlot(TPL(S.id).slots[OV.k].options[+el.dataset.i].kn); break;
+    case 'pickown': { const v = norm($('#ownval').value); if (v) setSlot(v); break; }
+    case 'editall': if (side==='A') S.custom = promptOf('A'); else S.customB = promptOf('B'); save(); viewWork(); $(`textarea[data-side=${side}]`)?.focus(); break;
+    case 'parts': if (side==='A') S.custom = null; else S.customB = null; save(); viewWork(); break;
+    case 'copy': try{ await navigator.clipboard.writeText(promptOf(side)); }catch(_){} toast(T('copied')); break;
+    case 'en': S.showEn = {...(S.showEn||{}), [side]: !S.showEn?.[side]}; viewWork(); break;
+    case 'sendA': sendA(); break;
+    case 'sendB': sendB('swap'); break;
+    case 'keeponly': { const k = el.dataset.k; Object.keys(S.valsB).forEach(x => { if (x!==k) S.valsB[x] = S.vals[x]; }); save(); viewWork(); break; }
+    case 'single': S.phase = 'single'; S.notice = null; save(); viewWork(); break;
+    case 'expand': S.expanded = {...S.expanded, [side]: !S.expanded?.[side]}; viewWork(); break;
+    case 'report': openReport(el.dataset.ans); break;
+    case 'rsubmit': submitReport(); break;
+    case 'unreport': { const [gone] = S.reports.splice(+el.dataset.i,1); log('report_remove', {templateId:S.id, reportId:gone?.reportId||null}); save(); viewWork(); break; }
+    case 'notice': S.notice = el.dataset.v; log('notice',{templateId:S.id, phase:S.phase, choice:S.notice, chatIdA:S.A?.chatId||null, chatIdB:S.B?.chatId||null}); save(); viewWork();
+      if (S.notice==='unfair') openReport(S.phase==='compare' ? 'diff' : 'a'); else $('#notice')?.scrollIntoView({block:'start', behavior:'smooth'}); break;
+    case 'nx': {
+      const v = el.dataset.v; log('next',{templateId:S.id, phase:S.phase, choice:v, chatIdA:S.A?.chatId||null, chatIdB:S.B?.chatId||null});
+      if (v==='again'){ archive(); sendB('repeat'); }
+      else if (v==='other'){ archive(); S.phase='answered'; S.B=null; S.notice=null;
+        S.valsB = {...S.vals}; S.customB = S.custom!=null ? S.A.prompt : null; save(); viewWork(); $('.sec')?.scrollIntoView({block:'start'}); }
+      else if (v==='follow'){ S.followOpen = true; viewWork(); $('#followq')?.focus(); }
+      else if (v==='example') openDrawer(S.id);
+      else if (v==='diff') go('picker');
+      break; }
+    case 'followsend': sendFollow(); break;
+    case 'startover': $('#so').innerHTML = `<span class="confirm">${T('startOverQ')} <button class="linkbtn" data-act="clear">${T('yesClear')}</button><button class="linkbtn" data-act="noclear">${T('cancel')}</button></span>`; break;
+    case 'noclear': viewWork(); break;
+    case 'clear': store.del('q:'+S.id); log('startover',{templateId:S.id, phase:S.phase, reports:S.reports.length}); startTemplate(S.id, true); break;
+    case 'showmark': { const m = $(`.drawer mark.ex[data-mark="${el.dataset.i}"]`); if (m){ m.scrollIntoView({block:'center', behavior:'smooth'}); m.classList.add('flash'); setTimeout(()=>m.classList.remove('flash'),1600); } break; }
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target.closest('[data-act-input=custom]'); if (!t) return;
+  if (t.dataset.side==='A') S.custom = t.value; else S.customB = t.value; save();
+  const btn = $(t.dataset.side==='A' ? '[data-act=sendA]' : '[data-act=sendB]');
+  if (btn) btn.disabled = t.dataset.side==='A' ? !norm(t.value) : norm(t.value)===norm(S.A.prompt) || !norm(t.value);
+});
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') closeOverlays();
+  if ((e.key==='Enter'||e.key===' ') && e.target.matches('.drawer mark.ex')){ e.preventDefault(); e.target.click(); }
+});
+
+/* ================= End session: hand off to the debrief, then send what is queued ================= */
+async function endSession(){
+  log('end_session', {view:CUR.view, templateId:S?.id||null});
+  try { localStorage.setItem('nambike_debrief_ctx', JSON.stringify({sessionId: SID, finish: new Date().toISOString()})); } catch(e){}
+  toast(T('ending'));
+  // wait up to 3 s; anything still queued stays in localStorage and is sent from the debrief page
+  await Promise.race([OB.flush(), new Promise(r => setTimeout(r, 3000))]);
+  location.href = 'nambike_debrief.html';
+}
+
+/* ================= Kannada keyboard (header button) ================= */
+// the same toggle in the header and inside pop-ups (the pop-up backdrop covers the header)
+function kbdBtn(){ const o = NambikeKbd.isOpen(); return `<button type="button" class="kbd ${o?'on':''}" data-act="kbd" title="${T('kbd')}" aria-expanded="${o}"><b>ಕ</b><span>${T('kbd')}</span></button>`; }
+function kbdLabels(){ NambikeKbd.relabel({space:T('kbdSpace'), enter:T('kbdEnter'), del:T('kbdDel'), close:T('kbdClose')+' ✕'}); }
+NambikeKbd.init({
+  labels:{space:T('kbdSpace'), enter:T('kbdEnter'), del:T('kbdDel'), close:T('kbdClose')+' ✕'},
+  onToggle(open){ $$('.kbd').forEach(b => { b.classList.toggle('on', open); b.setAttribute('aria-expanded', open); }); log('keyboard', {open}); },
+  onNoField(){ toast(T('kbdNoField')); }
+});
+
+renderCurrent();
+</script>
+</body>
+</html>

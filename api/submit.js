@@ -12,7 +12,7 @@
  */
 const { dbInsert, dbEnabled, rowMeta, parseBody, cleanId } = require('./_lib.js');
 
-const KINDS = new Set(['consent', 'about_you', 'contact', 'probe', 'response', 'prompt_session', 'debrief', 'event']);
+const KINDS = new Set(['consent', 'about_you', 'contact', 'probe', 'response', 'report', 'prompt_session', 'debrief', 'event']);
 const MAX_BYTES = 200000;
 
 module.exports = async function handler(req, res) {

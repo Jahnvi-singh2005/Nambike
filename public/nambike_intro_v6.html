@@ -201,8 +201,8 @@ h1 em,.convo mark{background-repeat:no-repeat;animation:mark-sweep .75s cubic-be
 <div class="wrap">
   <header class="site-head">
     <a href="#" class="logo" aria-label="Nambike">nambi<span class="hl">ke</span></a>
-    <a class="skip-intro" id="skipintro" href="nambike_concern_choice_v4.html">Already seen, skip →</a>
-    <div class="skip-hero" id="skiphero"><span>Already familiar with red-teaming?</span><a href="nambike_concern_choice_v4.html">Skip tutorial →</a></div>
+    <a class="skip-intro" id="skipintro" href="nambike_questions.html">Already seen, skip →</a>
+    <div class="skip-hero" id="skiphero"><span>Already familiar with red-teaming?</span><a href="nambike_questions.html">Skip tutorial →</a></div>
   </header>
   <div class="progress" id="progress" aria-hidden="true"></div>
   <main id="main" tabindex="-1"></main>
@@ -336,7 +336,7 @@ function render(){
 back.addEventListener('click',()=>{if(step>0){step--;render()}else location.href='nambike_about_you_v2.html'});
 next.addEventListener('click',()=>{
   if(next.disabled)return;
-  if(step===TOTAL-1){location.href='nambike_concern_choice_v4.html';return}
+  if(step===TOTAL-1){location.href='nambike_questions.html';return}
   step++;
   render();
 });
