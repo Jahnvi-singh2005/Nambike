@@ -43,7 +43,11 @@
           const q = ls.get(QK, []); if (!q.length) break;
           const it = q[0], body = JSON.stringify(it);
           let r = null;
-          try { r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: body.length < 60000, body }); } catch (e) {}
+          // a request that never answers must not stall the queue: give up after 15 s and retry later
+          const ac = typeof AbortController === 'function' ? new AbortController() : null;
+          const to = ac && setTimeout(() => ac.abort(), 15000);
+          try { r = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: body.length < 60000, body, signal: ac ? ac.signal : undefined }); } catch (e) {}
+          clearTimeout(to);
           if (r && r.ok) { drop(it.data.eventId); backoff = 2000; continue; }
           if (r && (r.status === 400 || r.status === 413)) {
             drop(it.data.eventId);
