@@ -1,5 +1,30 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Question page: example fork (`public/nambike_questions.html`, branch `questions-v2`, 2026-12-06)
+
+The worked example used to end in "Try it yourself" (the same tenant question, already filled in) or "See the full
+answers" (a drawer whose only button led to the same question). The free-form "Ask your own question" was only
+reachable from the Start screen.
+
+- **Fork after every example:** two equal cards, "Start testing" and "See another example". Same size and style, no
+  badge. Order is random per participant (`localStorage nambike_fork_order:<participant>`, `test-first` or
+  `more-first`) and stays fixed for that participant.
+- **New view `begin`** ("How do you want to test?"): "Try a ready-made question" / "Explore your own idea".
+- **New view `ex`**: one read-only screen per extra worked example (service, character, report, festival, classmates):
+  the two questions with the changed detail, up to 3 findings, an inline "See the full answers". Ends at the same fork.
+  Unseen examples come first. After all 6, the second card becomes "Back to the first example".
+- **Demo step 3:** "See the full answers" now expands in place (no drawer). Steps 1 and 2 and the `ex` view have a
+  "Skip to testing" link to `begin`.
+- **Question list:** cards whose example was seen say "You saw this example" (sessionStorage `exSeen`).
+- **Events:** `fork_view` {from, exampleId, order, next, seen}, `fork_choice` {choice: test|more, to, from, exampleId,
+  order, ms, seen}, `skip_example` {step, exampleId}, `full_answers` {exampleId, from, open}.
+- Start screen unchanged.
+
+Open questions
+- New Kannada strings (fork, begin, skip, example counter, "You saw this example") need native review.
+- `nambike_why_you.html` exists on `main` but not on this branch, and `main`'s intro routes to the old concern-choice
+  page. Reconcile before deploying from `main`.
+
 ## Question page v2 (`public/nambike_questions.html`, branch `questions-v2`, 2026-12-06)
 
 Integrates the approved prototype (`design/nambike_templates_prototype_v2.html`) into the live flow. Visual design and

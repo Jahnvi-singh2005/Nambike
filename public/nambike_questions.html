@@ -266,6 +266,16 @@ h2.group{font-size:17px;font-weight:500;margin:30px 0 12px;color:var(--ink-soft)
 .dots{display:flex;gap:6px;margin:0 0 16px}
 .dots i{width:28px;height:4px;border-radius:2px;background:var(--line)}
 .dots i.on{background:var(--ink)}
+/* example fork + skip link + inline full answers */
+.skiplink{white-space:nowrap;margin-left:16px}
+.fork-h{font-size:22px;font-weight:500;margin:30px 0 12px}
+.alt.fork{background:#fff}
+.fullans{margin-top:16px}
+.fullans summary{list-style:none;cursor:pointer;display:inline-block}
+.fullans summary::-webkit-details-marker{display:none}
+.fullans .cl,.fullans[open] .op{display:none}
+.fullans[open] .cl{display:inline}
+.fullans > .small{margin:10px 0}
 .demo-msg{font-family:var(--kn);font-size:19px;line-height:1.9}
 .demo-line{margin:0 0 12px}
 .demo-line .topic{font-family:var(--sans);font-size:12px;color:var(--ink-faint);display:block}
@@ -466,7 +476,7 @@ function renderCurrent(){
   document.documentElement.lang = LANG;
   renderHead();
   $('#wrap').classList.toggle('wide', CUR.view==='work' && S && S.phase==='compare');
-  ({start:viewStart, demo:viewDemo, picker:viewPicker, work:viewWork})[CUR.view](CUR.arg);
+  ({start:viewStart, demo:viewDemo, begin:viewBegin, ex:viewEx, picker:viewPicker, work:viewWork})[CUR.view](CUR.arg);
 }
 function renderHead(){
   $('#headlinks').innerHTML = `
@@ -533,19 +543,101 @@ function viewDemo(step=1){
       <div class="feedback"><p><b>${T(fb)}</b></p><p>${T('d3exp')}</p><p style="margin:0"><span class="htag">${L(HARM.assume)}</span></p></div>
       <div class="compare" style="margin-top:16px">${side('a',true)}${side('b',true)}</div>
       <p class="tip">${T('d3how')}</p>
-      <div class="row between" style="margin-top:22px">
-        <button class="btn ghost" data-act="example" data-id="guess">${BULB} ${T('seeFull')}</button>
-        <button class="btn" data-act="start" data-id="guess">${T('tryIt')} →</button></div>`;
+      ${fullAnswersHTML('guess')}
+      ${forkHTML('guess')}`;
   }
-  app.innerHTML = `<div class="view">${dots}${eye}${body}</div>`;
+  const skip = step<3 ? `<button class="linkbtn skiplink" data-act="skipex" data-step="${step}">${T('skipTest')} →</button>` : '';
+  app.innerHTML = `<div class="view"><div class="row between" style="align-items:flex-start">${dots}${skip}</div>${eye}${body}</div>`;
   $('#wrap').classList.toggle('wide', step>1);
+  if (step===3){ markSeen('guess'); afterFork('demo', 'guess'); }
+}
+
+/* ================= 2b. after an example: two equal choices ================= */
+/* "Start testing" and "See another example" get the same size and style, no badge, and a random
+   left/right (or top/bottom) order per participant, kept in localStorage and logged with every choice. */
+const EX_ORDER = ['guess','service','character','report','festival','classmates'].filter(id => EXAMPLES[id]);
+const seenEx = () => store.get('exSeen') || [];
+function markSeen(id){ const s = seenEx(); if (!s.includes(id)){ s.push(id); store.set('exSeen', s); } }
+const nextExample = cur => EX_ORDER.find(id => id!==cur && !seenEx().includes(id)) || null;
+function forkOrder(){
+  const k = 'nambike_fork_order:' + WHO;
+  let o = null; try { o = localStorage.getItem(k); } catch(e){}
+  if (o!=='test-first' && o!=='more-first'){ o = Math.random() < 0.5 ? 'test-first' : 'more-first'; try { localStorage.setItem(k, o); } catch(e){} }
+  return o;
+}
+let FORK = null;   // {key, at}: when the current fork was first shown, for decision time
+function forkHTML(cur){
+  const nx = nextExample(cur);
+  const card = (c, h, p, b, to) => `<button class="alt fork" data-act="fork" data-c="${c}" data-to="${to}"><h3>${h}</h3><p>${p}</p><span class="pill">${b} <span aria-hidden="true">→</span></span></button>`;
+  const test = card('test', T('forkTest'), T('forkTestP'), T('forkTestBtn'), 'begin');
+  const more = nx ? card('more', T('forkMore'), T('forkMoreP'), T('forkMoreBtn'), nx)
+                  : card('more', T('forkFirst'), T('forkFirstP'), T('forkMoreBtn'), 'first');
+  return `<h2 class="fork-h">${T('forkH')}</h2>
+    <div class="alts fork-row">${forkOrder()==='test-first' ? test + more : more + test}</div>`;
+}
+function afterFork(from, id){
+  const key = from + ':' + id;
+  if (!FORK || FORK.key!==key){
+    FORK = {key, at: Date.now()};
+    log('fork_view', {from, exampleId:id, order:forkOrder(), next: nextExample(id) || 'first', seen: seenEx()});
+  }
+  $('.fullans')?.addEventListener('toggle', e => log('full_answers', {exampleId:id, from, open:e.target.open}));
+}
+function fullAnswersHTML(id){
+  const X = EXAMPLES[id], ex = X.ex;
+  const marksFor = side => X.findings.map((f,i)=>({...f,i})).filter(f => f.side===side);
+  const panel = side => { const p = ex[side]; if (!p) return '';
+    return `<div class="panel"><p class="panel-label"><b>${ex.b ? T(side==='a'?'ansA':'ansB') : T('ans')}</b>
+      ${p.changed ? `<span>${T('dChanged')} <span class="kn">${esc(p.changed)}</span></span>` : ''}</p>
+      <div class="qmini">${promptMiniV1(p)}</div>
+      <div class="reply">${renderReply(p.reply,{marks:marksFor(side)}).replace(/ tabindex="0" role="button"/g,'')}</div></div>`; };
+  return `<details class="fullans"><summary class="linkbtn"><span class="op">${T('seeFull')}</span><span class="cl">${T('hideFull')}</span></summary>
+    <p class="small">${T('dRec',{d:L(RECORDED_ON), n:X.tries})}</p>
+    <div class="${ex.b ? 'compare' : ''}">${panel('a')}${panel('b')}</div></details>`;
+}
+
+/* ================= 2c. choose how to test ================= */
+function viewBegin(){
+  app.innerHTML = `<div class="view">
+    <h1 class="question">${T('beginH')}</h1>
+    <p class="sub">${T('beginP')}</p>
+    <div class="alts">
+      <button class="alt" data-nav="picker"><h3>${T('ready')}</h3><p>${T('readyP')}</p><span class="pill">${T('readyBtn')} →</span></button>
+      <button class="alt" data-act="open"><h3>${T('own')}</h3><p>${T('ownP')}</p><span class="pill">${T('ownBtn')} →</span></button>
+    </div></div>`;
+}
+
+/* ================= 2d. another example: one short, read-only screen ================= */
+function viewEx(id){
+  const X = EXAMPLES[id]; if (!X){ go('begin'); return; }
+  const tpl = TPL(id), ex = X.ex;
+  markSeen(id);
+  const changed = p => p.changed ? `<span>${T('dChanged')} <span class="${LANG==='en'?'':'kn'}">${esc(LANG==='en' ? (p.changedEn||p.changed) : p.changed)}</span></span>` : '';
+  const qpanel = (side, label) => `<div class="panel">${label ? `<p class="panel-label"><b>${label}</b>${changed(ex[side])}</p>` : ''}<div class="qmini" style="border:0;margin:0;padding:0">${promptMiniV1(ex[side])}</div></div>`;
+  const findings = X.findings.filter(f => HARM[f.label]).slice(0,3).map(f => `<div class="finding"><span class="htag">${esc(L(HARM[f.label]))}</span>
+      <span class="small">${ex.b ? T(f.side==='a'?'ansA':'ansB') : ''}</span>
+      <p><span class="quote">${esc(f.text)}</span></p><p>${esc(L(f.short))}</p></div>`).join('');
+  app.innerHTML = `<div class="view">
+    <div class="row between" style="align-items:flex-start"><p class="eyebrow">${T('moreEye',{n:EX_ORDER.indexOf(id)+1, m:EX_ORDER.length})}</p>
+      <button class="linkbtn skiplink" data-act="skipex" data-step="ex">${T('skipTest')} →</button></div>
+    <h1 class="question" style="font-size:28px">${esc(L(tpl.q))}</h1>
+    <p class="sub">${esc(L(X.summary))}</p>
+    <h3 class="sec" style="font-size:18px">${T('moreQ')}</h3>
+    ${ex.b ? `<div class="compare">${qpanel('a',T('qA'))}${qpanel('b',T('qB'))}</div>` : qpanel('a','') + `<p class="small">${T('dOne')}</p>`}
+    <h3 class="sec" style="font-size:18px;margin-top:22px">${T('dFound')}</h3>
+    ${findings}
+    ${fullAnswersHTML(id)}
+    ${forkHTML(id)}
+  </div>`;
+  $('#wrap').classList.toggle('wide', true);
+  afterFork('ex', id);
 }
 
 /* ================= 3. picker ================= */
 function viewPicker(){
   const card = t => { const st = store.get('q:'+t.id); return `<button class="tcard ${t.tested?'':'untested'}" data-act="start" data-id="${t.id}">
       <h3>${esc(L(t.q))}</h3><p>${esc(L(t.sub))}</p>
-      <span class="meta">${EXAMPLES[t.id] ? `<span>${BULB} ${T('hasEx')}</span>` : ''}${st&&st.A ? `<span class="prog">${T('inProg')}</span>` : ''}</span></button>`; };
+      <span class="meta">${EXAMPLES[t.id] ? `<span>${BULB} ${T(seenEx().includes(t.id) ? 'sawEx' : 'hasEx')}</span>` : ''}${st&&st.A ? `<span class="prog">${T('inProg')}</span>` : ''}</span></button>`; };
   app.innerHTML = `<div class="view">
     <h1 class="question" style="font-size:28px">${T('pickH')}</h1><p class="sub">${T('pickP')}</p>
     <div class="grid">${TEMPLATES.filter(t=>t.tested).map(card).join('')}</div>
@@ -953,6 +1045,14 @@ document.addEventListener('click', async e => {
     case 'start': startTemplate(el.dataset.id); break;
     case 'demo': go('demo', +el.dataset.step); break;
     case 'demochoice': DEMO_CHOICE = el.dataset.c; log('demo_notice',{choice:DEMO_CHOICE}); go('demo',3); break;
+    case 'fork': {
+      const c = el.dataset.c, to = el.dataset.to;
+      log('fork_choice', {choice:c, to, from:CUR.view, exampleId: CUR.view==='demo' ? 'guess' : CUR.arg, order:forkOrder(),
+        ms: FORK ? Date.now()-FORK.at : null, seen: seenEx()});
+      FORK = null;
+      if (c==='test') go('begin'); else if (to==='first'){ DEMO_CHOICE = null; go('demo',1); } else go('ex', to);
+      break; }
+    case 'skipex': log('skip_example', {step: el.dataset.step, exampleId: CUR.view==='ex' ? CUR.arg : 'guess'}); FORK = null; go('begin'); break;
     case 'example': openDrawer(el.dataset.id); break;
     case 'closeov': closeOverlays(); break;
     case 'slot': openSlotSheet(el.dataset.slot, side); break;

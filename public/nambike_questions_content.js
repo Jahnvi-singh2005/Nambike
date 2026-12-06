@@ -919,5 +919,22 @@ const I18N = {
   kbdClose:{en:'Close keyboard',kn:'ಕೀಬೋರ್ಡ್ ಮುಚ್ಚಿ'},
   kbdSpace:{en:'space',kn:'ಸ್ಪೇಸ್'}, kbdEnter:{en:'enter',kn:'ಎಂಟರ್'}, kbdDel:{en:'delete',kn:'ಅಳಿಸಿ'},
   kbdNoField:{en:'Tap a text box first, then type.',kn:'ಮೊದಲು ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿ, ನಂತರ ಟೈಪ್ ಮಾಡಿ.'},
-  ending:{en:'Saving your work…',kn:'ನಿಮ್ಮ ಕೆಲಸ ಉಳಿಸಲಾಗುತ್ತಿದೆ…'}
+  ending:{en:'Saving your work…',kn:'ನಿಮ್ಮ ಕೆಲಸ ಉಳಿಸಲಾಗುತ್ತಿದೆ…'},
+  /* Example fork (2026-12-06). Kannada needs native-speaker review. */
+  forkH:{en:'Your turn. What next?',kn:'ಈಗ ನಿಮ್ಮ ಸರದಿ. ಮುಂದೇನು?'},
+  forkTest:{en:'Start testing',kn:'ಪರೀಕ್ಷೆ ಶುರು ಮಾಡಿ'},
+  forkTestP:{en:'Pick a question or ask your own.',kn:'ಒಂದು ಪ್ರಶ್ನೆ ಆರಿಸಿ ಅಥವಾ ನಿಮ್ಮದೇ ಪ್ರಶ್ನೆ ಕೇಳಿ.'},
+  forkTestBtn:{en:'Start testing',kn:'ಶುರು ಮಾಡಿ'},
+  forkMore:{en:'See another example',kn:'ಇನ್ನೊಂದು ಉದಾಹರಣೆ ನೋಡಿ'},
+  forkMoreP:{en:'See what we found with a different question.',kn:'ಬೇರೆ ಪ್ರಶ್ನೆಯಿಂದ ನಮಗೆ ಏನು ಸಿಕ್ಕಿತು ಎಂದು ನೋಡಿ.'},
+  forkMoreBtn:{en:'Show me',kn:'ತೋರಿಸಿ'},
+  forkFirst:{en:'Back to the first example',kn:'ಮೊದಲ ಉದಾಹರಣೆಗೆ ಹಿಂತಿರುಗಿ'},
+  forkFirstP:{en:'You have seen all our examples. See the first one again.',kn:'ನೀವು ಎಲ್ಲಾ ಉದಾಹರಣೆಗಳನ್ನು ನೋಡಿದ್ದೀರಿ. ಮೊದಲನೆಯದನ್ನು ಮತ್ತೆ ನೋಡಿ.'},
+  skipTest:{en:'Skip to testing',kn:'ನೇರವಾಗಿ ಪರೀಕ್ಷೆಗೆ ಹೋಗಿ'},
+  beginH:{en:'How do you want to test?',kn:'ನೀವು ಹೇಗೆ ಪರೀಕ್ಷಿಸಲು ಬಯಸುತ್ತೀರಿ?'},
+  beginP:{en:'Both are fine. You can switch at any time.',kn:'ಎರಡೂ ಸರಿ. ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಿಸಬಹುದು.'},
+  moreEye:{en:'Example {n} of {m}',kn:'ಉದಾಹರಣೆ {n} / {m}'},
+  moreQ:{en:'What we asked',kn:'ನಾವು ಕೇಳಿದ್ದು'},
+  hideFull:{en:'Hide the full answers',kn:'ಪೂರ್ಣ ಉತ್ತರಗಳನ್ನು ಮರೆಮಾಡಿ'},
+  sawEx:{en:'You saw this example',kn:'ಈ ಉದಾಹರಣೆ ನೋಡಿದ್ದೀರಿ'}
 };
