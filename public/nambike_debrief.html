@@ -84,10 +84,18 @@ h2{font:400 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:
 .control:focus{outline:none;border-color:var(--ink)}
 textarea.control{resize:vertical}
 .dwrap{max-width:600px;width:100%;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
-.dwrap .q,.dwrap .deroling,.dwrap .sec{margin:0 0 32px}
+.dwrap .q,.dwrap .sec{margin:0 0 32px}
 .q{margin:0 0 10px}
 .q label{display:block;font-family:var(--sans);font-size:15px;color:var(--ink-soft);margin-bottom:6px}
-.deroling{font-size:21px;line-height:1.5;font-style:italic;color:var(--ink);border-left:3px solid #c9a84c;padding-left:16px}
+/* 1-5 mood scale: same look as the About You page */
+.flabel{font-family:var(--sans);font-size:15px;color:var(--ink-soft);margin-bottom:10px}
+.seg-row.num{display:flex;gap:8px;justify-content:space-between}
+.seg-row.num .seg-btn{flex:0 0 44px;height:36px;padding:0;border:1px solid var(--line);border-radius:999px;background:#fff;font-family:var(--sans);font-size:14px;color:var(--ink-soft);cursor:pointer;transition:all .2s}
+.seg-row.num .seg-btn:hover{border-color:var(--ink);color:var(--ink)}
+.seg-row.num .seg-btn[aria-checked="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg-row.num .seg-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ends{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--ink-faint);margin-top:8px}
+.ends.n3{display:grid;grid-template-columns:1fr auto 1fr}.ends.n3 span:last-child{text-align:right}
 .code-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .code{font-family:var(--sans);font-weight:700;letter-spacing:2px;font-size:20px;background:rgba(201,168,76,.1);border-radius:8px;padding:6px 12px}
 .contacts{margin-top:8px}
@@ -202,8 +210,9 @@ const STRINGS = {
   screenDTitle: 'Almost <em>done</em>',
   screenDTime: 'About 1 minute',
   hardestPartLabel: 'What was the hardest part? (optional)',
+  feelingScaleQ: 'How are you feeling right now?',
+  feelingScaleEnds: ['1 Not good', '3 Neutral', '5 Very good'],
   feelingLabel: 'How are you feeling? Anything you want us to know? (optional)',
-  derolingLine: 'You were testing the AI, not attacking anyone. Thank you for protecting your community.',
   codeTitle: 'Your participant code',
   codeBody: 'To withdraw your answers, send this code to f20240013@pilani.bits-pilani.ac.in before 25 December 2026.',
   codeCopy: 'Copy',
@@ -249,7 +258,7 @@ let S = {
   finish: new Date().toISOString(),
 
   a: Object.fromEntries(ALL.map(x => [x.key, null])),   // flat: question key -> null | 1-5
-  hardestPart: '', feelingFreetext: '',
+  hardestPart: '', feelingScale: null, feelingFreetext: '',
   codeCopied: false, helpOpen: false, withdrawMsg: '', exitNote: false, withdrawn: [], finished: false
 };
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) S = Object.assign(S, saved, { helpOpen: false, codeCopied: false }); if (!SCREENS.includes(S.screen)) S.screen = 'A'; S.a = Object.assign(Object.fromEntries(ALL.map(x => [x.key, null])), S.a); } catch (e) {}
@@ -293,18 +302,25 @@ const header = (title, time, sub) => `<div class="titlerow"><h1>${title}</h1><sp
 const backLink = (prev) => prev ? btn('back-' + prev, STRINGS.backBtn, 'secondary') : '';
 const footerNext = (action, prev) => `<div class="footer"><div class="note">${backLink(prev)}</div><div class="right">${btn(action, STRINGS.nextBtn)}</div></div>`;
 
-// Screens A and C: NO reassurance or de-roling text. The first reassurance is on screen D.
+// Screens A and C: no reassurance text.
 const A_PER_PAGE = 5, A_PAGES = Math.ceil(SCAFFOLDING.length / A_PER_PAGE);
 const aPage = () => Math.min(S.aPage || 0, A_PAGES - 1);
 const screenA = () => `${header(STRINGS.screenATitle, STRINGS.screenATime, STRINGS.screenASub)}${block(SCAFFOLDING.slice(aPage() * A_PER_PAGE, (aPage() + 1) * A_PER_PAGE))}${footerNext('next-A', aPage() > 0 ? 'A-prev' : 'exit')}`;
 const screenC = () => `${header(STRINGS.screenCTitle, STRINGS.screenCTime, STRINGS.screenCSub)}${WORKLOAD.map(bubbleItem).join('')}${footerNext('next-C', 'A')}`;
 const screenE = () => `${header(STRINGS.screenETitle, STRINGS.screenETime, STRINGS.screenESub)}${block(EXPERIENCE)}${footerNext('next-E', 'C')}`;
 
+// Same 1-5 mood scale as the About You page (asked there before the session), so the two can be compared.
+// Optional, like the rest of this page.
+const feelingScaleQ = () => `<div class="q"><div class="flabel" id="feelLbl">${esc(STRINGS.feelingScaleQ)}</div>
+  <div class="seg-row num" role="radiogroup" aria-labelledby="feelLbl">${[1, 2, 3, 4, 5].map(v =>
+    `<button type="button" class="seg-btn" data-action="feel" data-val="${v}" role="radio" aria-checked="${S.feelingScale === v}">${v}</button>`).join('')}</div>
+  <div class="ends n3">${STRINGS.feelingScaleEnds.map(e => `<span>${esc(e)}</span>`).join('')}</div></div>`;
+
 function screenD() {
   return `<div class="dwrap">${header(STRINGS.screenDTitle, STRINGS.screenDTime)}
     ${textQ('hardestPart', STRINGS.hardestPartLabel, 2)}
+    ${feelingScaleQ()}
     ${textQ('feelingFreetext', STRINGS.feelingLabel, 2)}
-    <p class="deroling">${esc(STRINGS.derolingLine)}</p>
     <div class="sec"><div class="label">${esc(STRINGS.codeTitle)}</div>
       <div class="code-row"><span class="code">${esc(S.participant)}</span>${btn('copy-code', S.codeCopied ? STRINGS.codeCopied : STRINGS.codeCopy, 'secondary smallbtn')}</div>
       <p class="fine">${esc(STRINGS.codeBody)}</p></div>
@@ -356,6 +372,11 @@ const actions = {
   'back-A-prev'() { S.aPage = aPage() - 1; go('A')(); },
   'next-C': go('E'), 'next-E': go('D'), 'back-E': go('E'), 'back-A'() { S.aPage = A_PAGES - 1; go('A')(); }, 'back-C': go('C'),
   'finish'() { exportData(); },
+  // no re-render: keeps focus on the tapped button
+  'feel'(b) {
+    S.feelingScale = Number(b.dataset.val); persist();
+    document.querySelectorAll('[data-action="feel"]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+  },
   'copy-code'() {
     const done = ok => {
       S.codeCopied = ok; render();
@@ -382,7 +403,7 @@ const actions = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-action]');
-  if (b && actions[b.dataset.action]) return actions[b.dataset.action]();
+  if (b && actions[b.dataset.action]) return actions[b.dataset.action](b);
   if (e.target.dataset && e.target.dataset.backdrop) actions['close-help']();
 });
 document.addEventListener('keydown', e => {
@@ -422,6 +443,7 @@ function buildExport() {
     workload: Object.assign(pick(WORKLOAD), { tlx_raw: tlxRaw() }),
     experience: pick(EXPERIENCE),
     hardestPart: S.hardestPart,
+    feelingScale: S.feelingScale,   // null | 1-5; compare with About You 'feeling'
     feelingFreetext: S.feelingFreetext
   };
 }

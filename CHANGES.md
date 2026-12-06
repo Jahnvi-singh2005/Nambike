@@ -1,5 +1,13 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Debrief: closing mood scale, de-roling line removed (`public/nambike_debrief.html`, 2026-12-06)
+
+- Last page ("Almost done"): new optional 1-5 scale "How are you feeling right now?" above the "How are you
+  feeling? Anything you want us to know?" box. Same look and end labels as the About You mood question
+  (1 Not good, 3 Neutral, 5 Very good). Exported as `feelingScale` (null | 1-5) in the `debrief` record;
+  compare with About You `feeling` (stored there as a string).
+- Removed "You were testing the AI, not attacking anyone. Thank you for protecting your community." and its styles.
+
 ## Question page: end-session options (`public/nambike_questions.html`, 2026-12-06)
 
 - **Question list:** "Explore your own idea" moved out of the "More questions" grid into its own row above that
