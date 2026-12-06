@@ -5,6 +5,7 @@
 - **Guidance is inline hints only (`inlineHint`), one line, silhouette icon, no overlays.** (Reflow Part 1 retired the Kiran overlay; `KIRAN_SPEC.md` is archived to `design/archive/` and no longer governs guidance.)
 - Rules for every screen:
   - Every screen fits at 1366×768 and 1280×720 without page scroll. Long content scrolls inside its own panel.
+    - **Approved exception: the question page (`public/nambike_questions.html`) scrolls the page.** The compare view and long AI answers cannot fit on one screen, especially on mobile. Do not "fix" this.
   - Keep screens minimal, but use the space: larger key elements, no big empty margins.
   - All user-facing text goes in `STRINGS`.
   - Never auto-transliterate. Roman→Kannada conversion is opt-in, with a preview.

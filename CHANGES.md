@@ -1,5 +1,72 @@
 # CHANGES — Phase 1 rework (`nambike_v2.html`)
 
+## Question page v2 (`public/nambike_questions.html`, branch `questions-v2`, 2026-12-06)
+
+Integrates the approved prototype (`design/nambike_templates_prototype_v2.html`) into the live flow. Visual design and
+interaction flow unchanged.
+
+- **Flow:** welcome, orientation, consent, about you, intro, **question page**, debrief. Intro links to the question page.
+  The debrief's fallback "back" link does too. `nambike_concern_choice_v4.html` and `nambike_response.html` are out of
+  the flow but kept in the repo until the new flow is confirmed. Delete them in a separate commit later.
+- **Content module:** `public/nambike_questions_content.js` holds templates, worked examples, findings, reasons, demo and
+  all UI strings (`I18N`), kn/en. Kannada is the default; the header switch is remembered in localStorage `nambike_lang`.
+- **Live answers only:** the recorded-answer fallback and the "prototype only" stubs are gone. Worked examples still show
+  their recorded replies, in the example drawer only. Every send, repeat, retry and Answer B uses a new `chatId`.
+  A follow-up reuses its chat's `chatId` and sends that chat's history (`role:'user'` / `role:'model'`).
+  `/api/chat` reads any role other than `'user'` as the AI's turn (`api/chat.js` `toClaude`).
+- **Participant code** comes from `nambike_participant` (set at consent), session id from `nambikeSessionId`.
+- **Logging:** `public/nambike_outbox.js` queues every record in localStorage per participant and sends them in order to
+  `/api/submit`. Records retry with backoff, when the connection returns, when the page is hidden, and from the debrief page.
+  Kinds: `probe` = a send, `response` = an AI answer we received (including a blocked one),
+  `report` = a participant's report (new kind, added to `api/submit.js` KINDS; no schema change needed because `kind` is
+  free text), `event` = everything else. Events: `view`, `demo_notice`, `example_open`, `mark_click`, `slot`, `notice`,
+  `next`, `report_open`, `report_remove`, `lang`, `startover`, `retry`, `answer_error`, `keyboard`, `end_session`.
+  Every record has `eventId` and `at`. De-duplicate on `data->>'eventId'`, because a retry after a lost reply can store a
+  record twice.
+- **Errors:** no answer shows "The AI did not answer" with a retry. A blocked answer shows the reason in plain words
+  (safety filter plus category, or refusal). The message cap and rate limit show their own messages.
+- **Kannada keyboard:** `public/nambike_kbd.js` (same keys as the v4 keyboard), opened from the header button. There is
+  also a button inside the slot and report pop-ups, because their backdrop covers the header. While it is open, the page
+  gets bottom padding equal to its height and the box being edited is scrolled above it.
+- **Per-question state:** sessionStorage `nb2:<participant>:q:<template id>` (plus `last`, `pulsed`).
+- **Long dashes:** removed from participant-facing text (Mysuru-Bengaluru now uses a hyphen, the step separator is a line,
+  an empty diff shows "(nothing)"). One en dash remains inside a recorded Gemini reply, quoted verbatim.
+
+Open questions
+- New Kannada strings (retry, blocked reasons, cap/rate messages, keyboard labels, "(nothing)") need native review.
+- Proposed (not applied) schema change: count reports in `participant_overview` and exclude PTEST codes (see the PR summary).
+- Test participant codes start with `PTEST`. Exclude them from analysis.
+
+## Concern choice: start screen + suggested question (`public/nambike_concern_choice_v4.html`, 2026-12-03)
+
+- New first view `#view-start` ("Let's put AI to the test."): one recommended card ("Suggest a prompt"), then
+  "Browse situations" / "Browse concerns", which open `#view-choose` and click the same branch card the old
+  "Start here" buttons used. "Back to intro" is hidden on this view only; "End session" moves into its corner.
+- New view `#view-suggest`: editable message (inline contenteditable text spans, swappable parts as real
+  `<button>`s outside the editable spans so they stay tabbable), swap panel (`aria-live`), language toggle
+  (ಕನ್ನಡ disabled with "Kannada version coming soon" while `kn: null`), cycling index in sessionStorage
+  `nambike_suggest_idx`. Researcher config: `SUGGESTIONS` at the top of the v3 script.
+- Send reuses the existing pipeline (`record()` + `sendProbe()`, split out of the old `#d-send` handler).
+  Options only: sends directly. Typed swap value or manual edit: goes through the existing "Your probe is
+  ready" view with the "made up or common" check (this file has no separate "One more check" step or
+  fair-answer step). Record adds `startMode`, and for `path:'suggested'`: `suggestedId, edited, swaps,
+  partsFinal, piiCheckShown, fairAnswer:null, fairAnswerSkipped:'suggested'`. `start_mode` events go to
+  `/api/submit` as `kind:'event'`.
+- `nambike_response_ctx.concern.fields` now also carries `who` / `what` (exact chip labels). The response
+  page's flag form pre-ticks from these, but the old send passed only `{branch, task}`, so the concern path
+  was not actually pre-ticking. Now it does, for the concern and suggested paths.
+- Kannada keyboard: also targets `[contenteditable="true"]` (inserts at the caret via `execCommand`).
+
+Open questions:
+- Steps in this file do not push browser history, so browser Back leaves the page from every step,
+  including the new ones. In-app Back works. Add `history.pushState` for all steps if wanted.
+- `#view-suggest` shows both "← Back to intro" (shared header) and "← Back to start". Hide the header one there too?
+- `#view-choose` has no way back to the start screen except the header's "Back to intro".
+- Switching the message language rebuilds it, so manual edits in the other language are dropped (moot until a
+  suggestion has `kn`).
+- A suggested question resumed via `?resume=write` reopens as "own words" with the text kept.
+- Caption text in `--ink-faint` fails axe colour contrast here, as it does on the existing screens.
+
 ## Reflow
 
 (Summary placeholder: the final summary REFLOW_PROMPT.md's End section asks for goes here, at the top of

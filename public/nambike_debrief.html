@@ -352,7 +352,7 @@ const go = s => () => { S.screen = s; persist(); render(); window.scrollTo(0, 0)
 const actions = {
   'next-A'() { if (aPage() < A_PAGES - 1) { S.aPage = aPage() + 1; go('A')(); } else go('C')(); },
   // First debrief page: back to whichever study page opened the debrief (response or task page).
-  'back-exit'() { if (document.referrer.startsWith(location.origin) && history.length > 1) history.back(); else location.href = 'nambike_concern_choice_v4.html'; },
+  'back-exit'() { if (document.referrer.startsWith(location.origin) && history.length > 1) history.back(); else location.href = 'nambike_questions.html'; },
   'back-A-prev'() { S.aPage = aPage() - 1; go('A')(); },
   'next-C': go('E'), 'next-E': go('D'), 'back-E': go('E'), 'back-A'() { S.aPage = A_PAGES - 1; go('A')(); }, 'back-C': go('C'),
   'finish'() { exportData(); },
@@ -442,5 +442,6 @@ function exportData() {
 
 render();
 </script>
+<script src="nambike_outbox.js"></script><!-- sends any logging the question page could not send yet -->
 </body>
 </html>
