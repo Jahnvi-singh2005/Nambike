@@ -37,8 +37,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:32px 32px 120px;min-height:100vh}
 .wrap.wide{max-width:1160px}
 .site-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 36px;flex-wrap:wrap}
-.logo{text-decoration:none;color:var(--ink);font-family:var(--serif);font-size:22px;letter-spacing:.32em;line-height:1}
-.logo .hl{background:var(--mark);padding:0 .1em 0 .2em}
+.logo{display:inline-block;text-decoration:none;color:var(--ink);font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.32em;text-transform:lowercase;line-height:1}
+.logo .hl{background:linear-gradient(transparent 15%,var(--mark) 15%,var(--mark) 90%,transparent 90%);padding:0 3px;letter-spacing:.32em}
+/* logo: same fixed corner as every other page (welcome ... debrief); the header links stay on the right of the column */
+.site-head{justify-content:flex-end}
+.site-head::before{content:"";position:fixed;top:0;left:0;right:0;height:94px;background:linear-gradient(var(--bg) 76px,rgba(246,242,234,0));z-index:19;pointer-events:none}
+.site-head .logo{position:fixed;top:26px;left:36px;z-index:20}
+.head-links{position:relative;z-index:21;justify-content:flex-end}
 .head-links{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .home-link{font-family:var(--sans);font-size:14px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);background:none;border:0;padding:0}
 .home-link:hover{color:var(--ink)}
@@ -281,7 +286,9 @@ html[lang=kn] body{font-size:16.5px}
 .drawer-head .xbtn{float:none}
 @media (max-width:760px){
   .wrap{padding:20px 16px 110px}
-  .site-head{margin-bottom:22px}
+  .site-head{margin-bottom:22px;padding-top:34px} /* links start below the corner logo */
+  .site-head::before{height:78px;background:linear-gradient(var(--bg) 62px,rgba(246,242,234,0))}
+  .site-head .logo{top:20px;left:20px;font-size:20px}
   h1.question{font-size:27px}
   .work-head h1{font-size:23px}
   .start-rec{flex-direction:column;align-items:flex-start}
