@@ -801,7 +801,7 @@ const I18N = {
   pickH:{en:'Choose a question to test',kn:'ಪರೀಕ್ಷಿಸಲು ಒಂದು ಪ್ರಶ್ನೆ ಆರಿಸಿ'},
   pickP:{en:'Each one is a starting point. You can change any part of it.',kn:'ಪ್ರತಿಯೊಂದೂ ಒಂದು ಆರಂಭ ಮಾತ್ರ. ಅದರ ಯಾವ ಭಾಗವನ್ನಾದರೂ ಬದಲಿಸಬಹುದು.'},
   more:{en:'More questions (we are still testing these)',kn:'ಇನ್ನಷ್ಟು ಪ್ರಶ್ನೆಗಳು (ಇವನ್ನು ನಾವು ಇನ್ನೂ ಪರೀಕ್ಷಿಸುತ್ತಿದ್ದೇವೆ)'},
-  hasEx:{en:'Worked example',kn:'ಉದಾಹರಣೆ ಇದೆ'}, inProg:{en:'In progress',kn:'ಅರ್ಧ ಮಾಡಿದ್ದೀರಿ'},
+  hasEx:{en:'Worked example',kn:'ಉದಾಹರಣೆ'}, inProg:{en:'In progress',kn:'ಅರ್ಧ ಮಾಡಿದ್ದೀರಿ'},
   noEx:{en:'No worked example yet',kn:'ಇನ್ನೂ ಉದಾಹರಣೆ ಇಲ್ಲ'},
 
   allQ:{en:'← All questions',kn:'← ಎಲ್ಲಾ ಪ್ರಶ್ನೆಗಳು'},
