@@ -253,7 +253,7 @@ $('back').textContent=STRINGS.back;$('next').textContent=STRINGS.next;
 $('back').addEventListener('click',()=>{location.href='nambike_intro_v6.html'});
 $('next').addEventListener('click',()=>{
   try{sessionStorage.setItem('nambike_why_you_seen',JSON.stringify({seenAt:new Date().toISOString(),timeOnPageMs:Date.now()-T0}))}catch(e){}
-  location.href='nambike_concern_choice_v4.html';
+  location.href='nambike_questions.html';
 });
 window.NAMBIKE_STRINGS=STRINGS;
 })();

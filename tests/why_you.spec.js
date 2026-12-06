@@ -26,10 +26,10 @@ test('intro skip links land on why-you', async ({ page }) => {
   await expect(page).toHaveURL(/nambike_why_you\.html$/);
 });
 
-test('Continue logs and goes to concern choice; Back returns to intro', async ({ page }) => {
+test('Continue logs and goes to the question page; Back returns to intro', async ({ page }) => {
   await page.goto(url('nambike_why_you.html'));
   await page.click('#next');
-  await expect(page).toHaveURL(/nambike_concern_choice_v4\.html$/);
+  await expect(page).toHaveURL(/nambike_questions\.html$/);
   const seen = JSON.parse(await page.evaluate(() => sessionStorage.getItem('nambike_why_you_seen')));
   expect(typeof seen.timeOnPageMs).toBe('number');
   expect(Date.parse(seen.seenAt)).not.toBeNaN();
