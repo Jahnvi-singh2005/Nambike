@@ -277,7 +277,22 @@ try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) S = Object
   const q = new URLSearchParams(location.search);
   let ls = {}; try { ls = JSON.parse(localStorage.getItem('nambike_debrief_ctx')) || {}; } catch (e) {}
   const pick = k => q.get(k) != null ? q.get(k) : ls[k];
-  if (pick('participant')) S.participant = pick('participant');
+  if (pick('participant')) {
+    S.participant = pick('participant');
+    // A code in the link (an emailed follow-up, maybe on another device) becomes this browser's participant,
+    // so the outbox (loaded after this script) files the answers under it and not under a new session id.
+    if (q.get('participant')) {
+      try {
+        if (localStorage.getItem('nambike_participant') !== S.participant) {
+          localStorage.setItem('nambike_participant', S.participant);
+          localStorage.removeItem(KEY);   // drop another person's debrief answers kept on this browser
+          S.screen = 'A'; S.aPage = 0; S.finished = false;
+          S.a = Object.fromEntries(ALL.map(x => [x.key, null]));
+          S.hardestPart = ''; S.confidence = null; S.feelingScale = null; S.feelingFreetext = '';
+        }
+      } catch (e) {}
+    }
+  }
   else { try { const pc = localStorage.getItem('nambike_participant'); if (pc) S.participant = pc; } catch (e) {} }
   if (pick('sessionId')) S.sessionId = pick('sessionId');
   if (pick('finish')) S.finish = pick('finish');

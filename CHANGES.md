@@ -3079,3 +3079,4 @@ Open questions:
 - Separate consent wording for paid survey-platform participants still to be written.
 - Test rows from the 11 Dec site check are under participant `PTESTCLAUDE` in Supabase: delete before analysis.
 - `tools/preflight.js` and some unit tests still load the removed `nambike_v2.html` (pre-existing).
+- Debrief link follow-up: `nambike_debrief.html?participant=<code>` now stores that code as this browser's participant before the outbox loads, so emailed follow-ups on another device are filed under the right code. If the browser held a different participant, their saved debrief answers are cleared first.
