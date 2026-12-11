@@ -159,6 +159,7 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
   .wrap,.consent-layout{height:auto;display:block}
   .doc{border:none;background:none;overflow:visible;display:block}
   .consent-box{max-height:none;overflow:visible;padding:0}
+  html,body{height:auto!important;overflow:visible!important}
 }
 
 /* logo pinned top-left on a slim fixed bar; content scrolls under the bar, never under the logo.
@@ -212,7 +213,7 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
 
     <section class="section">
       <div class="label">Who can take part</div>
-      <p>You must be 18 or older and able to read and write Kannada.</p>
+      <p>You must be 18 or older and able to speak and understand Kannada.</p>
     </section>
 
     <section class="section">
@@ -226,8 +227,8 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
       <ul>
         <li>We ask for your name and email so we can contact you about this study. We store them separately from your answers, which are linked only to a random participant code.</li>
         <li>We store your prompts, the AI responses, your ratings, your questionnaire answers and your actions on the website.</li>
-        <li>Your prompts go to Google's Gemini service, which generates the AI responses. Do not type your name, phone number, address or details about any real person.</li>
-        <li>Only the research team can access the data. We store it on [SECURE_LOCATION] for [N] years, and then we delete it.</li>
+        <li>Your prompts go to Anthropic's Claude service, which generates the AI responses. If Claude is unavailable, Google's Gemini service answers instead. Do not type your name, phone number, address or details about any real person.</li>
+        <li>Only the research team can access the data. We store it in a password-protected cloud database (Supabase) for 2 years, and then we delete it.</li>
       </ul>
     </section>
 
@@ -265,7 +266,7 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
 
     <section class="section">
       <div class="label">Voluntary participation</div>
-      <p>Participation is voluntary. You can stop at any time without penalty. To withdraw your data after the session, send your participant code to <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a> before 25 December 2026. After that date, we cannot remove your data from the analysis.</p>
+      <p>Participation is voluntary. You can stop at any time without penalty. To withdraw your data after the session, send your participant code to <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a> before 31 January 2027. After that date, we cannot remove your data from the analysis.</p>
     </section>
 
     <section class="section">
@@ -364,10 +365,19 @@ h1.page-title{font-family:var(--serif);font-size:30px;font-weight:500;letter-spa
     // Consent log. Same participant code scheme as the about-you page, which reuses this code.
     // INTEGRATION POINT: send `consent` to the server with the participant's first submission.
     const at = new Date().toISOString();
-    let code = '';
-    try { code = localStorage.getItem('nambike_participant') || ''; } catch(e){}
-    if (!code) { code = 'P' + Math.random().toString(36).slice(2, 8).toUpperCase(); try { localStorage.setItem('nambike_participant', code); } catch(e){} }
-    const consent = { consent_given: true, consent_timestamp: at, consent_version: 'v2-2026-11-28', participant: code };
+    // Every "I agree" starts a new participant: clear everything an earlier person left on this
+    // browser (code, about-you draft with name and email, question work, debrief answers), so two
+    // people on one device never share a code or see each other's answers. The language choice stays.
+    // Unsent outbox queues are kept so an earlier participant's records still reach the server.
+    try {
+      Object.keys(localStorage).forEach(function(k){
+        if ((k.indexOf('nambike') === 0 || k.indexOf('nb2:') === 0) && k !== 'nambike_lang' && k.indexOf('nambike_outbox') !== 0) localStorage.removeItem(k);
+      });
+      sessionStorage.clear();
+    } catch(e){}
+    const code = 'P' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    try { localStorage.setItem('nambike_participant', code); } catch(e){}
+    const consent = { consent_given: true, consent_timestamp: at, consent_version: 'v3-2026-12-11', participant: code };
     try { localStorage.setItem('nambike_consent', JSON.stringify(consent)); sessionStorage.setItem('nambikeConsentAt', at); } catch(e){}
     console.log('[nambike] consent', consent);
     try { fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,

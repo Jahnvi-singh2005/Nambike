@@ -23,6 +23,16 @@
   const QK = 'nambike_outbox:' + who, DK = 'nambike_outbox_failed:' + who;
   const uid = p => p + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 
+  // Records left in another queue on this browser (an earlier participant, or this person before they
+  // had a code) still carry their own participant field, so move them to the front of this queue and send them.
+  try {
+    const older = [];
+    Object.keys(localStorage).forEach(k => {
+      if (k.indexOf('nambike_outbox:') === 0 && k !== QK) { older.push(...ls.get(k, [])); localStorage.removeItem(k); }
+    });
+    if (older.length) ls.set(QK, older.concat(ls.get(QK, [])));
+  } catch (e) {}
+
   let running = null, timer = null, backoff = 2000;
 
   function submit(kind, data, opts) {

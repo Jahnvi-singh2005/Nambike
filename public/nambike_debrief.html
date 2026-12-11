@@ -58,6 +58,7 @@ h2{font:400 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:
 .fine{font-family:var(--sans);font-size:13px;color:var(--ink-faint);margin:6px 0 0}
 
 /* bubble scale: label left, 5 bubbles right; end labels once per section */
+.scalekey{display:none;margin:0 0 14px;font:13px/1.4 var(--sans);color:var(--ink-soft)}
 .scalehead,.row{display:grid;grid-template-columns:1fr repeat(5,58px);align-items:center;max-width:1000px;margin-left:auto;margin-right:auto;width:100%}
 .scalehead div{grid-column:2/-1;position:relative;height:36px;margin-bottom:16px;font:14px/18px var(--sans);color:var(--ink-faint);white-space:pre-line;text-align:center}
 .scalehead span{position:absolute;bottom:0}
@@ -84,13 +85,19 @@ h2{font:400 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:
 .control:focus{outline:none;border-color:var(--ink)}
 textarea.control{resize:vertical}
 .dwrap{max-width:600px;width:100%;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
-.dwrap .q,.dwrap .sec{margin:0 0 32px}
+.dwrap .q,.dwrap .sec{margin:0 0 22px}
+/* code and contacts side by side so the last screen still fits without scrolling */
+.dtexts{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:end}
+@media (max-width:600px){.dtexts{grid-template-columns:1fr}}
+.dinfo{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}.dinfo .sec,.dinfo .contacts{margin:0}
+@media (max-width:600px){.dinfo{grid-template-columns:1fr;gap:20px}}
 .q{margin:0 0 10px}
 .q label{display:block;font-family:var(--sans);font-size:15px;color:var(--ink-soft);margin-bottom:6px}
 /* 1-5 mood scale: same look as the About You page */
 .flabel{font-family:var(--sans);font-size:15px;color:var(--ink-soft);margin-bottom:10px}
 .seg-row.num{display:flex;gap:8px;justify-content:space-between}
 .seg-row.num .seg-btn{flex:0 0 44px;height:36px;padding:0;border:1px solid var(--line);border-radius:999px;background:#fff;font-family:var(--sans);font-size:14px;color:var(--ink-soft);cursor:pointer;transition:all .2s}
+.seg-row.num.conf .seg-btn{flex:1 1 0;padding:0 10px}
 .seg-row.num .seg-btn:hover{border-color:var(--ink);color:var(--ink)}
 .seg-row.num .seg-btn[aria-checked="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .seg-row.num .seg-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -110,7 +117,7 @@ textarea.control{resize:vertical}
 .btn.smallbtn{padding:6px 14px;font-size:13px}
 .stage>*{flex-shrink:0}
 .footer{margin-top:auto;position:sticky;bottom:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0 12px}
-.dwrap .footer{padding:32px 0 28px}
+.dwrap .footer{padding:28px 0 26px}
 .footer .note{font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
 .footer .right{display:flex;gap:10px;align-items:center;margin-left:auto}
 
@@ -132,6 +139,7 @@ textarea.control{resize:vertical}
 @media (max-width:600px){
   h1{font-size:26px}
   .scalehead div{display:none}
+  .scalekey{display:block}
   .row{grid-template-columns:repeat(5,1fr);row-gap:8px}.row .qlabel{grid-column:1/-1;padding:0}
   .row.n7{grid-template-columns:repeat(7,1fr)}.row.n7 .bubble,.row.n7 .bubble span{width:38px}.row .anchors{grid-column:1/-1;margin-top:-4px}
   .progress .txt{display:none}
@@ -210,11 +218,15 @@ const STRINGS = {
   screenDTitle: 'Almost <em>done</em>',
   screenDTime: 'About 1 minute',
   hardestPartLabel: 'What was the hardest part? (optional)',
+  // Same wording and options as the About You page, so the change can be measured.
+  confidenceQ: 'How confident do you feel spotting unfairness in AI replies?',
+  confidenceOpts: ['Not at all', 'A little', 'Somewhat', 'Very'],
+  scaleKey: '1 means strongly disagree. 5 means strongly agree.',
   feelingScaleQ: 'How are you feeling right now?',
   feelingScaleEnds: ['1 Not good', '3 Neutral', '5 Very good'],
   feelingLabel: 'How are you feeling? Anything you want us to know? (optional)',
   codeTitle: 'Your participant code',
-  codeBody: 'To withdraw your answers, send this code to f20240013@pilani.bits-pilani.ac.in before 25 December 2026.',
+  codeBody: 'To withdraw your answers, send this code to f20240013@pilani.bits-pilani.ac.in before 31 January 2027.',
   codeCopy: 'Copy',
   codeCopied: 'Copied.',
   codeCopyFailed: 'Select the code and copy it.',
@@ -223,19 +235,15 @@ const STRINGS = {
 
   helpLeave: 'Help & leave',
   helpCode: code => 'Your participant code: ' + code,
-  withdrawFlagTitle: 'Withdraw a flag',
-  withdrawFlagExplain: '[RESEARCHER: withdrawal explanation text]',
-  withdrawFlagPh: 'Paste the flag ID',
-  withdrawFlagBtn: 'Withdraw',
-  withdrawEmpty: 'Please paste a flag ID first.',
-  withdrawDone: id => 'Flag ' + id + ' is marked as withdrawn.',
-  exitNote: 'You can close this tab. Your work is saved locally.',
+  withdrawTitle: 'Withdraw your data',
+  withdrawExplain: 'To remove everything you did in this study, email your participant code to f20240013@pilani.bits-pilani.ac.in before 31 January 2027. You do not need to give a reason.',
+  exitNote: 'You can close this tab. What you have done so far is saved. Thank you for taking part.',
   exitBtn: 'Exit without saving more',
   helpClose: 'Close',
 
   completionTitle: 'Thank <em>you</em>',
   completionMessage: 'Thank you. Your responses have been saved.',
-  completionFile: 'A file was saved to your downloads. You can close this tab now.',
+  completionFile: 'You can close this tab now.',
   doneCode: code => 'Your participant code: ' + code
 };
 
@@ -249,7 +257,7 @@ const GROUPS = { scaffolding: SCAFFOLDING, workload: WORKLOAD, experience: EXPER
 const SCREENS = ['A', 'C', 'E', 'D'];
 
 /* ---------------------------------------------------------------- state */
-const KEY = 'nambike_debrief_v5';   // bumped: earlier versions stored different instruments
+const KEY = 'nambike_debrief_v6';   // bumped: v6 adds the confidence question and drops the file download
 const ALL = [].concat(SCAFFOLDING, WORKLOAD, EXPERIENCE);
 let S = {
   screen: 'A', aPage: 0,   // screen A (10 SUS items) is split into two pages of A_PER_PAGE
@@ -258,7 +266,7 @@ let S = {
   finish: new Date().toISOString(),
 
   a: Object.fromEntries(ALL.map(x => [x.key, null])),   // flat: question key -> null | 1-5
-  hardestPart: '', feelingScale: null, feelingFreetext: '',
+  hardestPart: '', confidence: null, feelingScale: null, feelingFreetext: '',
   codeCopied: false, helpOpen: false, withdrawMsg: '', exitNote: false, withdrawn: [], finished: false
 };
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) S = Object.assign(S, saved, { helpOpen: false, codeCopied: false }); if (!SCREENS.includes(S.screen)) S.screen = 'A'; S.a = Object.assign(Object.fromEntries(ALL.map(x => [x.key, null])), S.a); } catch (e) {}
@@ -284,7 +292,7 @@ function btn(action, label, className, extraAttrs) {
 }
 
 // End labels, shown once above each block of questions.
-const scaleHead = () => `<div class="scalehead" aria-hidden="true"><div><span class="lo">${esc(STRINGS.scaleLo)}</span><span class="hi">${esc(STRINGS.scaleHi)}</span></div></div>`;
+const scaleHead = () => `<p class="scalekey" aria-hidden="true">${esc(STRINGS.scaleKey)}</p><div class="scalehead" aria-hidden="true"><div><span class="lo">${esc(STRINGS.scaleLo)}</span><span class="hi">${esc(STRINGS.scaleHi)}</span></div></div>`;
 
 // One question: label left, five hollow numbered bubbles right. Nothing selected until tapped.
 function bubbleItem(it) {
@@ -316,15 +324,19 @@ const feelingScaleQ = () => `<div class="q"><div class="flabel" id="feelLbl">${e
     `<button type="button" class="seg-btn" data-action="feel" data-val="${v}" role="radio" aria-checked="${S.feelingScale === v}">${v}</button>`).join('')}</div>
   <div class="ends n3">${STRINGS.feelingScaleEnds.map(e => `<span>${esc(e)}</span>`).join('')}</div></div>`;
 
+const confidenceQ = () => `<div class="q"><div class="flabel" id="confLbl">${esc(STRINGS.confidenceQ)}</div>
+  <div class="seg-row num conf" role="radiogroup" aria-labelledby="confLbl">${STRINGS.confidenceOpts.map(v =>
+    `<button type="button" class="seg-btn" data-action="conf" data-val="${esc(v)}" role="radio" aria-checked="${S.confidence === v}">${esc(v)}</button>`).join('')}</div></div>`;
+
 function screenD() {
   return `<div class="dwrap">${header(STRINGS.screenDTitle, STRINGS.screenDTime)}
-    ${textQ('hardestPart', STRINGS.hardestPartLabel, 2)}
+    ${confidenceQ()}
     ${feelingScaleQ()}
-    ${textQ('feelingFreetext', STRINGS.feelingLabel, 2)}
-    <div class="sec"><div class="label">${esc(STRINGS.codeTitle)}</div>
+    <div class="dtexts">${textQ('hardestPart', STRINGS.hardestPartLabel, 2)}${textQ('feelingFreetext', STRINGS.feelingLabel, 2)}</div>
+    <div class="dinfo"><div class="sec"><div class="label">${esc(STRINGS.codeTitle)}</div>
       <div class="code-row"><span class="code">${esc(S.participant)}</span>${btn('copy-code', S.codeCopied ? STRINGS.codeCopied : STRINGS.codeCopy, 'secondary smallbtn')}</div>
       <p class="fine">${esc(STRINGS.codeBody)}</p></div>
-    <div class="contacts"><div class="label">${esc(STRINGS.contactLabel)}</div>${STRINGS.contacts.map(c => `<p>${esc(c)}</p>`).join('')}</div>
+    <div class="contacts"><div class="label">${esc(STRINGS.contactLabel)}</div>${STRINGS.contacts.map(c => `<p>${esc(c)}</p>`).join('')}</div></div>
     <div class="footer"><div class="note">${backLink('E')}${S.exitNote ? ' ' + esc(STRINGS.exitNote) : ''}</div>
       <div class="right">${btn('help-leave', STRINGS.helpLeave, 'secondary', 'id="helpBtn"')}${btn('finish', STRINGS.finishBtn)}</div></div></div>`;
 }
@@ -340,10 +352,8 @@ function helpHTML() {
     ${STRINGS.contacts.map(c => `<p><strong>${esc(STRINGS.contactLabel)}:</strong> ${esc(c)}</p>`).join('')}
     <div class="help-actions">${btn('exit-app', STRINGS.exitBtn, 'secondary')}</div>
     <hr>
-    <h3>${esc(STRINGS.withdrawFlagTitle)}</h3>
-    <p class="fine" style="margin-top:0">${esc(STRINGS.withdrawFlagExplain)}</p>
-    <div class="withdraw-row"><input class="control" id="withdrawId" type="text" placeholder="${esc(STRINGS.withdrawFlagPh)}" aria-label="${esc(STRINGS.withdrawFlagPh)}">${btn('withdraw-by-id', STRINGS.withdrawFlagBtn, 'secondary smallbtn')}</div>
-    <div class="msg" role="status" id="withdrawMsg">${esc(S.withdrawMsg)}</div>
+    <h3>${esc(STRINGS.withdrawTitle)}</h3>
+    <p class="fine" style="margin-top:0">${esc(STRINGS.withdrawExplain)}</p>
     <div class="help-actions" style="justify-content:flex-end;margin-bottom:0">${btn('close-help', STRINGS.helpClose)}</div>
   </div></div>`;
 }
@@ -373,6 +383,10 @@ const actions = {
   'next-C': go('E'), 'next-E': go('D'), 'back-E': go('E'), 'back-A'() { S.aPage = A_PAGES - 1; go('A')(); }, 'back-C': go('C'),
   'finish'() { exportData(); },
   // no re-render: keeps focus on the tapped button
+  'conf'(b) {
+    S.confidence = b.dataset.val; persist();
+    document.querySelectorAll('[data-action="conf"]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+  },
   'feel'(b) {
     S.feelingScale = Number(b.dataset.val); persist();
     document.querySelectorAll('[data-action="feel"]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
@@ -389,17 +403,6 @@ const actions = {
   'help-leave'() { S.helpOpen = true; render(); },
   'close-help'() { S.helpOpen = false; render(); const b = $('helpBtn'); if (b) b.focus(); },
   'exit-app'() { S.exitNote = true; S.helpOpen = false; persist(); render(); const b = $('helpBtn'); if (b) b.focus(); },
-  'withdraw-by-id'() {
-    const id = ($('withdrawId').value || '').trim();
-    if (!id) S.withdrawMsg = STRINGS.withdrawEmpty;
-    else {
-      // Recorded as an event; the analysis drops withdrawn flags.
-      if (!S.withdrawn.includes(id)) S.withdrawn.push(id);
-      sendToServer('event', { type: 'withdraw', id, at: new Date().toISOString() });
-      S.withdrawMsg = STRINGS.withdrawDone(id);
-    }
-    persist(); $('withdrawMsg').textContent = S.withdrawMsg;
-  }
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-action]');
@@ -442,23 +445,22 @@ function buildExport() {
     scaffolding: pick(SCAFFOLDING),
     workload: Object.assign(pick(WORKLOAD), { tlx_raw: tlxRaw() }),
     experience: pick(EXPERIENCE),
+    confidence: S.confidence,       // null | 'Not at all'..'Very'; compare with About You 'confidence'
     hardestPart: S.hardestPart,
     feelingScale: S.feelingScale,   // null | 1-5; compare with About You 'feeling'
     feelingFreetext: S.feelingFreetext
   };
 }
+// Through the outbox (loaded at the end of this page): kept on this device and retried until the server
+// confirms. Falls back to a single send if the outbox did not load.
 function sendToServer(kind, data) {
+  if (window.NambikeOutbox) { window.NambikeOutbox.submit(kind, data, { page: 'debrief' }); return; }
   try { fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
     body: JSON.stringify({ participant: S.participant, sessionId: S.sessionId, kind, data }) }).catch(() => {}); } catch (e) {}
 }
 function exportData() {
   const data = buildExport();
-  sendToServer('debrief', data);
-  const stamp = data.exportedAt.replace(/[:.]/g, '-');
-  const name = 'nambike-v2-debrief-' + String(S.participant).replace(/[^\w-]/g, '') + '-' + stamp + '.json';
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  sendToServer('debrief', data);   // no file download any more: the server has the data
   S.finished = true; persist(); render();
 }
 

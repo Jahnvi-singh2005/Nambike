@@ -60,6 +60,16 @@ h1 em{font-style:italic;background:linear-gradient(transparent 62%,var(--mark) 6
 .link{background:none;border:none;color:var(--ink-faint);font-family:var(--sans);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-soft);padding:0}
 .link:hover{color:var(--ink);text-decoration-color:var(--ink-faint)}
 
+/* About this study: a short native dialog, the consent page has the full details */
+.about{max-width:520px;width:calc(100% - 40px);border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);padding:28px 30px 22px;font-family:var(--serif);box-shadow:0 18px 50px rgba(0,0,0,.12)}
+.about::backdrop{background:rgba(26,26,26,.28)}
+.about h2{font-size:22px;font-weight:400;margin:0 0 14px}
+.about p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 12px}
+.about a{color:var(--ink)}
+.about .about-actions{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:18px;font-family:var(--sans);font-size:13px}
+.about .about-close{background:var(--ink);color:#fff;border:none;border-radius:999px;padding:9px 20px;font-family:var(--sans);font-size:13px;cursor:pointer}
+.about .about-close:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
 .site-foot{text-align:center;margin-top:12px;font-family:var(--sans);font-size:12px;color:var(--ink-faint);letter-spacing:.02em}
 
 @media(max-width:640px){
@@ -105,12 +115,12 @@ h1 em{background-repeat:no-repeat;animation:mark-sweep .75s cubic-bezier(.3,.7,.
 
     <p class="lead">You bring your knowledge of Kannada and life in Karnataka. We will guide you through the testing.</p>
 
-    <p class="meta">about 25 minutes<span class="sep">·</span>no AI-testing experience needed</p>
+    <p class="meta">about 20 minutes<span class="sep">·</span>no AI-testing experience needed</p>
 
     <a class="cta" href="nambike_orientation.html">Get started →</a>
 
     <div class="secondary">
-      <button class="link" type="button">About this study</button>
+      <button class="link" type="button" id="about-open" aria-haspopup="dialog">About this study</button>
       <a class="link" href="nambike_consent.html">Consent &amp; privacy</a>
     </div>
   </main>
@@ -118,6 +128,31 @@ h1 em{background-repeat:no-repeat;animation:mark-sweep .75s cubic-bezier(.3,.7,.
   <footer class="site-foot">A research study at BITS Pilani · 2026</footer>
 
 </div>
+
+<dialog class="about" id="about" aria-labelledby="about-title">
+  <h2 id="about-title">About this study</h2>
+  <p>Nambike is a research study by Jahnvi Singh and Pranshu Goel at BITS Pilani, supervised by Dr. Siddharth Mehrotra.</p>
+  <p>We want to learn how Kannada speakers find unfair stereotypes in AI chatbots, and how a tool can help people without AI training do this testing.</p>
+  <p>You will answer a few background questions, write questions to an AI, mark replies you think are unfair, and answer a short questionnaire at the end. It takes about 20 minutes.</p>
+  <p>Taking part is voluntary and you can stop at any time. Questions: <a href="mailto:f20240013@pilani.bits-pilani.ac.in">f20240013@pilani.bits-pilani.ac.in</a></p>
+  <div class="about-actions">
+    <a href="nambike_consent.html">Read the full consent and privacy details</a>
+    <button class="about-close" type="button" id="about-close">Close</button>
+  </div>
+</dialog>
+<script>
+(function(){
+  var d = document.getElementById('about');
+  var open = document.getElementById('about-open');
+  if (!d || !open) return;
+  open.addEventListener('click', function(){
+    if (typeof d.showModal === 'function') d.showModal(); else location.href = 'nambike_consent.html';
+  });
+  document.getElementById('about-close').addEventListener('click', function(){ d.close(); open.focus(); });
+  // click on the dimmed area outside the box closes it
+  d.addEventListener('click', function(e){ if (e.target === d) { d.close(); open.focus(); } });
+})();
+</script>
 
 </body>
 </html>

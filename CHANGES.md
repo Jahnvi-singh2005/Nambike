@@ -3064,3 +3064,18 @@ Open questions:
 - Continue writes `sessionStorage['nambike_why_you_seen']` = `{seenAt, timeOnPageMs}`. Nothing is blocked on it.
 - Copy is a DRAFT for the researcher to review. All text is in `STRINGS`.
 - Tests: tests/why_you.spec.js. No existing test expected intro -> concern choice directly.
+
+## 2026-12-11: Pre-study fixes before recruitment
+- Consent (`consent_version` now `v3-2026-12-11`): data stored in Supabase for 2 years; prompts go to Anthropic's Claude, with Google's Gemini as backup; eligibility is "speak and understand Kannada" (was read and write); withdrawal deadline 31 January 2027. "No payment" kept: paid platform participants are handled separately. Print view no longer clipped by the page height.
+- Fresh start per participant: "I agree" clears every saved `nambike*` / `nb2:` key (code, About-you draft with name and email, question work, debrief answers) except the language choice and unsent outbox queues, then makes a new participant code. Two people on one device no longer share a code or see each other's answers.
+- Outbox: on load it moves records from other `nambike_outbox:*` queues on this browser into the current queue (each record keeps its own participant), so an earlier participant's unsent records still reach the server.
+- About-you and debrief now send through the outbox (kept on the device and retried) instead of a single fetch.
+- Debrief (`nambike_debrief_v6`): asks the About-you confidence question again (same wording and options, exported as `confidence`) for the before/after comparison. No JSON file download any more. Flag withdrawal by ID removed (participants never saw flag IDs; the `[RESEARCHER: ...]` placeholder is gone); the help panel says to email the code instead. Withdrawal date 31 January 2027. Mobile shows "1 means strongly disagree. 5 means strongly agree." above the agree/disagree blocks (the end labels were hidden under 600px). Last screen rearranged (two text boxes and code/contacts side by side) so it still fits at 1366x768 and 1280x720.
+- Welcome: "About this study" opens a short dialog (it did nothing before). Duration is "about 20 minutes" on welcome, orientation and consent.
+- Intro: step 2 kicker no longer says "something that happened last week" (the example is invented); step 6 says the Kannada exchange is an illustration, not a recorded reply.
+
+Open questions:
+- Phone numbers stay on the debrief page (team decision). Note the GitHub repo is public.
+- Separate consent wording for paid survey-platform participants still to be written.
+- Test rows from the 11 Dec site check are under participant `PTESTCLAUDE` in Supabase: delete before analysis.
+- `tools/preflight.js` and some unit tests still load the removed `nambike_v2.html` (pre-existing).
